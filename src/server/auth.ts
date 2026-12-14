@@ -38,10 +38,10 @@ export const sha256 = (value: string) => createHash("sha256").update(value).dige
 
 /* ---------- sessions ---------- */
 
-export const SESSION_COOKIE = process.env.NODE_ENV === "production" ? "__Host-pm_session" : "pm_session";
+export const SESSION_COOKIE = process.env.NODE_ENV === "production" ? "__Host-vittc_session" : "vittc_session";
 export const SESSION_TTL = 30 * 86_400_000;
 /** The referral code a /r/<code> link remembers for the sign-up that follows (30 days). */
-export const REF_COOKIE = "pm_ref";
+export const REF_COOKIE = "vittc_ref";
 const TOUCH_EVERY = 5 * 60_000;
 /** How long a device that lost its session can still be told why. */
 const END_KEPT = 35 * 86_400_000;
