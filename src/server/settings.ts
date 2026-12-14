@@ -1,0 +1,105 @@
+import "server-only";
+import { json, q } from "@/server/db";
+import { DEFAULT_ACTIVITIES, type ActivitySettings } from "@/server/rules/activities";
+import { DEFAULT_POINT_RULE, type PointRule } from "@/server/rules/points";
+import { DEFAULT_BANK_LIST, type BankListSetting } from "@/server/rules/banks";
+import { DEFAULT_TICKER, type TickerSettings } from "@/server/rules/ticker";
+
+/**
+ * The settings staff edit in the back office (/settings, /activities), read from the `settings`
+ * table and merged over the same defaults the back office uses (../pussymobi-console/src/server/catalog.ts).
+ */
+
+export interface WalletSettings {
+  depositMin: number;
+  depositMax: number;
+  withdrawMin: number;
+  withdrawMax: number;
+  withdrawPerDay: number;
+  /** demo installs only: credit a deposit as soon as the member confirms it */
+  depositAutoApprove: boolean;
+  slipRequired: boolean;
+  depositWindowMin: number;
+}
+
+export interface RewardSettings {
+  /** basis points: 500 = 5% */
+  cashbackBp: number;
+  aff1Bp: number;
+  aff2Bp: number;
+}
+
+export interface SiteSettings {
+  demoMode: boolean;
+  otpRequired: boolean;
+  registrationOpen: boolean;
+  lineId: string;
+  phone: string;
+  announcement: string;
+  announcementI18n: Partial<Record<string, string>>;
+  gameAndroidUrl: string;
+  gameIosUrl: string;
+}
+
+const DEFAULTS = {
+  wallet: {
+    depositMin: 100_00,
+    depositMax: 100_000_00,
+    withdrawMin: 100_00,
+    withdrawMax: 50_000_00,
+    withdrawPerDay: 5,
+    depositAutoApprove: false,
+    slipRequired: true,
+    depositWindowMin: 15,
+  } as WalletSettings,
+  rewards: { cashbackBp: 500, aff1Bp: 80, aff2Bp: 20 } as RewardSettings,
+  site: {
+    demoMode: false,
+    otpRequired: false,
+    registrationOpen: true,
+    lineId: "@pussykh",
+    phone: "02-000-0000",
+    announcement: "",
+    announcementI18n: {},
+    // Android: pussy888's download page. iPhone: the web version, played in Safari.
+    gameAndroidUrl: "https://download.pussy888.com/",
+    gameIosUrl: "https://pussy888.mobi/",
+  } as SiteSettings,
+  points: DEFAULT_POINT_RULE as PointRule,
+  activities: DEFAULT_ACTIVITIES as ActivitySettings,
+  install: { mode: null as "production" | "staging" | null, at: 0 },
+  /** banks members may pick when linking their account, and their order (the back office's bank list) */
+  banks: DEFAULT_BANK_LIST as BankListSetting,
+  /** the home page's scrolling ticker (the back office's ticker page) */
+  ticker: DEFAULT_TICKER as TickerSettings,
+};
+
+export type Settings = typeof DEFAULTS;
+
+const isPlainObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+function merge<T>(base: T, override: unknown): T {
+  if (!isPlainObject(base) || !isPlainObject(override)) return (override ?? base) as T;
+  const out: Record<string, unknown> = { ...base };
+  for (const [k, v] of Object.entries(override)) out[k] = k in base ? merge((base as Record<string, unknown>)[k], v) : v;
+  return out as T;
+}
+
+let cached: { at: number; value: Settings } | null = null;
+const TTL = 5_000;
+
+/** Every setting, stored values over the defaults. Cached for a few seconds per process. */
+export async function getSettings(): Promise<Settings> {
+  if (cached && Date.now() - cached.at < TTL) return cached.value;
+  const rows = await q<{ key: string; value: string }>("SELECT `key`, `value` FROM settings WHERE `key` IN (?)", Object.keys(DEFAULTS));
+  const stored = new Map(rows.map((r) => [r.key, json.parse<unknown>(r.value, undefined)]));
+  const out = {} as Record<string, unknown>;
+  for (const key of Object.keys(DEFAULTS) as (keyof Settings)[]) out[key] = merge(DEFAULTS[key], stored.get(key));
+  const value = out as Settings;
+  cached = { at: Date.now(), value };
+  return value;
+}
+
+export async function getSetting<K extends keyof Settings>(key: K): Promise<Settings[K]> {
+  return (await getSettings())[key];
+}

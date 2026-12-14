@@ -1,0 +1,129 @@
+import type { Metadata, Viewport } from "next";
+import { Anuphan, Kantumruy_Pro, Mitr, Noto_Sans_Lao_Looped } from "next/font/google";
+import { AppHeader } from "@/components/app-header";
+import { AppToaster } from "@/components/app-toaster";
+import { GamePopupHost } from "@/components/game-popup";
+import { BottomNav } from "@/components/bottom-nav";
+import { GlobalSheets } from "@/components/global-sheets";
+import { InstallBar } from "@/components/install-bar";
+import { ReviewNotices } from "@/components/review-notices";
+import { Providers } from "@/components/providers";
+import { SiteFooter } from "@/components/site-footer";
+import { I18nProvider } from "@/i18n/client";
+import { LOCALES, LOCALE_INFO } from "@/i18n/config";
+import { getI18n, getMessages } from "@/i18n/server";
+import { INSTALL_INIT_SCRIPT } from "@/lib/install-script";
+import { MOTION_INIT_SCRIPT } from "@/lib/motion-script";
+import { SITE } from "@/lib/site";
+import { SiteInfoProvider } from "@/lib/site-info";
+import { getSiteInfo } from "@/server/public";
+import { getThemeId, THEME_BAR } from "@/server/theme";
+import "../globals.css";
+import { imageSrc } from "@/lib/media-ref";
+
+const anuphan = Anuphan({
+  subsets: ["thai", "latin"],
+  variable: "--font-anuphan",
+  display: "swap",
+});
+
+/*
+ * The display voice: Mitr's rounded, heavy strokes sit with the glossy 3D art and read as game lettering.
+ * SemiBold sets titles; Bold sets headline numbers, gold headlines and the wordmark. No other weights ship.
+ */
+const mitr = Mitr({
+  subsets: ["thai", "latin"],
+  weight: ["600", "700"],
+  variable: "--font-mitr",
+  display: "swap",
+});
+
+/*
+ * Lao and Khmer faces sit behind Anuphan and Mitr in the font stacks. Their @font-face rules carry a
+ * unicode-range, so a phone only downloads them when Lao or Khmer text is on screen: no preload.
+ * Looped Lao reads like the Phetsarath/Saysettha faces Lao readers know. Both are variable, so Lao and
+ * Khmer titles take the same faces at Mitr's weights and keep the rounded, modern voice.
+ */
+const laoText = Noto_Sans_Lao_Looped({ subsets: ["lao"], variable: "--font-lao", display: "swap", preload: false });
+const khmerText = Kantumruy_Pro({ subsets: ["khmer"], variable: "--font-khmer", display: "swap", preload: false });
+
+const fontVariables = [anuphan, mitr, laoText, khmerText].map((font) => font.variable).join(" ");
+
+export async function generateStaticParams() {
+  return LOCALES.map((lang) => ({ lang }));
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { locale, t } = await getI18n();
+  // Name, words and pictures staff set on the back office's branding page, over the built-in ones.
+  const brand = (await getSiteInfo(locale))?.brand;
+  const name = brand?.name ?? SITE.name;
+  const icon = imageSrc(brand?.icon, 256);
+  const share = imageSrc(brand?.share, 1200);
+  return {
+    metadataBase: new URL(SITE.url),
+    title: {
+      default: brand?.name ? (brand.tagline ? `${brand.name} | ${brand.tagline}` : brand.name) : t("{name} | เว็บเกม pussy888 ฝาก-ถอนออโต้", { name }),
+      template: `%s | ${name}`,
+    },
+    description:
+      brand?.description ??
+      t("{name} เว็บเกมสล็อต pussy888 สมัครด้วยเบอร์มือถือ ฝาก-ถอนอัตโนมัติ หมุนกงล้อและเช็คอินรับเครดิตทุกวัน สำหรับผู้มีอายุ 18 ปีขึ้นไป", { name }),
+    applicationName: name,
+    icons: { icon: icon ?? "/brand/icon.png", apple: icon ?? "/brand/apple-icon.png" },
+    // Opened from the home screen (see the install bar), the site runs full screen like an app.
+    appleWebApp: { capable: true, title: name, statusBarStyle: "black" },
+    openGraph: {
+      siteName: name,
+      // The link preview LINE and Facebook show (shared invite links included): staff's picture, else the built-in one.
+      images: [share ?? { url: "/brand/share.jpg", width: 1200, height: 630, alt: name }],
+      locale: LOCALE_INFO[locale].ogLocale,
+      alternateLocale: LOCALES.filter((other) => other !== locale).map((other) => LOCALE_INFO[other].ogLocale),
+      type: "website",
+    },
+  };
+}
+
+/** The phone's browser bar takes the theme's darkest velvet. */
+export async function generateViewport(): Promise<Viewport> {
+  "use cache";
+  return { themeColor: THEME_BAR[await getThemeId()], colorScheme: "dark" };
+}
+
+export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
+  const { locale, t } = await getI18n();
+  const [messages, siteInfo, theme] = await Promise.all([getMessages(locale), getSiteInfo(locale), getThemeId()]);
+
+  return (
+    <html lang={locale} className={fontVariables} data-theme={theme} data-scroll-behavior="smooth" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: MOTION_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: INSTALL_INIT_SCRIPT }} />
+      </head>
+      <body>
+        <I18nProvider locale={locale} messages={messages}>
+          <SiteInfoProvider value={siteInfo}>
+          <Providers>
+            <a href="#main" className="skip-link">
+              {t("ข้ามไปยังเนื้อหาหลัก")}
+            </a>
+            <div className="app-column">
+              <InstallBar />
+              <AppHeader />
+              <main id="main" tabIndex={-1} className="outline-none">
+                {children}
+              </main>
+              <SiteFooter />
+              <BottomNav />
+            </div>
+            <GlobalSheets />
+            <ReviewNotices />
+            <AppToaster />
+            <GamePopupHost />
+          </Providers>
+          </SiteInfoProvider>
+        </I18nProvider>
+      </body>
+    </html>
+  );
+}

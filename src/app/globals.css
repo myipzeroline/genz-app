@@ -1,0 +1,1380 @@
+@import "tailwindcss";
+
+/*
+ * PussyMobi design tokens
+ * Mood: Macau VIP salon at midnight. Wine velvet walls, polished brass, warm lamp light.
+ * Strategy: Committed. Ruby carries the identity, gold marks money and rewards.
+ */
+@theme {
+  /* Velvet and ruby are drawn from the theme's hues (see "Colour themes" below); gold never changes. */
+  --color-velvet-950: oklch(calc(0.145 + var(--velvet-l)) calc(0.028 * var(--velvet-c)) var(--velvet-h));
+  --color-velvet-900: oklch(calc(0.185 + var(--velvet-l)) calc(0.034 * var(--velvet-c)) var(--velvet-h));
+  --color-velvet-850: oklch(calc(0.225 + var(--velvet-l)) calc(0.04 * var(--velvet-c)) var(--velvet-h));
+  --color-velvet-800: oklch(calc(0.27 + var(--velvet-l)) calc(0.046 * var(--velvet-c)) var(--velvet-h));
+  --color-velvet-700: oklch(calc(0.34 + var(--velvet-l)) calc(0.05 * var(--velvet-c)) var(--velvet-h));
+  --color-velvet-600: oklch(calc(0.52 + var(--velvet-l)) calc(0.05 * var(--velvet-c)) calc(var(--velvet-h) + 2));
+
+  --color-ruby-300: oklch(0.8 calc(0.1 * var(--accent-c)) var(--accent-h));
+  --color-ruby-400: oklch(0.67 calc(0.17 * var(--accent-c)) calc(var(--accent-h) + 2));
+  --color-ruby-500: oklch(0.57 calc(0.2 * var(--accent-c)) calc(var(--accent-h) + 3));
+  --color-ruby-600: oklch(0.49 calc(0.185 * var(--accent-c)) calc(var(--accent-h) + 2));
+  --color-ruby-700: oklch(0.41 calc(0.155 * var(--accent-c)) calc(var(--accent-h) + 1));
+  --color-ruby-800: oklch(0.33 calc(0.12 * var(--accent-c)) var(--accent-h));
+  --color-ruby-900: oklch(0.25 calc(0.085 * var(--accent-c)) var(--accent-h));
+
+  --color-gold-200: oklch(calc(0.95 + var(--gold-l)) calc(0.06 * var(--gold-c)) calc(95 + var(--gold-h)));
+  --color-gold-300: oklch(calc(0.9 + var(--gold-l)) calc(0.1 * var(--gold-c)) calc(92 + var(--gold-h)));
+  --color-gold-400: oklch(calc(0.84 + var(--gold-l)) calc(0.135 * var(--gold-c)) calc(86 + var(--gold-h)));
+  --color-gold-500: oklch(calc(0.75 + var(--gold-l)) calc(0.135 * var(--gold-c)) calc(78 + var(--gold-h)));
+  --color-gold-600: oklch(calc(0.63 + var(--gold-l)) calc(0.12 * var(--gold-c)) calc(70 + var(--gold-h)));
+  --color-gold-700: oklch(calc(0.5 + var(--gold-l)) calc(0.1 * var(--gold-c)) calc(65 + var(--gold-h)));
+  --color-gold-ink: oklch(calc(0.25 + var(--gold-l)) calc(0.05 * var(--gold-c)) calc(55 + var(--gold-h)));
+
+  --color-cream: oklch(0.96 0.012 80);
+  --color-mist: oklch(0.8 0.025 var(--mist-h));
+  --color-dust: oklch(0.67 0.03 var(--dust-h));
+
+  --color-jade: oklch(0.78 0.15 160);
+  --color-coral: oklch(0.74 0.13 32);
+  /* the red dot of something waiting to be taken: red whatever the theme's accent */
+  --color-alert: oklch(0.63 0.235 27);
+  --color-line-green: oklch(0.72 0.19 148);
+  --color-line-ink: oklch(0.22 0.06 150);
+
+  /* Thai and Latin come from Anuphan/Mitr; Lao and Khmer glyphs fall through to their own faces */
+  --font-sans: var(--font-anuphan), var(--font-lao), var(--font-khmer), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-mitr), var(--font-lao), var(--font-khmer), var(--font-anuphan), sans-serif;
+
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/*
+ * Colour themes, chosen in the back office (ธีมสี) and set as <html data-theme>. A theme only moves the
+ * hues of velvet (surfaces), ruby (actions, glows) and the grey of secondary text; lightness steps stay
+ * the same, so every contrast holds in every theme. Gold, the status colours and the art never change.
+ * Ruby velvet is the house look: with no theme set, the site looks exactly as designed.
+ */
+:root {
+  --velvet-h: 18;
+  --velvet-c: 1;
+  --velvet-l: 0;
+  --gold-l: 0;
+  --gold-c: 1;
+  --gold-h: 0;
+  --accent-h: 18;
+  --accent-c: 1;
+  --mist-h: 40;
+  --dust-h: 30;
+}
+/* Royal purple: plum velvet, magenta actions */
+:root[data-theme="royal"] {
+  --velvet-h: 318;
+  --velvet-c: 1.1;
+  --accent-h: 330;
+  --accent-c: 0.95;
+  --mist-h: 318;
+  --dust-h: 312;
+}
+/* Casino emerald: green felt, emerald actions */
+:root[data-theme="emerald"] {
+  --velvet-h: 165;
+  --velvet-c: 1;
+  --accent-h: 156;
+  --accent-c: 0.75;
+  --mist-h: 160;
+  --dust-h: 155;
+}
+/* Midnight sapphire: navy velvet, royal-blue actions */
+:root[data-theme="sapphire"] {
+  --velvet-h: 262;
+  --velvet-c: 1.15;
+  --accent-h: 258;
+  --accent-c: 0.9;
+  --mist-h: 255;
+  --dust-h: 250;
+}
+/* Onyx gold: warm black, ruby actions */
+:root[data-theme="onyx"] {
+  --velvet-h: 60;
+  --velvet-c: 0.3;
+  --accent-h: 18;
+  --accent-c: 1;
+  --mist-h: 70;
+  --dust-h: 60;
+}
+/* Sport: arena at night, steel-blue dark with orange actions */
+:root[data-theme="arena"] {
+  --velvet-h: 250;
+  --velvet-c: 0.55;
+  --accent-h: 48;
+  --accent-c: 0.7;
+  --mist-h: 245;
+  --dust-h: 240;
+}
+/* Casino: Las Vegas neon, deep indigo with hot-pink actions */
+:root[data-theme="vegas"] {
+  --velvet-h: 292;
+  --velvet-c: 1.3;
+  --accent-h: 352;
+  --accent-c: 1;
+  --mist-h: 292;
+  --dust-h: 287;
+}
+/* Slots: ocean jackpot (fish and sea games), deep sea with turquoise actions */
+:root[data-theme="ocean"] {
+  --velvet-h: 215;
+  --velvet-c: 1.2;
+  --accent-h: 196;
+  --accent-c: 0.45;
+  --mist-h: 210;
+  --dust-h: 205;
+}
+/* Slots: cyber, blue-black with electric-violet actions */
+:root[data-theme="cyber"] {
+  --velvet-h: 268;
+  --velvet-c: 0.7;
+  --accent-h: 300;
+  --accent-c: 1;
+  --mist-h: 268;
+  --dust-h: 263;
+}
+/* Thai: temple gold, temple-roof green with vermilion-orange actions */
+:root[data-theme="temple"] {
+  --velvet-h: 152;
+  --velvet-c: 1.05;
+  --accent-h: 38;
+  --accent-c: 0.85;
+  --mist-h: 150;
+  --dust-h: 145;
+}
+/*
+ * Black and gold: the background black (#080808, #181818, #0D0D0D, #171310, #12151A) and the gold
+ * (#D4AF37, #E6CE9E, #FFC947, #B68D40, #D8BC7E) as chosen, actions in a matching bronze.
+ */
+/* Classic luxury: pure black, classic gold */
+:root[data-theme="classic"] {
+  --velvet-h: 85;
+  --velvet-c: 0.05;
+  --velvet-l: -0.011;
+  --accent-h: 72;
+  --accent-c: 0.57;
+  --gold-l: -0.0735;
+  --gold-c: 1.03;
+  --gold-h: 5;
+  --mist-h: 80;
+  --dust-h: 75;
+}
+/* Champagne gold: charcoal black, champagne gold */
+:root[data-theme="champagne"] {
+  --velvet-h: 85;
+  --velvet-c: 0.05;
+  --velvet-l: 0.064;
+  --accent-h: 70;
+  --accent-c: 0.35;
+  --gold-l: 0.02;
+  --gold-c: 0.51;
+  --gold-h: -1.6;
+  --mist-h: 80;
+  --dust-h: 75;
+}
+/* Royal gold: deep black, bright gold */
+:root[data-theme="royalgold"] {
+  --velvet-h: 85;
+  --velvet-c: 0.05;
+  --velvet-l: 0.014;
+  --accent-h: 74;
+  --accent-c: 0.57;
+  --gold-l: 0.022;
+  --gold-c: 1.13;
+  --gold-h: -0.6;
+  --mist-h: 80;
+  --dust-h: 75;
+}
+/* Antique gold: brown-black, old gold */
+:root[data-theme="antique"] {
+  --velvet-h: 59;
+  --velvet-c: 0.32;
+  --velvet-l: 0.0455;
+  --accent-h: 62;
+  --accent-c: 0.55;
+  --gold-l: -0.173;
+  --gold-c: 0.79;
+  --gold-h: -5.2;
+  --mist-h: 60;
+  --dust-h: 55;
+}
+/* Modern black gold: blue-grey black, soft gold */
+:root[data-theme="modern"] {
+  --velvet-h: 261;
+  --velvet-c: 0.4;
+  --velvet-l: 0.05;
+  --accent-h: 76;
+  --accent-c: 0.4;
+  --gold-l: -0.035;
+  --gold-c: 0.64;
+  --gold-h: 0;
+  --mist-h: 255;
+  --dust-h: 250;
+}
+/* Vivid colours: as bright as a screen shows, on a dark tinted ground so every text stays readable. */
+/* Vivid yellow: warm black, golden-yellow gold, bright yellow main buttons with dark lettering */
+:root[data-theme="yellow"] {
+  --velvet-h: 85;
+  --velvet-c: 0.25;
+  --accent-h: 78;
+  --accent-c: 0.55;
+  --gold-l: 0.012;
+  --gold-c: 1.12;
+  --gold-h: 6;
+  --mist-h: 90;
+  --dust-h: 85;
+  --cta-top: oklch(0.905 0.17 98);
+  --cta-mid: oklch(0.85 0.17 92);
+  --cta-bottom: oklch(0.78 0.155 85);
+  --cta-edge: oklch(0.66 0.135 75);
+  --cta-sheen: oklch(0.98 0.06 100 / 0.7);
+  --cta-ink: oklch(0.25 0.05 70);
+}
+/* Vivid pink: raspberry ground, hot-pink actions */
+:root[data-theme="pink"] {
+  --velvet-h: 350;
+  --velvet-c: 1.8;
+  --velvet-l: 0.02;
+  --accent-h: 355;
+  --accent-c: 1.05;
+  --mist-h: 350;
+  --dust-h: 345;
+}
+/* Vivid lime: deep green ground, green actions, bright lime main buttons with dark lettering */
+:root[data-theme="lime"] {
+  --velvet-h: 145;
+  --velvet-c: 1.5;
+  --velvet-l: 0.01;
+  --accent-h: 140;
+  --accent-c: 0.88;
+  --mist-h: 140;
+  --dust-h: 135;
+  --cta-top: oklch(0.9 0.22 127);
+  --cta-mid: oklch(0.84 0.21 129);
+  --cta-bottom: oklch(0.76 0.2 131);
+  --cta-edge: oklch(0.62 0.17 133);
+  --cta-sheen: oklch(0.97 0.08 125 / 0.7);
+  --cta-ink: oklch(0.27 0.07 135);
+}
+/* Vivid blue: royal-blue ground, azure actions */
+:root[data-theme="blue"] {
+  --velvet-h: 262;
+  --velvet-c: 2;
+  --velvet-l: 0.02;
+  --accent-h: 258;
+  --accent-c: 1;
+  --mist-h: 255;
+  --dust-h: 250;
+}
+/* Vivid grey: slate ground, silver in place of gold, bright red actions */
+:root[data-theme="gray"] {
+  --velvet-h: 250;
+  --velvet-c: 0.15;
+  --velvet-l: 0.07;
+  --accent-h: 25;
+  --accent-c: 1.05;
+  --gold-l: 0.02;
+  --gold-c: 0.12;
+  --gold-h: 164;
+  --mist-h: 250;
+  --dust-h: 245;
+}
+
+:root {
+  /* Semantic z-index scale. Dialogs live in the top layer and need none. */
+  --z-sticky: 10;
+  --z-header: 20;
+  --z-nav: 30;
+  --z-confetti: 35;
+  --z-skip: 40;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: var(--color-velvet-950);
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html:focus-within {
+    scroll-behavior: smooth;
+  }
+
+  html[data-sheet="open"] {
+    overflow: hidden;
+  }
+
+  /* The toasts' top-layer layer (components/app-toaster): the whole screen, transparent, never in the way of a tap */
+  .toast-layer {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  body {
+    min-height: 100dvh;
+    color: var(--color-cream);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.65;
+    letter-spacing: 0.01em;
+    font-kerning: normal;
+    background:
+      radial-gradient(56rem 36rem at 50% -8rem, oklch(0.3 calc(0.1 * var(--accent-c)) var(--accent-h) / 0.6), transparent 70%),
+      radial-gradient(40rem 28rem at 90% 100%, oklch(calc(0.32 + var(--gold-l)) calc(0.07 * var(--gold-c)) calc(60 + var(--gold-h)) / 0.25), transparent 70%),
+      var(--color-velvet-950);
+    background-attachment: fixed;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    line-height: 1.3;
+  }
+
+  /* Display titles default to Mitr SemiBold; headline numbers and gold headlines step up with font-bold */
+  .font-display {
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-gold-300);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-ruby-600);
+    color: var(--color-cream);
+  }
+
+  img {
+    -webkit-user-drag: none;
+    user-select: none;
+  }
+}
+
+@layer components {
+  .app-column {
+    position: relative;
+    width: 100%;
+    max-width: 30rem;
+    min-height: 100dvh;
+    margin-inline: auto;
+    /* clip (not hidden) keeps sticky headers working while stopping sideways scroll */
+    overflow-x: clip;
+    background-color: var(--color-velvet-950);
+  }
+
+  @media (min-width: 30rem) {
+    .app-column {
+      box-shadow:
+        0 0 0 1px var(--color-velvet-800),
+        0 2.5rem 6rem oklch(0.05 0.02 18 / 0.7);
+    }
+  }
+
+  .skip-link {
+    position: fixed;
+    top: -4rem;
+    left: 1rem;
+    z-index: var(--z-skip);
+    padding: 0.75rem 1rem;
+    border-radius: 0.75rem;
+    background: var(--color-gold-400);
+    color: var(--color-gold-ink);
+    font-weight: 600;
+  }
+
+  .skip-link:focus {
+    top: 0.75rem;
+  }
+
+  /* ---------- Wordmark ---------- */
+  .wordmark {
+    font-family: var(--font-display);
+    font-size: 1.625rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0;
+    color: var(--color-gold-400);
+    text-shadow:
+      0 1.5px 0 var(--color-gold-700),
+      0 0.25rem 0.5rem oklch(0.06 0.02 18 / 0.45);
+  }
+
+  /* Gold headline lettering: a darker-gold underside and a soft drop, like embossed game titles */
+  .gold-type {
+    color: var(--color-gold-300);
+    text-shadow:
+      0 1.5px 0 var(--color-gold-700),
+      0 0.25rem 0.75rem oklch(0.06 0.02 18 / 0.55);
+  }
+
+  /* ---------- Buttons ---------- */
+  .btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding-inline: 1.25rem;
+    border-radius: 0.875rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    transition:
+      transform 140ms var(--ease-out-quart),
+      filter 200ms var(--ease-out-quart),
+      background-color 200ms var(--ease-out-quart),
+      border-color 200ms var(--ease-out-quart),
+      color 200ms var(--ease-out-quart);
+    user-select: none;
+  }
+
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .btn-lg {
+    min-height: 3.25rem;
+    border-radius: 1rem;
+    font-size: 1.0625rem;
+  }
+
+  /* A theme whose colour only shines when light (yellow, lime) gives the main button its own light
+     ramp and dark lettering (--cta-*); every other theme draws it from ruby. */
+  .btn-ruby {
+    color: var(--cta-ink, var(--color-cream));
+    background: linear-gradient(
+      180deg,
+      var(--cta-top, var(--color-ruby-500)),
+      var(--cta-mid, var(--color-ruby-600)) 55%,
+      var(--cta-bottom, var(--color-ruby-700))
+    );
+    box-shadow:
+      inset 0 1px 0 var(--cta-sheen, oklch(0.8 calc(0.1 * var(--accent-c)) var(--accent-h) / 0.55)),
+      inset 0 -2px 0 var(--cta-edge, var(--color-ruby-800)),
+      0 0.5rem 1.25rem oklch(0.06 0.02 18 / 0.55);
+  }
+
+  .btn-gold {
+    color: var(--color-gold-ink);
+    background: linear-gradient(
+      180deg,
+      var(--color-gold-300),
+      var(--color-gold-400) 50%,
+      var(--color-gold-500)
+    );
+    box-shadow:
+      inset 0 1px 0 var(--color-gold-200),
+      inset 0 -2px 0 var(--color-gold-600),
+      0 0.5rem 1.25rem oklch(0.06 0.02 18 / 0.5);
+  }
+
+  .btn-outline {
+    color: var(--color-gold-300);
+    background: var(--color-velvet-850);
+    border: 1px solid var(--color-gold-600);
+  }
+
+  .btn-ghost {
+    color: var(--color-mist);
+    background: transparent;
+  }
+
+  .btn-line {
+    color: var(--color-line-ink);
+    background: var(--color-line-green);
+  }
+
+  @media (hover: hover) {
+    .btn-ruby:hover:not(:disabled),
+    .btn-gold:hover:not(:disabled),
+    .btn-line:hover:not(:disabled) {
+      filter: brightness(1.07);
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background: var(--color-velvet-800);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      color: var(--color-cream);
+      background: var(--color-velvet-850);
+    }
+  }
+
+  /* Light sweeping across a button, paints between background and label */
+  .gloss {
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .gloss::after {
+    content: "";
+    position: absolute;
+    inset-block: -30%;
+    left: 0;
+    z-index: -1;
+    width: 40%;
+    background: linear-gradient(100deg, transparent, oklch(1 0 0 / 0.5) 50%, transparent);
+    transform: translateX(-180%) skewX(-20deg);
+    animation: gloss-sweep 4s var(--ease-out-quart) 1.5s infinite;
+    pointer-events: none;
+  }
+
+  /* Soft breathing halo for the one element that should call attention */
+  .glow-pulse {
+    isolation: isolate;
+  }
+
+  .glow-pulse::before {
+    content: "";
+    position: absolute;
+    inset: -0.5rem;
+    z-index: -1;
+    border-radius: inherit;
+    background: radial-gradient(closest-side, oklch(calc(0.84 + var(--gold-l)) calc(0.135 * var(--gold-c)) calc(86 + var(--gold-h)) / 0.6), transparent);
+    opacity: 0.35;
+    animation: glow-breathe 2.4s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  /* Outline-only pulse for filled surfaces where a halo would wash out the text */
+  .ring-pulse::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border: 2px solid var(--color-gold-400);
+    border-radius: inherit;
+    box-shadow: 0 0 1rem oklch(calc(0.84 + var(--gold-l)) calc(0.135 * var(--gold-c)) calc(86 + var(--gold-h)) / 0.55);
+    opacity: 0.35;
+    animation: glow-breathe 2s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  /* ---------- Marquee lights ---------- */
+  .bulb-row {
+    height: 0.5rem;
+    background-image:
+      radial-gradient(circle at 0.4375rem 50%, var(--color-gold-200) 0.1875rem, transparent 0.25rem),
+      radial-gradient(circle at 1.3125rem 50%, var(--color-gold-700) 0.1875rem, transparent 0.25rem);
+    background-repeat: repeat-x;
+    background-size: 1.75rem 100%;
+    filter: drop-shadow(0 0 0.25rem oklch(calc(0.84 + var(--gold-l)) calc(0.135 * var(--gold-c)) calc(86 + var(--gold-h)) / 0.7));
+    animation: bulb-chase 1.1s steps(1, end) infinite;
+  }
+
+  .jackpot-frame {
+    position: relative;
+    padding: 2px;
+    border-radius: 1.25rem;
+    background: linear-gradient(
+      135deg,
+      var(--color-gold-300),
+      var(--color-gold-600) 35%,
+      var(--color-gold-400) 55%,
+      var(--color-gold-700)
+    );
+    box-shadow: 0 0.75rem 2rem oklch(0.05 0.02 18 / 0.55);
+  }
+
+  .jackpot-inner {
+    border-radius: calc(1.25rem - 2px);
+    padding: 0.625rem 0.75rem;
+    background:
+      radial-gradient(80% 120% at 50% 0%, oklch(0.36 calc(0.13 * var(--accent-c)) calc(var(--accent-h) + 1)), transparent 70%),
+      linear-gradient(180deg, var(--color-ruby-900), var(--color-velvet-950));
+  }
+
+  /* ---------- Painted scenery (pussyKH art set) ---------- */
+  /* Section signboard: a velvet board runs edge to edge under the title, lit from behind a glossy 3D
+     object that stands on its right end and breaks out over the top edge, like a casino floor sign. */
+  .signboard {
+    --spot: calc(100% - 3.75rem) 58%;
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    min-height: 4.5rem;
+    margin-inline: -1rem;
+    padding: 0.625rem 6.5rem 0.625rem 1rem;
+    border-block: 1px solid var(--color-gold-700);
+    background:
+      radial-gradient(10rem 6.5rem at var(--spot), oklch(0.5 calc(0.17 * var(--accent-c)) calc(var(--accent-h) + 6) / 0.7), transparent 70%),
+      linear-gradient(90deg, var(--color-velvet-950), oklch(calc(0.21 + var(--velvet-l)) calc(0.06 * var(--velvet-c)) var(--velvet-h)) 42%, oklch(0.29 calc(0.1 * var(--accent-c)) calc(var(--accent-h) + 2)));
+  }
+
+  /* Gold light fanning out from behind the object */
+  .signboard::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: repeating-conic-gradient(
+      from 0deg at var(--spot),
+      oklch(calc(0.9 + var(--gold-l)) calc(0.1 * var(--gold-c)) calc(85 + var(--gold-h)) / 0.09) 0deg 6deg,
+      transparent 6deg 14deg
+    );
+    mask-image: radial-gradient(15rem 9rem at var(--spot), black, transparent 72%);
+  }
+
+  /* A few sparks in the light */
+  .signboard::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(circle at 57% 26%, oklch(calc(0.95 + var(--gold-l)) calc(0.06 * var(--gold-c)) calc(95 + var(--gold-h)) / 0.85) 0 1px, transparent 1.6px),
+      radial-gradient(circle at 64% 76%, oklch(calc(0.95 + var(--gold-l)) calc(0.06 * var(--gold-c)) calc(95 + var(--gold-h)) / 0.6) 0 1px, transparent 1.6px),
+      radial-gradient(circle at 71% 18%, oklch(calc(0.95 + var(--gold-l)) calc(0.06 * var(--gold-c)) calc(95 + var(--gold-h)) / 0.5) 0 0.75px, transparent 1.4px),
+      radial-gradient(circle at 96% 22%, oklch(calc(0.95 + var(--gold-l)) calc(0.06 * var(--gold-c)) calc(95 + var(--gold-h)) / 0.7) 0 1px, transparent 1.6px);
+    pointer-events: none;
+  }
+
+  .signboard-art {
+    position: absolute;
+    right: 0.875rem;
+    bottom: 0.3125rem;
+    width: auto;
+    height: 5.5rem;
+    filter: drop-shadow(0 0.5rem 0.625rem oklch(0.06 0.02 18 / 0.65));
+    pointer-events: none;
+  }
+
+  .signboard h2 {
+    text-shadow: 0 1px 2px oklch(0.08 0.02 18 / 0.8);
+  }
+
+  /* Footer horizon: fades in from the page above, its city lights glow down into the footer */
+  .footer-skyline {
+    position: relative;
+    height: 5.5rem;
+    margin: 0 -1rem 1rem;
+    mask-image: linear-gradient(180deg, transparent, black 30%, black 70%, transparent);
+  }
+
+  /* Sheet header scene: full-bleed across the sheet top, fading into the sheet so the title can sit on it */
+  .sheet-art {
+    position: relative;
+    display: flow-root;
+    margin: -0.25rem -1.25rem 0;
+    mask-image: linear-gradient(180deg, black 50%, transparent);
+  }
+
+  .sheet-art-title {
+    position: relative;
+    margin-top: -2.75rem;
+  }
+
+  .sheet-art-title h2 {
+    text-shadow: 0 1px 3px oklch(0.08 0.02 18 / 0.85);
+  }
+
+  /* Title-screen header: the logo stands on the art's faded lower edge, the title centred beneath */
+  .sheet-hero {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: -2.5rem;
+    padding-bottom: 1.125rem;
+    text-align: center;
+  }
+
+  .sheet-hero h2 {
+    text-shadow: 0 1px 3px oklch(0.08 0.02 18 / 0.85);
+  }
+
+  /* Tabs drawn as the lobby's game buttons: the chosen one is ruby glass with a gold rim, lit from above
+     (sign-in sheet, wallet). Selection comes from aria-selected, so it can never drift from the tab state. */
+  .game-tab {
+    border: 1px solid transparent;
+    color: var(--color-mist);
+    transition:
+      color 200ms var(--ease-out-quart),
+      border-color 200ms var(--ease-out-quart),
+      box-shadow 200ms var(--ease-out-quart);
+  }
+
+  .game-tab:hover {
+    color: var(--color-cream);
+  }
+
+  .game-tab[aria-selected="true"],
+  .game-tab:has(> input:checked) {
+    border-color: var(--color-gold-400);
+    background: radial-gradient(110% 90% at 50% 12%, var(--color-ruby-600), var(--color-ruby-800));
+    color: var(--color-gold-300);
+    box-shadow:
+      inset 0 1px 0 oklch(0.8 calc(0.1 * var(--accent-c)) var(--accent-h) / 0.4),
+      0 0.5rem 1.25rem oklch(0.06 0.02 18 / 0.5);
+  }
+
+  /* A choice drawn as a tab (deposit method) holds a hidden radio: the ring goes on the tab itself. */
+  .game-tab:has(> input:focus-visible) {
+    outline: 2px solid var(--color-gold-300);
+    outline-offset: 2px;
+  }
+
+  /* Sign-in fields: carved into the table, gold-edged. Beats .field-input; :focus and aria-invalid, set later, still win. */
+  .field-input.field-game {
+    border-color: oklch(calc(0.5 + var(--gold-l)) calc(0.1 * var(--gold-c)) calc(65 + var(--gold-h)) / 0.55);
+    background: linear-gradient(180deg, oklch(calc(0.12 + var(--velvet-l)) calc(0.025 * var(--velvet-c)) var(--velvet-h)), var(--color-velvet-950));
+    box-shadow: inset 0 2px 4px oklch(0.04 0.02 18 / 0.6);
+  }
+
+  /* ---------- Game popup: news a member must not miss, centred, one at a time ---------- */
+  .game-popup {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    /* room above the card for the host, who stands on its top edge */
+    padding: 5.25rem 1.25rem 1.5rem;
+    border: 0;
+    background: transparent;
+    color: var(--color-cream);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .game-popup[open] {
+    display: grid;
+    place-items: center;
+  }
+
+  .game-popup::backdrop {
+    background: oklch(0.08 0.02 18 / 0.8);
+  }
+
+  .game-popup-card {
+    position: relative;
+    width: min(100%, 21.5rem);
+    padding: 0 1.25rem 1.25rem;
+    border-radius: 1.75rem;
+    text-align: center;
+    background: radial-gradient(130% 80% at 50% 0%, var(--color-ruby-800), var(--color-velvet-900) 62%);
+    box-shadow:
+      inset 0 0 0 1.5px var(--color-gold-600),
+      0 1.25rem 3rem oklch(0.05 0.02 18 / 0.7);
+    animation: popup-in 520ms var(--ease-out-expo) both;
+  }
+
+  .game-popup-card[data-tone="info"] {
+    background: radial-gradient(130% 80% at 50% 0%, var(--color-velvet-800), var(--color-velvet-900) 62%);
+  }
+
+  .game-popup-card[data-tone="error"] {
+    background: radial-gradient(130% 80% at 50% 0%, color-mix(in oklch, var(--color-coral) 24%, var(--color-velvet-900)), var(--color-velvet-900) 62%);
+    box-shadow:
+      inset 0 0 0 1.5px color-mix(in oklch, var(--color-coral) 75%, transparent),
+      0 1.25rem 3rem oklch(0.05 0.02 18 / 0.7);
+  }
+
+  /* The host stands half out of the card, light turning behind him for good news */
+  .game-popup-stage {
+    position: relative;
+    display: grid;
+    place-items: end center;
+    /* the host is 96 px of face plus 30% headroom for the hat: all of it above the title */
+    height: 7.75rem;
+    margin: -4.5rem auto 0.625rem;
+  }
+
+  .game-popup-rays {
+    position: absolute;
+    left: 50%;
+    top: 55%;
+    width: 18rem;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: repeating-conic-gradient(color-mix(in oklch, var(--color-gold-300) 32%, transparent) 0deg 7deg, transparent 7deg 18deg);
+    mask-image: radial-gradient(closest-side, black 22%, transparent 74%);
+    animation: popup-rays 28s linear infinite;
+  }
+
+  /* ---------- News ticker ---------- */
+  .ticker-track {
+    display: flex;
+    width: max-content;
+    /* one pass of the list; the ticker sets it from how much text it carries */
+    animation: ticker var(--ticker-pass, 52s) linear infinite;
+  }
+
+  .ticker:hover .ticker-track,
+  .ticker:focus-within .ticker-track,
+  .ticker[data-paused="true"] .ticker-track {
+    animation-play-state: paused;
+  }
+
+  .fade-edges {
+    mask-image: linear-gradient(90deg, transparent, black 1.25rem, black calc(100% - 1.25rem), transparent);
+  }
+
+  /* ---------- Rolling digits ---------- */
+  .roll {
+    display: inline-flex;
+    align-items: baseline;
+    white-space: nowrap;
+  }
+
+  /* Mitr's figures are proportional (1 is 0.52em, 0 is 0.75em): cells clear every digit's ink and clip
+     only vertically, so the round 0 keeps its edges and its distance from the decimal point.
+     Engines without overflow: clip keep plain hidden. */
+  .roll-digit {
+    display: inline-block;
+    width: 0.7em;
+    height: 1.2em;
+    overflow: hidden;
+    overflow-x: visible;
+    overflow-y: clip;
+    text-align: center;
+    vertical-align: bottom;
+  }
+
+  .roll-strip {
+    display: flex;
+    flex-direction: column;
+    transition: transform 900ms var(--ease-out-expo);
+  }
+
+  .roll-strip > span {
+    height: 1.2em;
+    line-height: 1.2em;
+  }
+
+  /* ---------- Promo banners ---------- */
+  .promo {
+    isolation: isolate;
+  }
+
+  .promo::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: repeating-conic-gradient(
+      from 0deg at 78% 50%,
+      oklch(1 0 0 / 0.07) 0deg 8deg,
+      transparent 8deg 16deg
+    );
+    mask-image: radial-gradient(circle at 78% 50%, black, transparent 65%);
+  }
+
+  .promo::after {
+    content: "";
+    position: absolute;
+    inset: 0.375rem;
+    z-index: 2;
+    border: 1px solid oklch(calc(0.84 + var(--gold-l)) calc(0.135 * var(--gold-c)) calc(86 + var(--gold-h)) / 0.35);
+    border-radius: 0.75rem;
+    pointer-events: none;
+  }
+
+  .promo[data-tone="ruby"] {
+    background:
+      linear-gradient(90deg, oklch(calc(0.16 + var(--velvet-l)) calc(0.04 * var(--velvet-c)) var(--velvet-h) / 0.85), transparent 62%),
+      radial-gradient(90% 130% at 78% 50%, oklch(0.52 calc(0.19 * var(--accent-c)) calc(var(--accent-h) + 4)), oklch(0.3 calc(0.12 * var(--accent-c)) var(--accent-h)) 60%, oklch(0.2 calc(0.07 * var(--accent-c)) calc(var(--accent-h) - 2)));
+  }
+
+  .promo[data-tone="wine"] {
+    background:
+      linear-gradient(90deg, oklch(0.15 0.04 10 / 0.85), transparent 62%),
+      radial-gradient(90% 130% at 78% 50%, oklch(0.44 0.14 5), oklch(0.26 0.09 8) 60%, oklch(0.17 0.05 10));
+  }
+
+  .promo[data-tone="gold"] {
+    background:
+      linear-gradient(90deg, oklch(0.16 0.03 40 / 0.88), transparent 62%),
+      radial-gradient(90% 130% at 78% 50%, oklch(0.58 0.12 72), oklch(0.32 0.08 50) 60%, oklch(0.2 0.05 40));
+  }
+
+  .promo[data-tone="plum"] {
+    background:
+      linear-gradient(90deg, oklch(0.15 0.04 345 / 0.85), transparent 62%),
+      radial-gradient(90% 130% at 78% 50%, oklch(0.46 0.15 350), oklch(0.27 0.1 345) 60%, oklch(0.18 0.06 340));
+  }
+
+  .seg {
+    position: relative;
+    flex: 1;
+    height: 0.25rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--color-velvet-700);
+  }
+
+  .seg-fill {
+    position: absolute;
+    inset: 0;
+    background: var(--color-gold-400);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  .seg[data-state="done"] .seg-fill {
+    transform: scaleX(1);
+  }
+
+  .seg[data-state="active"] .seg-fill {
+    animation: seg-fill 5s linear forwards;
+  }
+
+  .carousel[data-paused="true"] .seg[data-state="active"] .seg-fill {
+    animation-play-state: paused;
+  }
+
+  /* ---------- Game tiles ---------- */
+  .game-art {
+    --h: 20;
+    position: relative;
+    overflow: hidden;
+    border-radius: 1rem;
+    background:
+      repeating-conic-gradient(from 0deg at 50% 42%, oklch(1 0 0 / 0.07) 0deg 9deg, transparent 9deg 18deg),
+      radial-gradient(120% 90% at 50% 18%, oklch(0.6 0.13 var(--h)), oklch(0.31 0.09 var(--h)) 72%, oklch(0.2 0.05 var(--h)));
+    transition:
+      transform 160ms var(--ease-out-quart),
+      box-shadow 200ms var(--ease-out-quart);
+  }
+
+  /* Gold hairline drawn above the content so full-bleed game thumbnails keep it too */
+  .game-art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px oklch(calc(0.84 + var(--gold-l)) calc(0.135 * var(--gold-c)) calc(86 + var(--gold-h)) / 0.3);
+    transition: box-shadow 200ms var(--ease-out-quart);
+    pointer-events: none;
+  }
+
+  /* ---------- Add-to-home-screen bar ---------- */
+  /* Always in the page; shown only once the pre-paint install script marks <html>, so it never shifts the page. */
+  .install-bar {
+    display: none;
+  }
+
+  html[data-install="show"] .install-bar {
+    display: block;
+  }
+
+  /* ---------- Play gate: the lobby's games fanned out like a dealt hand ---------- */
+  /* Each card pivots on its bottom edge; --x/--r/--s place it, --d is its turn in the deal. */
+  .deal {
+    container-type: inline-size;
+    aspect-ratio: 5 / 2;
+  }
+
+  .deal-card {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: min(26cqw, 7rem);
+    aspect-ratio: 3 / 4;
+    border-radius: 1rem;
+    transform-origin: 50% 100%;
+    translate: calc(-50% + var(--x, 0cqw)) 0;
+    rotate: var(--r, 0deg);
+    scale: var(--s, 1);
+    box-shadow: 0 0.75rem 1.5rem oklch(0.06 0.02 18 / 0.6);
+    transition:
+      translate 760ms var(--ease-out-expo),
+      rotate 760ms var(--ease-out-expo),
+      scale 760ms var(--ease-out-expo);
+    transition-delay: calc(var(--d, 0) * 70ms);
+  }
+
+  /* Gathered into one pile below the fold, ready to be dealt when the table scrolls into view */
+  .deal[data-deal="stacked"] .deal-card {
+    translate: -50% 1rem;
+    rotate: 0deg;
+    scale: 0.88;
+    transition-delay: 0ms;
+  }
+
+  /* ---------- Lucky wheel ---------- */
+  .wheel-rotor {
+    transition: transform 5.2s cubic-bezier(0.12, 0.8, 0.1, 1);
+  }
+
+  .wheel {
+    --bulb-dur: 1.2s;
+  }
+
+  .wheel[data-spinning="true"] {
+    --bulb-dur: 0.32s;
+  }
+
+  .wheel-bulb {
+    fill: var(--color-gold-200);
+    animation: wheel-bulb var(--bulb-dur) steps(1, end) infinite;
+  }
+
+  .wheel-bulb:nth-child(even) {
+    animation-delay: calc(var(--bulb-dur) / -2);
+  }
+
+  /* ---------- VIP meter ---------- */
+  .meter {
+    position: relative;
+    height: 0.625rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--color-velvet-800);
+  }
+
+  .meter-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    overflow: hidden;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--color-gold-600), var(--color-gold-400));
+  }
+
+  .meter-fill::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, oklch(1 0 0 / 0.5), transparent) no-repeat;
+    background-size: 40% 100%;
+    animation: meter-shine 2.8s var(--ease-out-quart) infinite;
+  }
+
+  /* ---------- Misc motion ---------- */
+  .float-soft {
+    animation: float-soft 3s ease-in-out infinite;
+  }
+
+  .coin-pop {
+    animation: coin-pop 640ms var(--ease-out-quart);
+  }
+
+  /* ---------- Mascot: the showman cat ---------- */
+  /* Expressions sit stacked and swap on the spot like a cartoon cut (a crossfade would ghost both faces); the new one pops in */
+  .mascot-face {
+    opacity: 0;
+    scale: 0.86;
+    transition: scale 420ms var(--ease-out-expo);
+  }
+
+  .mascot-face.is-active {
+    opacity: 1;
+    scale: 1;
+  }
+
+  .mascot-hat {
+    rotate: -14deg;
+    filter: drop-shadow(0 0.1875rem 0.25rem oklch(0.05 0.02 18 / 0.5));
+  }
+
+  /* A showman's hat tip to congratulate a win */
+  .mascot-hat.is-tipping {
+    animation: hat-tip 800ms var(--ease-out-quart) 150ms both;
+  }
+
+  /* ---------- Live emoji: animated AVIF over its static twin ---------- */
+  /* Only the top layer fades, so the pair never dips in brightness or shows both poses at once */
+  .live-anim {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 150ms var(--ease-out-quart);
+  }
+
+  [data-live="playing"] > .live-anim {
+    opacity: 1;
+  }
+
+  /* The static layer steps out only once the animation covers it */
+  [data-live="playing"] > .live-static {
+    opacity: 0;
+    transition: opacity 0s linear 150ms;
+  }
+
+  /* A finite run hands back to the static image at a loop boundary, where both share a pose */
+  [data-live="playing"][data-finite] > .live-anim {
+    animation: live-out 200ms var(--ease-out-quart) calc(var(--live-ms) - 100ms) forwards;
+  }
+
+  [data-live="playing"][data-finite] > .live-static {
+    animation: live-static-back 0s linear calc(var(--live-ms) - 100ms) forwards;
+  }
+
+  /* ---------- Bottom sheet (native dialog) ---------- */
+  .sheet {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    max-width: 30rem;
+    max-height: min(92dvh, 48rem);
+    margin: 0 auto;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 1.5rem 1.5rem 0 0;
+    background: var(--color-velvet-900);
+    color: var(--color-cream);
+    box-shadow:
+      0 -1px 0 var(--color-gold-700),
+      0 -1.5rem 4rem oklch(0.05 0.02 18 / 0.6);
+    transform: translateY(100%);
+    transition:
+      transform 360ms var(--ease-out-expo),
+      overlay 360ms allow-discrete,
+      display 360ms allow-discrete;
+  }
+
+  .sheet[open] {
+    transform: translateY(0);
+  }
+
+  @starting-style {
+    .sheet[open] {
+      transform: translateY(100%);
+    }
+  }
+
+  .sheet::backdrop {
+    background: oklch(0.08 0.02 18 / 0.72);
+    opacity: 0;
+    transition:
+      opacity 280ms var(--ease-out-quart),
+      overlay 280ms allow-discrete,
+      display 280ms allow-discrete;
+  }
+
+  .sheet[open]::backdrop {
+    opacity: 1;
+  }
+
+  @starting-style {
+    .sheet[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  .sheet-full {
+    height: min(92dvh, 48rem);
+  }
+
+  .sheet-full > .sheet-scroll {
+    height: 100%;
+  }
+
+  .sheet-scroll {
+    max-height: inherit;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.25rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom));
+  }
+
+  .field-input {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--color-velvet-600);
+    border-radius: 0.875rem;
+    background: var(--color-velvet-950);
+    color: var(--color-cream);
+    font-size: 1rem;
+    transition:
+      border-color 180ms var(--ease-out-quart),
+      box-shadow 180ms var(--ease-out-quart);
+  }
+
+  .field-input::placeholder {
+    color: var(--color-dust);
+  }
+
+  .field-input:focus {
+    outline: none;
+    border-color: var(--color-gold-400);
+    box-shadow: 0 0 0 3px oklch(calc(0.84 + var(--gold-l)) calc(0.135 * var(--gold-c)) calc(86 + var(--gold-h)) / 0.25);
+  }
+
+  .field-input[aria-invalid="true"] {
+    border-color: var(--color-coral);
+  }
+}
+
+/* ---------- Keyframes ---------- */
+@keyframes gloss-sweep {
+  0% {
+    transform: translateX(-180%) skewX(-20deg);
+  }
+  40%,
+  100% {
+    transform: translateX(330%) skewX(-20deg);
+  }
+}
+
+@keyframes glow-breathe {
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes bulb-chase {
+  50% {
+    background-position: 0.875rem 0;
+  }
+}
+
+@keyframes popup-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem) scale(0.86);
+  }
+}
+
+@keyframes popup-rays {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@keyframes ticker {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes seg-fill {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes wheel-bulb {
+  50% {
+    fill: var(--color-gold-700);
+  }
+}
+
+@keyframes meter-shine {
+  from {
+    background-position: -60% 0;
+  }
+  60%,
+  to {
+    background-position: 160% 0;
+  }
+}
+
+@keyframes float-soft {
+  50% {
+    transform: translateY(-0.25rem);
+  }
+}
+
+@keyframes coin-pop {
+  35% {
+    transform: translateY(-0.5rem) scale(1.25);
+  }
+}
+
+@keyframes live-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes live-static-back {
+  to {
+    opacity: 1;
+  }
+}
+
+/* Lift 320ms, hold, settle back in 304ms: the return never drags longer than the lift */
+@keyframes hat-tip {
+  40% {
+    translate: -6% -30%;
+    rotate: -36deg;
+  }
+  62% {
+    translate: -6% -26%;
+    rotate: -32deg;
+  }
+}
+
+/* ---------- Reduced motion: OS setting or the in-app toggle ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  html:focus-within {
+    scroll-behavior: auto;
+  }
+}
+
+html[data-motion="reduced"] *,
+html[data-motion="reduced"] *::before,
+html[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+html[data-motion="reduced"]:focus-within {
+  scroll-behavior: auto;
+}
+
+/* An activity opened from the activities hub: its section spans the sheet edge to edge as it spans the page,
+   without the space it keeps above itself there (unlayered, so it wins over the section's own utilities) */
+.activity-sheet {
+  margin-inline: -1.25rem;
+}
+
+.activity-sheet > section {
+  margin-top: 0;
+  padding-top: 0;
+}

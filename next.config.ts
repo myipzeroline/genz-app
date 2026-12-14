@@ -1,0 +1,42 @@
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  /* config options here */
+  cacheComponents: true,
+  partialPrefetching: true,
+  poweredByHeader: false,
+  // The database driver and image library run on the server only.
+  serverExternalPackages: ["mysql2", "sharp"],
+  images: {
+    // Pictures staff upload in the back office live on the image CDN (see src/lib/media-ref.ts).
+    remotePatterns: [new URL("https://res.cloudinary.com/**")],
+    // Each resized copy of the site's own pictures is kept a week instead of 4 hours, so the server
+    // resizes them (CPU) far less often. Pictures that change get a new name or live on the CDN.
+    minimumCacheTTL: 604_800,
+  },
+  // Pictures that ship with the site (bank and gateway logos, game covers, emoji, icons): Next sends them
+  // with max-age=0, so every visit asked the server for each again. Browsers now keep them a day and
+  // refresh them quietly for a week after.
+  async headers() {
+    const keep = [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }];
+    return [
+      ...["banks", "brand", "emoji", "games", "gateways", "icons"].map((dir) => ({ source: `/${dir}/:path*`, headers: keep })),
+      // The service worker (phone notifications) is checked for a new version on every visit.
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
+    ];
+  },
+  experimental: {
+    // Transfer slips are photos: up to 8 MB before the server shrinks them.
+    serverActions: { bodySizeLimit: "10mb" },
+  },
+  turbopack: {
+    rules: {
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+        as: "*.css",
+      },
+    },
+  },
+};
+
+export default nextConfig;
