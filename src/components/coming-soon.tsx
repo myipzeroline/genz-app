@@ -9,7 +9,7 @@ import { Mascot, type MascotMood } from "./mascot";
 type ComingSoonProps = {
   /** Fluent emoji shown above the title */
   emoji?: string;
-  /** Shows the showman cat instead of an emoji */
+  /** Shows the host (a 3D face) instead of an emoji */
   mascot?: MascotMood;
   /** Cut-out 3D object from the pussyKH art set, shown instead of an emoji */
   art?: StaticImageData;

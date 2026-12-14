@@ -23,8 +23,8 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { popup } from "@/lib/popup";
-import sceneStage from "@/assets/art/scene-stage.webp";
-import sceneWelcome from "@/assets/art/scene-welcome.webp";
+import sceneArena from "@/assets/art/scene-arena.webp";
+import sceneLounge from "@/assets/art/scene-lounge.webp";
 import { useI18n } from "@/i18n/client";
 import { cx, formatMoney, maskPhone } from "@/lib/format";
 import { SITE } from "@/lib/site";
@@ -37,7 +37,6 @@ import { leaveDevice } from "@/lib/push";
 import { PushSetting } from "./push-setting";
 import { BrandMark } from "./brand-mark";
 import { Emoji } from "./emoji";
-import { GameAccountCard } from "./game-account";
 import { HOT_QUESTIONS } from "./help/hot";
 import { LanguageSheet } from "./language-switcher";
 import { Sheet } from "./sheet";
@@ -132,12 +131,12 @@ function AuthSheet() {
       open={sheet === "auth"}
       onClose={closeSheet}
       titleId={titleId}
-      title={authMode === "register" ? t("สมัครฟรี รับยูสเข้าเล่นทันที") : t("ยินดีต้อนรับกลับมา เข้าเล่นต่อได้เลย")}
-      art={sceneWelcome}
-      // The game's title screen: the logo standing under the crown
+      title={authMode === "register" ? t("สมัครฟรี เล่นได้ทุกเกมในบัญชีเดียว") : t("ยินดีต้อนรับกลับมา เข้าเล่นต่อได้เลย")}
+      art={sceneArena}
+      // The game's title screen: the logo standing on the floodlit pitch
       hero={
         <span className="drop-shadow-[0_0.5rem_0.75rem_oklch(0.06_0.02_18/0.7)]">
-          <BrandMark logoClassName="h-24" eager />
+          <BrandMark place="sheet" eager />
         </span>
       }
     >
@@ -284,7 +283,7 @@ function AuthForm({
         popup.success({
           mood: "happy",
           title: t("ยินดีต้อนรับสู่ {name}", { name: brandName }),
-          message: t("ระบบสร้างบัญชีเกม pussy888 ให้แล้ว ดูยูสเซอร์และรหัสผ่านได้ที่บัญชีของฉัน"),
+          message: t("บัญชีพร้อมแล้ว เลือกเกมเล่นได้เลย"),
           action: { label: t("ฝากเงินเลย"), href: "/wallet" },
         });
       } else {
@@ -573,12 +572,12 @@ function AccountSheet() {
   }
 
   return (
-    <Sheet open={sheet === "account" && member !== null} onClose={closeSheet} titleId={titleId} title={t("บัญชีของฉัน")} art={sceneStage}>
+    <Sheet open={sheet === "account" && member !== null} onClose={closeSheet} titleId={titleId} title={t("บัญชีของฉัน")} art={sceneLounge}>
       {member ? (
         <>
           <div className="flex items-center gap-3">
             <span className="grid size-14 place-items-center rounded-full bg-velvet-800 shadow-[inset_0_0_0_2px_var(--color-gold-500)]">
-              <Emoji name="cat-face" size={36} className="w-9" />
+              <Emoji name="soccer-ball" size={36} className="w-9" />
             </span>
             <div>
               <p className="text-lg font-semibold tabular-nums text-cream">{maskPhone(member.phone)}</p>
@@ -600,12 +599,8 @@ function AccountSheet() {
             <p className="mt-1 text-[1.75rem] leading-none font-semibold tabular-nums text-cream">
               {member.gameBalance === null && member.game ? "-" : `฿${formatMoney(totalBalance(member) / 100)}`}
             </p>
-            {member.gameCredits !== null ? (
-              <p className="mt-1 text-sm text-mist">{t("ในแอป pussy888 เห็น {n} เครดิต", { n: formatMoney(member.gameCredits / 100) })}</p>
-            ) : null}
           </div>
 
-          <GameAccountCard className="mt-5" />
 
           <div className="mt-5 grid grid-cols-2 gap-3">
             {/* The hash opens the tab when arriving from another page; the event, when the wallet is already open */}

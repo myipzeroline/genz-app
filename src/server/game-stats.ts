@@ -1,10 +1,10 @@
 import "server-only";
 import { addDays, dayKey } from "@/server/rules/time";
 import { q1, run, tx } from "@/server/db";
-import { playerDays } from "@/server/pussy888";
+import { dayFigures } from "@/server/kickoff";
 
 /**
- * A member's bets per day from pussy888's report, saved so that bets count down the promotion
+ * A member's bets per day from Kickoff's report, saved so that bets count down the promotion
  * turnover requirement exactly once. The same rules as the back office's services/game-stats.ts,
  * which reads every player every few minutes; the member site reads one member live, before a
  * withdrawal that a requirement would block.
@@ -32,10 +32,21 @@ export async function saveMemberDays(userId: number, days: { day: string; bets: 
   }
 }
 
-/** Yesterday and today for one member, read live from pussy888. */
+/**
+ * Yesterday and today for one member, read live from Kickoff's daily report (the agent-wide list, one
+ * call per day). Bets only: the house result stays 0 until the sign of Kickoff's win/lose is confirmed,
+ * as in the back office's services/game-stats.ts.
+ */
 export async function syncMember(userId: number, now = Date.now()): Promise<void> {
   const account = await q1<{ username: string }>("SELECT username FROM game_accounts WHERE user_id = ?", userId);
   if (!account) return;
   const today = dayKey(now);
-  await saveMemberDays(userId, await playerDays(account.username, addDays(today, -1), today), now);
+  const days: { day: string; bets: number; houseWin: number }[] = [];
+  for (const day of [addDays(today, -1), today]) {
+    const figures = await dayFigures(day);
+    if (figures === null) return;
+    const mine = figures.find((f) => f.username === account.username);
+    if (mine) days.push({ day, bets: mine.bets, houseWin: 0 });
+  }
+  await saveMemberDays(userId, days, now);
 }

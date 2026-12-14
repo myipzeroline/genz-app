@@ -3,7 +3,7 @@
 import { ArrowDownToLine } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
-import sceneWelcome from "@/assets/art/scene-welcome.webp";
+import sceneArena from "@/assets/art/scene-arena.webp";
 import { useI18n } from "@/i18n/client";
 import { awayDaysOf, isComeback } from "@/lib/comeback";
 import { formatMoney } from "@/lib/format";
@@ -66,7 +66,7 @@ export function WelcomeBack({ offers }: { offers: Promotion[] }) {
       onClose={() => setOpen(false)}
       titleId={titleId}
       title={t("ยินดีต้อนรับกลับมา!")}
-      art={sceneWelcome}
+      art={sceneArena}
     >
       {shown ? (
         <Offer

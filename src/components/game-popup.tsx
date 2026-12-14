@@ -67,7 +67,7 @@ export function GamePopupHost() {
         <div key={current.id} className="game-popup-card" data-tone={current.tone}>
           <div ref={stage} className="game-popup-stage" aria-hidden>
             {celebrate ? <span className="game-popup-rays" /> : null}
-            <Mascot mood={mood} size={96} moods={[mood]} tipKey={celebrate ? `p${current.id}` : null} live={!reduced} preload className="relative" />
+            <Mascot mood={mood} size={96} moods={[mood]} tipKey={celebrate ? `p${current.id}` : null} preload className="relative" />
           </div>
           <h2 id={titleId} className="font-display text-[1.4375rem] leading-tight text-balance text-cream">
             {current.title}

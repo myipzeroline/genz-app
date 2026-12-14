@@ -44,7 +44,7 @@ export default async function PromotionsPage() {
       <div className="flex items-center justify-between gap-3">
         <div>
           <h1 className="gold-type font-display text-[1.75rem] font-bold">{t("โปรโมชั่น")}</h1>
-          <p className="mt-1 text-sm text-mist">{t("เลือกโปรตอนสร้างรายการฝาก โบนัสเข้าเกม pussy888 พร้อมยอดฝากเมื่ออนุมัติ")}</p>
+          <p className="mt-1 text-sm text-mist">{t("เลือกโปรตอนสร้างรายการฝาก โบนัสเข้าเกมพร้อมยอดฝากเมื่ออนุมัติ")}</p>
         </div>
         <Image src={objGifts} alt="" sizes="5rem" preload className="h-auto w-20 shrink-0" />
       </div>

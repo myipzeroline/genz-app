@@ -1,7 +1,7 @@
 import "server-only";
 import { randomInt } from "node:crypto";
 import { json, q, q1, run, tolerateMissingColumn, touchMember, tx } from "@/server/db";
-import { gameStep } from "@/server/pussy888";
+import { GAME_STEP } from "@/server/kickoff";
 import { pullFromGame, pushToGame, type PullOutcome } from "@/server/game-wallet";
 import { ensureGameAccount } from "@/server/game-accounts";
 import { syncMember } from "@/server/game-stats";
@@ -20,7 +20,7 @@ import { isComeback } from "@/lib/comeback";
  *
  * Bank-transfer deposits are approved by staff in the back office, which then pushes the credit into
  * the game; deposits through a payment gateway are in gateway-deposits.ts and credited by the back office's scheduler.
- * A withdrawal takes the credit out of the game first (pussy888 refuses while the member is in a
+ * A withdrawal takes the credit out of the game first (Kickoff may refuse while the member is in a
  * game), then records the request; staff pay it from the back office.
  */
 
@@ -130,10 +130,10 @@ export async function createDeposit(userId: number, baseAmount: number, promotio
     "SELECT id, bank_code, account_no, account_name FROM bank_accounts WHERE kind = 'deposit' AND active = 1 AND archived_at IS NULL ORDER BY sort, id LIMIT 1",
   );
   if (!bank) return fail("ตอนนี้ฝากแบบโอนผ่านบัญชีธนาคารไม่ได้ชั่วคราว กรุณาติดต่อแอดมิน");
-  const step = gameStep();
   const held = await tolerateMissingColumn(async () => (await q("SELECT match_slot FROM deposits LIMIT 0"), true), false);
-  // 10 to 90 satang first (at 10 baht a credit), then up to ฿9.90 when those are all taken.
-  const tail = (wide: boolean) => randomInt(1, Math.max(2, Math.floor((wide ? 1000 : 100) / step))) * step;
+  // 1 to 99 satang first, then up to ฿9.99 when those are all taken. Only whole baht move into the game:
+  // the satang stay in the website wallet, where the next withdrawal takes from first.
+  const tail = (wide: boolean) => randomInt(1, wide ? 1000 : 100);
   return tx(async () => {
     await run("UPDATE deposits SET status = 'expired', note = 'สร้างรายการใหม่แทน' WHERE user_id = ? AND status = 'awaiting'", userId);
     for (let tries = 0; tries < 60; tries++) {
@@ -216,7 +216,7 @@ export async function requestWithdrawal(userId: number, amount: number, ip: stri
     return fail("บัญชีนี้ถูกระงับการถอนเงิน กรุณาติดต่อเจ้าหน้าที่");
   }
   if (Number(user.turnover_required) > 0) {
-    // Read today's play from pussy888 first: the requirement may already be met.
+    // Read today's play from Kickoff first: the requirement may already be met.
     await syncMember(userId, now).catch(() => undefined);
     user = (await read())!;
     if (Number(user.turnover_required) > 0) return fail("ต้องทำยอดเล่นอีก ฿{amount} จากโบนัสโปรโมชั่นก่อนถอน", { amount: baht(Number(user.turnover_required)) });
@@ -261,17 +261,16 @@ export async function requestWithdrawal(userId: number, amount: number, ip: stri
   const site = Number(user.balance);
   try {
     if (site >= amount) return { ok: true, id: await tx(record) };
-    // The rest comes out of the game, in whole hundredths of a credit.
-    const need = Math.ceil((amount - site) / gameStep()) * gameStep();
+    // The rest comes out of the game, in whole baht.
+    const need = Math.ceil((amount - site) / GAME_STEP) * GAME_STEP;
     let id = 0;
     const outcome: PullOutcome = await pullFromGame(userId, need, { reason: "withdraw", ip }, async () => {
       id = await record();
     });
     if (outcome.status === "done") return { ok: true, id };
     if (outcome.status === "unknown") return fail("เกมยังไม่ตอบกลับ เครดิตของคุณไม่หาย ลองถอนใหม่อีกครั้งในอีกสักครู่");
-    if (outcome.reason === "inGame") return fail("กรุณาออกจากเกม pussy888 ก่อน แล้วกดถอนเงินอีกครั้ง");
-    if (outcome.reason === "insufficient") return fail("ยอดเงินในเกมไม่พอ");
-    if (outcome.reason === "none" || outcome.reason === "noAccount") return fail("ยังไม่มีบัญชีเกม กรุณาติดต่อแอดมิน");
+    if (outcome.reason === "insufficient") return fail("ยอดเงินในเกมไม่พอ ถ้ายังเล่นค้างอยู่ ให้ปิดเกมก่อนแล้วถอนอีกครั้ง");
+    if (outcome.reason === "none") return fail("ยังไม่มีบัญชีเกม กรุณาติดต่อแอดมิน");
     return fail("ถอนเครดิตออกจากเกมไม่สำเร็จ กรุณาติดต่อแอดมิน");
   } catch (error) {
     // Credit already taken out of the game for this request goes straight back in.
@@ -327,7 +326,7 @@ export async function redeemVoucher(userId: number, rawCode: string, now = Date.
 
 /**
  * Money that reached the website wallet goes on into the game straight away. Makes the game account
- * first when the member has none (an earlier pussy888 hiccup). Never throws: whatever is not moved
+ * first when the member has none (an earlier Kickoff hiccup). Never throws: whatever is not moved
  * now, the back office's sweep moves later.
  */
 export async function intoGame(userId: number, ip: string | null): Promise<"done" | "later" | "none"> {

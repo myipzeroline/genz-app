@@ -5,7 +5,6 @@ export type GameIconName =
   | "fire"
   | "sparkle"
   | "money-bag"
-  | "lucky-cat"
   | "slot-machine"
   | "wheel"
   | "calendar"
@@ -25,7 +24,7 @@ type GameIconProps = {
 };
 
 /**
- * Glossy 3D icon from the pussyKH art set, made for this site (public/icons, 192px squares with the
+ * Glossy 3D icon from the site's painted art set (public/icons, 192px squares with the
  * object fitted inside). Decorative: always paired with visible text.
  */
 export function GameIcon({ name, size, className, preload }: GameIconProps) {

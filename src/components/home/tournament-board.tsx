@@ -18,7 +18,7 @@ const baht = (satang: number) => `฿${formatMoney(satang / 100, satang % 100 ==
 const MEDALS = ["1st-place-medal", "2nd-place-medal", "3rd-place-medal"];
 
 /**
- * This week's tournament on pussy888 wagers: every paid place with its prize (open ones too, to aim for),
+ * This week's tournament on Kickoff wagers: every paid place with its prize (open ones too, to aim for),
  * who holds it (phones masked), the time left, and for a signed-in member where they stand. Hidden while
  * staff have it switched off. Standings follow the daily stats, every 10 minutes.
  */

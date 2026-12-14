@@ -4,7 +4,7 @@ import { ChevronRight, Headset, Landmark, LockKeyhole, Zap, type LucideIcon } fr
 import Image from "next/image";
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
-import sceneSkyline from "@/assets/art/scene-skyline.webp";
+import sceneStrip from "@/assets/art/scene-strip.webp";
 import { BankLogo } from "@/components/bank-logo";
 import { cx } from "@/lib/format";
 import { useI18n } from "@/i18n/client";
@@ -69,15 +69,15 @@ export function SiteFooter() {
 
   return (
     <footer className="mt-12 bg-[linear-gradient(180deg,var(--color-velvet-950),var(--color-velvet-900)_5.5rem)] px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] text-sm text-mist">
-      {/* The lobby closes on its night skyline: palaces under the moon, city lights glowing down into the footer */}
+      {/* The lobby closes on the night stadium: the five kinds of game along the floodlit pitch, fading into the footer */}
       <div className="footer-skyline" aria-hidden>
-        <Image src={sceneSkyline} alt="" fill sizes="(min-width: 30rem) 34rem, 140vw" placeholder="blur" draggable={false} className="object-cover" />
+        <Image src={sceneStrip} alt="" fill sizes="(min-width: 30rem) 34rem, 140vw" placeholder="blur" draggable={false} className="object-cover" />
       </div>
       <p className="wordmark text-[1.375rem]">
-        <BrandMark logoClassName="h-20" />
+        <BrandMark place="footer" />
       </p>
       <p className="mt-2 max-w-[36ch]">
-        {site?.brand.tagline ?? t("เว็บเกม pussy888 สมัครด้วยเบอร์มือถือ ฝาก-ถอนอัตโนมัติ มีแอดมินดูแลตลอด 24 ชั่วโมง")}
+        {site?.brand.tagline ?? t("กีฬา สล็อต คาสิโน หวย การ์ด และยิงปลา รวมไว้ในเว็บเดียว เล่นได้ทุกค่ายด้วยบัญชีเดียว สมัครด้วยเบอร์มือถือ มีแอดมินดูแลตลอด 24 ชั่วโมง")}
       </p>
 
       {/* How members pay: the gateway members deposit through, and every bank they can link */}

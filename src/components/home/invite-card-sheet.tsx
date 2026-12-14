@@ -5,7 +5,7 @@ import { useEffect, useId, useState } from "react";
 import { toast } from "sonner";
 import objCoins from "@/assets/art/obj-coins.webp";
 import objGifts from "@/assets/art/obj-gifts.webp";
-import builtInLogo from "@/assets/brand/pussymobi-logo.webp";
+import builtInLogo from "@/assets/brand/kick789-logo.webp";
 import { useI18n } from "@/i18n/client";
 import { cardBlob, drawInviteCard, pageFonts } from "@/lib/invite-card";
 import { imageSrc } from "@/lib/media-ref";
@@ -77,7 +77,7 @@ function InviteCardSheet({
         logo,
         art: { left: objGifts.src, right: objCoins.src },
         headline: t("มาเล่นด้วยกัน!"),
-        sub: t("สแกน QR เพื่อสมัคร รับยูส pussy888 ได้ทันที"),
+        sub: t("สแกน QR เพื่อสมัคร แล้วเข้าเล่นได้ทันที"),
         link,
         code,
         codeLabel: t("รหัสชวนเพื่อน"),

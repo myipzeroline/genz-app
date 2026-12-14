@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownToLine, ArrowUpFromLine, Download, Gift, History, KeyRound, MessageCircle, Sparkles, UserPlus, type LucideIcon } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Gamepad2, Gift, History, KeyRound, MessageCircle, Sparkles, UserPlus, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { GameIconName } from "@/components/game-icon";
 import { useI18n } from "@/i18n/client";
@@ -23,7 +23,7 @@ export const HELP_CATEGORIES: readonly { id: HelpCategory; label: string; icon: 
   { id: "start", label: "เริ่มต้นใช้งาน", icon: "slot-machine" },
   { id: "deposit", label: "ฝากเงิน", icon: "wallet" },
   { id: "withdraw", label: "ถอนเงิน", icon: "money-bag" },
-  { id: "account", label: "บัญชีและรหัสผ่าน", icon: "lucky-cat" },
+  { id: "account", label: "บัญชีและรหัสผ่าน", icon: "crown" },
   { id: "rewards", label: "โปรและรางวัล", icon: "gift" },
 ];
 
@@ -57,7 +57,7 @@ export function useHelpItems(): HelpItem[] {
   const site = useSiteInfo();
   const { member } = useAppState();
   const { t, rich, href } = useI18n();
-  const { openAuth, openAccount } = useUI();
+  const { openAuth } = useUI();
   const lineId = site?.lineId || SITE.lineId;
 
   /** A sentence with its numbers in gold, and the same sentence as text for the search. */
@@ -89,20 +89,18 @@ export function useHelpItems(): HelpItem[] {
     })),
     item("play", "start", "เล่นเกมได้ที่ไหน", () => ({
       blocks: [
-        { kind: "p", node: say("ทุกเกมเล่นในแอป pussy888 ด้วยยูสเซอร์และรหัสผ่านของคุณเอง ระบบสร้างบัญชีเกมให้ตอนสมัคร") },
+        { kind: "p", node: say("ทุกเกมเล่นบนเว็บนี้ได้เลย ไม่ต้องดาวน์โหลดแอปหรือจำรหัสเกม สล็อต คาสิโน กีฬา หวย การ์ด โป๊กเกอร์ และยิงปลา รวมอยู่ในส่วน “เกมส์” บนหน้าแรก") },
         {
           kind: "steps",
           items: [
-            say("ดาวน์โหลดแอป pussy888 ลงมือถือ"),
-            say("ดูยูสเซอร์และรหัสผ่านที่ “บัญชีของฉัน” หรือหน้าฝาก-ถอน"),
-            say("เปิดแอปแล้วเข้าสู่ระบบด้วยยูสและรหัสนั้น เครดิตที่ฝากเข้าเกมให้เอง"),
+            say("เลือกหมวดเกมด้านบน หรือพิมพ์ชื่อเกมในช่องค้นหา"),
+            say("กดค่ายเกมแล้วเลือกเกมที่อยากเล่น ระบบเปิดเกมให้ทันที"),
+            say("เครดิตที่ฝากเข้าเกมให้เอง 1 บาท = 1 เครดิต กดปุ่มกลับในเกมเพื่อกลับมาที่เว็บ"),
           ],
         },
       ],
       actions: [
-        ...(site?.androidUrl ? [{ label: t("ดาวน์โหลดสำหรับ Android"), Icon: Download, href: site.androidUrl, external: true }] : []),
-        ...(site?.iosUrl ? [{ label: t("ดาวน์โหลดสำหรับ iPhone"), Icon: Download, href: site.iosUrl, external: true }] : []),
-        ...(member ? [{ label: t("ดูยูสและรหัสเกม"), Icon: KeyRound, onClick: openAccount }] : []),
+        { label: t("ไปที่ส่วนเกมส์"), Icon: Gamepad2, href: href("/#games") },
       ],
     })),
     item("one-device", "start", "เข้าเว็บพร้อมกันหลายเครื่องได้ไหม", () => ({
@@ -192,9 +190,9 @@ export function useHelpItems(): HelpItem[] {
       blocks: [{ kind: "p", node: say("ทักแอดมินทาง LINE แจ้งเบอร์ที่สมัคร แอดมินจะยืนยันตัวตนแล้วตั้งรหัสผ่านใหม่ให้ เข้าได้แล้วเปลี่ยนเป็นรหัสของคุณเองที่ “เปลี่ยนรหัสผ่านเว็บ”") }],
       actions: [line],
     })),
-    item("game-login", "account", "ลืมยูสหรือรหัสเข้าแอป pussy888", () => ({
-      blocks: [{ kind: "p", node: say("เข้าสู่ระบบเว็บแล้วดูยูสเซอร์และรหัสผ่านได้ที่ “บัญชีของฉัน” ถ้ารหัสเข้าแอปไม่ได้ ตั้งรหัสผ่านเกมใหม่ได้เองที่การ์ดเดียวกัน") }],
-      actions: member ? [{ label: t("ดูยูสและรหัสเกม"), Icon: KeyRound, onClick: openAccount }] : [{ label: t("เข้าสู่ระบบ"), Icon: KeyRound, onClick: () => openAuth("login") }],
+    item("game-login", "account", "ต้องมียูสหรือรหัสเกมไหม", () => ({
+      blocks: [{ kind: "p", node: say("ไม่ต้อง เข้าสู่ระบบเว็บด้วยเบอร์มือถือแล้วกดเล่นเกมได้เลย ระบบจัดการบัญชีเกมให้เองทั้งหมด") }],
+      actions: member ? [] : [{ label: t("เข้าสู่ระบบ"), Icon: KeyRound, onClick: () => openAuth("login") }],
     })),
     item("bank-change", "account", "ผูกบัญชีธนาคารผิด หรืออยากเปลี่ยนบัญชี", () => ({
       blocks: [{ kind: "p", node: say("บัญชีธนาคารตั้งได้ครั้งเดียว และชื่อบัญชีต้องตรงกับชื่อของคุณ ถ้าต้องการแก้ไขหรือเปลี่ยน ติดต่อแอดมินเพื่อยืนยันตัวตน") }],

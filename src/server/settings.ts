@@ -61,9 +61,9 @@ const DEFAULTS = {
     phone: "02-000-0000",
     announcement: "",
     announcementI18n: {},
-    // Android: pussy888's download page. iPhone: the web version, played in Safari.
-    gameAndroidUrl: "https://download.pussy888.com/",
-    gameIosUrl: "https://pussy888.mobi/",
+    // From the pussy888 days (an app to download); Kickoff's games open on the site, so these are no longer shown.
+    gameAndroidUrl: "",
+    gameIosUrl: "",
   } as SiteSettings,
   points: DEFAULT_POINT_RULE as PointRule,
   activities: DEFAULT_ACTIVITIES as ActivitySettings,

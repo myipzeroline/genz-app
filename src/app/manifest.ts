@@ -4,7 +4,7 @@ import { getSiteInfo } from "@/server/public";
 
 /**
  * What phones need to keep the site on the home screen as an app (the install bar asks for it):
- * the name under the icon follows the branding page, the icons are the PussyMobi cat.
+ * the name under the icon follows the branding page, the icons are Kick789's flaming ball.
  */
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const brand = (await getSiteInfo("th"))?.brand;
@@ -13,15 +13,15 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     id: "/",
     name,
     short_name: name,
-    description: brand?.description ?? "เว็บเกม pussy888 สมัครด้วยเบอร์มือถือ ฝาก-ถอนอัตโนมัติ",
+    description: brand?.description ?? "เว็บรวมเกมครบวงจร กีฬา สล็อต คาสิโน หวย ยิงปลา เล่นได้ทุกค่ายในบัญชีเดียว สมัครด้วยเบอร์มือถือ",
     lang: "th",
     start_url: "/",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
     // The page's own dark ground, so the app opens without a white flash.
-    background_color: "#140606",
-    theme_color: "#140606",
+    background_color: "#050b1d",
+    theme_color: "#050b1d",
     icons: [
       { src: "/brand/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/brand/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

@@ -13,7 +13,7 @@ import { useActivityRules } from "./activity-rules";
 const baht = (satang: number) => formatMoney(satang / 100, 0);
 
 /**
- * VIP levels as staff set them up (back office: /activities). Lifetime pussy888 wagers lift a member
+ * VIP levels as staff set them up (back office: /activities). Lifetime Kickoff wagers lift a member
  * through the tiers; each tier has its weekly cashback rate, daily withdrawal limit and a bonus paid
  * once on reaching it. Hidden while levels are switched off.
  */
@@ -122,7 +122,7 @@ export function VipLadder() {
         </dl>
 
         <p className="mt-4 text-xs text-dust">
-          {t("ยอดเล่นสะสมอัปเดตจากรายงานเกม pussy888 ทุก 10 นาที ระดับไม่ลดลง")}
+          {t("ยอดเล่นสะสมอัปเดตจากรายงานของค่ายเกมทุก 10 นาที ระดับไม่ลดลง")}
           {anyBonus && levels.turnoverX > 0 ? ` ${t("โบนัสเลื่อนระดับต้องทำยอดเล่น {x} เท่าก่อนถอน", { x: levels.turnoverX })}` : ""}
         </p>
       </div>

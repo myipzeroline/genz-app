@@ -4,8 +4,10 @@ import { cookies } from "next/headers";
 import { authLog, changePassword, checkLogin, createSession, REF_COOKIE, registerMember, revokeSession } from "@/server/auth";
 import { checkIn, claimMission, redeemItem, spinWheel } from "@/server/activities";
 import { cancelDeposit, claimReward, confirmDeposit, createDeposit, intoGame, redeemVoucher, requestWithdrawal, setBankAccount, attachSlip } from "@/server/finance";
-import { ensureGameAccount, gamePasswordOf, setGamePassword } from "@/server/game-accounts";
-import { GAME_PASSWORD_RULE } from "@/server/game-secret";
+import { ensureGameAccount, gameLoginOf, repairGameAccount } from "@/server/game-accounts";
+import { launchUrl } from "@/server/kickoff";
+import { getLobby, getProviderGames, searchLobby, type FoundGame, type LobbyGame, type LobbyProvider } from "@/server/lobby";
+import { BLOCKED_MESSAGE, memberBlocked } from "@/server/blocklist";
 import { forgetLive, memberHistory, memberState, reviewWait, type HistoryRow, type MemberState } from "@/server/member";
 import { limitLocal, limitShared } from "@/server/ratelimit";
 import { clientInfo } from "@/server/request";
@@ -52,7 +54,7 @@ async function member(): Promise<number | null> {
 
 /* ---------- sign-up, sign-in, sign-out ---------- */
 
-/** Sign in on this device and make sure there is a game account (a pussy888 hiccup must not block signing in). */
+/** Sign in on this device and make sure there is a game account (a Kickoff hiccup must not block signing in). */
 async function signIn(userId: number, ip: string | null, userAgent: string | null) {
   const session = await createSession(userId, { ip, userAgent });
   await setSessionCookie(session.token, session.expiresAt);
@@ -152,36 +154,67 @@ export async function changePasswordAction(input: { current: string; next: strin
   return { ok: true, message: "เปลี่ยนรหัสผ่านแล้ว" };
 }
 
-/* ---------- the pussy888 account ---------- */
+/* ---------- the game lobby ---------- */
 
-export async function gameAccountAction(): Promise<Result> {
-  const userId = await member();
-  if (!userId) return signInFirst;
-  if (!limitLocal(`game-create:${userId}`, 5, 60_000).ok) return no("ลองบ่อยเกินไป รอสักครู่");
-  const r = await ensureGameAccount(userId);
-  if (!r.ok) return no("สร้างบัญชีเกมไม่สำเร็จ กรุณาลองใหม่หรือติดต่อแอดมิน");
-  await intoGame(userId, (await clientInfo()).ip);
-  return { ok: true, message: "บัญชีเกมพร้อมแล้ว", member: await fresh(userId) };
+/** One provider's games, for the lobby's game sheet (guests browse too). */
+export async function lobbyGamesAction(lobbyId: number): Promise<Result<{ games: LobbyGame[] }>> {
+  const id = Number(lobbyId);
+  if (!Number.isInteger(id) || id <= 0) return no("ไม่พบค่ายเกมนี้");
+  return { ok: true, data: { games: await getProviderGames(id) } };
 }
 
-export async function gamePasswordAction(): Promise<Result<{ password: string }>> {
-  const userId = await member();
-  if (!userId) return signInFirst;
-  if (!limitLocal(`game-pw:${userId}`, 20, 60_000).ok) return no("ลองบ่อยเกินไป รอสักครู่");
-  const password = await gamePasswordOf(userId);
-  return password ? { ok: true, data: { password } } : no("ดูรหัสผ่านเกมไม่ได้ในตอนนี้ กดตั้งรหัสใหม่ หรือติดต่อแอดมิน");
+/** Providers and games matching what was typed in the lobby's search (guests too). */
+export async function searchGamesAction(text: string): Promise<Result<{ providers: LobbyProvider[]; games: FoundGame[] }>> {
+  const client = await clientInfo();
+  if (!limitLocal(`lobby-search:${client.ip ?? "unknown"}`, 120, 60_000).ok) return no("ค้นหาบ่อยเกินไป รอสักครู่");
+  return { ok: true, data: await searchLobby(String(text ?? "").slice(0, 60)) };
 }
 
-/** A new pussy888 password: one the member picks, or one made up. */
-export async function resetGamePasswordAction(input: { password?: string }): Promise<Result<{ password: string }>> {
+/**
+ * Open a game. Money waiting in the website wallet goes into the game first; then the member's Kickoff
+ * player signs in to Kickoff's lobby and Kickoff answers with the game's address, which the browser
+ * opens. Only providers members can see, not under maintenance, and only games they list.
+ */
+export async function launchGameAction(input: { lobbyId: number; gameCode?: string }): Promise<Result<{ url: string }>> {
   const userId = await member();
   if (!userId) return signInFirst;
-  const wanted = String(input?.password ?? "").trim();
-  if (wanted && !GAME_PASSWORD_RULE.test(wanted)) return no("รหัสผ่านเกมต้องมี 6 ถึง 16 ตัว มีทั้งตัวอักษรภาษาอังกฤษและตัวเลข");
-  if (!limitLocal(`game-reset:${userId}`, 5, 10 * 60_000).ok) return no("ลองบ่อยเกินไป รอสักครู่");
-  const r = await setGamePassword(userId, wanted || undefined);
-  if (!r.ok) return no(r.error === "none" ? "ยังไม่มีบัญชีเกม" : "ตั้งรหัสผ่านเกมไม่สำเร็จ กรุณาลองใหม่หรือติดต่อแอดมิน");
-  return { ok: true, message: "ตั้งรหัสผ่านเกมใหม่แล้ว", data: { password: r.password } };
+  if (!limitLocal(`launch:${userId}`, 20, 60_000).ok) return no("กดเปิดเกมบ่อยเกินไป รอสักครู่แล้วลองใหม่");
+  const lobbyId = Number(input?.lobbyId);
+  const code = String(input?.gameCode ?? "")
+    .trim()
+    .slice(0, 80);
+  const provider = (await getLobby()).find((p) => p.id === lobbyId);
+  if (!provider) return no("ไม่พบค่ายเกมนี้");
+  if (provider.maintenance) return no("ค่ายนี้ปิดปรับปรุงชั่วคราว ลองค่ายอื่นก่อนนะ");
+  if (provider.hasGames && !(await getProviderGames(lobbyId)).some((g) => g.code === code)) return no("ไม่พบเกมนี้");
+  const user = await q1<{ status: string }>("SELECT status FROM users WHERE id = ?", userId);
+  if (user?.status !== "active") return no("บัญชีนี้เล่นเกมไม่ได้ในตอนนี้ กรุณาติดต่อแอดมิน");
+  if (await memberBlocked(userId)) return no(BLOCKED_MESSAGE);
+  const account = await ensureGameAccount(userId);
+  if (!account.ok) return no("เปิดเกมไม่ได้ในตอนนี้ กรุณาลองใหม่อีกครั้ง");
+  const client = await clientInfo();
+  // Money waiting in the website wallet goes in first; a hiccup there still opens the game.
+  await intoGame(userId, client.ip);
+  forgetLive(account.account.username);
+  const args = {
+    lobbyId,
+    gameCode: provider.hasGames ? code : "",
+    mobile: /Mobi|Android|iPhone|iPad/i.test(client.userAgent ?? ""),
+    ip: client.ip ?? "127.0.0.1",
+    homePage: SITE.url,
+  };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const login = await gameLoginOf(userId);
+    if (!login) break;
+    try {
+      return { ok: true, data: { url: await launchUrl(login, args) } };
+    } catch (error) {
+      console.error("[launch]", error instanceof Error ? error.message : error);
+      // Kickoff refusing the player: its registration may never have finished. Repaired once.
+      if (attempt > 0 || !(await repairGameAccount(userId).catch(() => false))) break;
+    }
+  }
+  return no("เปิดเกมไม่ได้ในตอนนี้ กรุณาลองใหม่อีกครั้ง");
 }
 
 /* ---------- money ---------- */

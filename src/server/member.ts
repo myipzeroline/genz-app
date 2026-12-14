@@ -1,6 +1,6 @@
 import "server-only";
 import { q, q1, tolerateMissingColumn, tolerateMissingTable } from "@/server/db";
-import { getUser } from "@/server/pussy888";
+import { playerInfo } from "@/server/kickoff";
 import { checkinDay, checkinMissing, checkinSince, liveMissions, tournamentWeek } from "@/server/rules/activities";
 import { maskAccount } from "@/server/rules/banks";
 import { dayKey, dayStartMs } from "@/server/rules/time";
@@ -18,11 +18,8 @@ export interface MemberState {
   name: string;
   /** website wallet: money on its way into the game (normally 0) */
   siteBalance: number;
-  /** the game credit's worth in baht; null when pussy888 could not be asked (or there is no account yet) */
+  /** the member's Kickoff credit (1 credit = ฿1); null when Kickoff could not be asked (or there is no account yet) */
   gameBalance: number | null;
-  /** the credit as the pussy888 app shows it, in hundredths */
-  gameCredits: number | null;
-  inGame: boolean;
   cashback: number;
   affiliate: number;
   turnoverRequired: number;
@@ -31,11 +28,12 @@ export interface MemberState {
   invited: number;
   /** referral commission credited this calendar month */
   commissionMonth: number;
-  /** all bets ever, from pussy888's reports */
+  /** all bets ever, from Kickoff's reports */
   totalBets: number;
   /** VIP level: index into SiteInfo.levels.tiers; null while levels are switched off */
   level: number | null;
-  game: { username: string; active: boolean } | null;
+  /** the member has a Kickoff player (its name and password never leave the server) */
+  game: { active: boolean } | null;
   bank: { code: string; account: string; name: string } | null;
   checkin: { claimedToday: boolean; day: number; streak: number; missing: number };
   wheel: { spinsToday: number };
@@ -72,23 +70,23 @@ export interface MemberState {
   lastDepositAt: number | null;
 }
 
-type Live = { at: number; value: { balance: number; credits: number; inGame: boolean } | null };
+type Live = { at: number; value: { balance: number } | null };
 const live = ((globalThis as unknown as { __pussymobiLive?: Map<string, Live> }).__pussymobiLive ??= new Map());
 
-const askingPussy888 = singleFlight<Live["value"]>();
+const askingKickoff = singleFlight<Live["value"]>();
 
 /**
- * The game balance, cached a few seconds so quick page changes do not each ask pussy888; requests arriving
- * while pussy888 is being asked for the same account wait for that answer instead of asking again.
+ * The game balance, cached a few seconds so quick page changes do not each ask Kickoff; requests arriving
+ * while Kickoff is being asked for the same account wait for that answer instead of asking again.
  */
 export async function liveGame(username: string, fresh = false) {
   const hit = live.get(username);
   if (!fresh && hit && Date.now() - hit.at < 5_000) return hit.value;
-  return askingPussy888(username, async () => {
+  return askingKickoff(username, async () => {
     let value: Live["value"] = null;
     try {
-      const u = await getUser(username);
-      value = u ? { balance: u.balance, credits: u.credits, inGame: u.inGame } : null;
+      const u = await playerInfo(username);
+      value = u ? { balance: u.balance } : null;
     } catch {
       value = null;
     }
@@ -232,8 +230,6 @@ export async function memberState(userId: number, { fresh = false }: { fresh?: b
     name: u.name,
     siteBalance: Number(u.balance),
     gameBalance: game ? game.balance : null,
-    gameCredits: game ? game.credits : null,
-    inGame: game?.inGame ?? false,
     cashback: Number(u.cashback_balance),
     affiliate: Number(u.affiliate_balance),
     turnoverRequired: Number(u.turnover_required),
@@ -243,7 +239,7 @@ export async function memberState(userId: number, { fresh = false }: { fresh?: b
     commissionMonth: counted.commission,
     totalBets: counted.bets,
     level: level?.index ?? null,
-    game: account ? { username: account.username, active: account.status === "active" } : null,
+    game: account ? { active: account.status === "active" } : null,
     bank: u.bank_code && u.bank_account && u.bank_name ? { code: u.bank_code, account: maskAccount(u.bank_account), name: u.bank_name } : null,
     checkin: {
       claimedToday: streak.claimed,

@@ -8,7 +8,7 @@ import { SectionHeading } from "../section-heading";
 const MEDALS = ["1st-place-medal", "2nd-place-medal", "3rd-place-medal"];
 const PEDESTAL = ["h-20", "h-14", "h-10"];
 
-/** The members who won most in pussy888 over the last 7 days, from its reports. Shown once there are three. */
+/** The members who won most in Kickoff over the last 7 days, from its reports. Shown once there are three. */
 export async function Winners({ winners }: { winners: Win[] }) {
   const { t } = await getI18n();
   if (winners.length < 3) return null;

@@ -63,12 +63,12 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(SITE.url),
     title: {
-      default: brand?.name ? (brand.tagline ? `${brand.name} | ${brand.tagline}` : brand.name) : t("{name} | เว็บเกม pussy888 ฝาก-ถอนออโต้", { name }),
+      default: brand?.name ? (brand.tagline ? `${brand.name} | ${brand.tagline}` : brand.name) : t("{name} | เว็บรวมเกมครบวงจร กีฬา สล็อต คาสิโน หวย", { name }),
       template: `%s | ${name}`,
     },
     description:
       brand?.description ??
-      t("{name} เว็บเกมสล็อต pussy888 สมัครด้วยเบอร์มือถือ ฝาก-ถอนอัตโนมัติ หมุนกงล้อและเช็คอินรับเครดิตทุกวัน สำหรับผู้มีอายุ 18 ปีขึ้นไป", { name }),
+      t("{name} เว็บรวมเกมครบวงจร กีฬา สล็อต คาสิโน หวย การ์ด และยิงปลาจากหลายสิบค่าย เล่นได้ทุกเกมในบัญชีเดียว สมัครด้วยเบอร์มือถือ เครดิตเข้าเกมอัตโนมัติ เช็คอินและหมุนกงล้อรับรางวัลทุกวัน สำหรับผู้มีอายุ 18 ปีขึ้นไป", { name }),
     applicationName: name,
     icons: { icon: icon ?? "/brand/icon.png", apple: icon ?? "/brand/apple-icon.png" },
     // Opened from the home screen (see the install bar), the site runs full screen like an app.

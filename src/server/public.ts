@@ -1,12 +1,8 @@
 import "server-only";
 import { pushPublicKey } from "./push";
 import { cacheLife, cacheTag } from "next/cache";
-import { getMessages } from "@/i18n/server";
-import { translate } from "@/i18n/translate";
-import { GAMES, type Game } from "@/lib/data";
 import { isImageRef } from "@/lib/media-ref";
 import { json, q } from "@/server/db";
-import { bahtPerCredit } from "@/server/pussy888";
 import { addDays, dayKey } from "@/server/rules/time";
 import { getSettings } from "@/server/settings";
 import { memberBanks } from "@/server/rules/banks";
@@ -150,14 +146,11 @@ export async function getSiteInfo(locale: Locale) {
       lineId: s.site.lineId,
       phone: s.site.phone,
       announcement: (locale !== "th" && s.site.announcementI18n?.[locale]?.trim()) || s.site.announcement,
-      androidUrl: s.site.gameAndroidUrl,
-      iosUrl: s.site.gameIosUrl,
       registrationOpen: s.site.registrationOpen,
       /** bank codes members may pick when linking their account, in the back office's order */
       banks: memberBanks(s.banks),
       /** live payment gateways (footer: how members can pay) */
       gateways,
-      bahtPerCredit: bahtPerCredit(),
       /** the key browsers subscribe to phone notifications with; null while the site can't send them */
       pushKey: pushPublicKey(),
       wallet: { depositMin: s.wallet.depositMin, depositMax: s.wallet.depositMax, withdrawMin: s.wallet.withdrawMin, withdrawMax: s.wallet.withdrawMax, withdrawPerDay: s.wallet.withdrawPerDay, slipRequired: s.wallet.slipRequired, depositWindowMin: s.wallet.depositWindowMin },
@@ -205,7 +198,7 @@ export interface Win {
   amount: number;
 }
 
-/** The members who won most in pussy888 over the last week (the leaderboard). Phones are masked; nothing is made up. */
+/** The members who won most in Kickoff over the last week (the leaderboard). Phones are masked; nothing is made up. */
 export async function getRecentWins(): Promise<{ winners: Win[] }> {
   "use cache";
   cacheTag("wins");
@@ -340,7 +333,7 @@ export interface TournamentBoard {
 
 /**
  * This week's standings in the tournament (null while it is switched off), from the daily stats copied from
- * pussy888's reports. Cached for minutes: the stats themselves move every 10 minutes.
+ * Kickoff's reports. Cached for minutes: the stats themselves move every 10 minutes.
  */
 export async function getTournamentBoard(): Promise<TournamentBoard | null> {
   "use cache";
@@ -372,38 +365,6 @@ export async function getTournamentBoard(): Promise<TournamentBoard | null> {
 }
 
 /* ---------- the game lobby ---------- */
-
-/**
- * The lobby's games as staff manage them (back office: /lobby), per tab in their order. Until the
- * back office has created its table, the list the site launched with stands in.
- */
-export async function getLobbyGames(locale: Locale): Promise<Game[]> {
-  "use cache";
-  cacheTag("content");
-  cacheLife("minutes");
-  try {
-    const rows = await q<{ id: number; name: string; category: Game["tags"][number]; image: string; blurb: string; i18n: string | null; hue: number }>(
-      "SELECT id, name, category, image, blurb, i18n, hue FROM lobby_games WHERE active = 1 ORDER BY FIELD(category, 'hot', 'new', 'jackpot'), sort, id",
-    );
-    return rows
-      .filter((r) => isImageRef(r.image))
-      .map((r) => {
-        const i18n = json.parse<Record<string, { blurb?: string }>>(r.i18n, {});
-        return {
-          id: `g${r.id}`,
-          name: r.name,
-          image: r.image,
-          hue: Number(r.hue),
-          tags: [r.category],
-          blurb: (locale !== "th" && i18n[locale]?.blurb?.trim()) || r.blurb,
-        };
-      });
-  } catch (error) {
-    if ((error as { errno?: number }).errno !== 1146) console.error("[public] lobby:", error instanceof Error ? error.message : error);
-    const messages = await getMessages(locale);
-    return GAMES.map((g) => ({ ...g, blurb: translate(messages, g.blurb) }));
-  }
-}
 
 /* ---------- branding ---------- */
 

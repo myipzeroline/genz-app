@@ -1,5 +1,5 @@
 /*
- * PussyMobi's service worker: shows the notifications the back office sends (money credited, withdrawals
+ * Kick789's service worker: shows the notifications the back office sends (money credited, withdrawals
  * paid, news) and opens the page each one points to. Nothing is cached here; the site works as before.
  */
 
@@ -16,7 +16,7 @@ self.addEventListener("push", (event) => {
     data = { body: event.data ? event.data.text() : "" };
   }
   const title =
-    typeof data.title === "string" && data.title ? data.title : "PussyMobi";
+    typeof data.title === "string" && data.title ? data.title : "Kick789";
   event.waitUntil(
     self.registration.showNotification(title, {
       body: typeof data.body === "string" ? data.body : "",

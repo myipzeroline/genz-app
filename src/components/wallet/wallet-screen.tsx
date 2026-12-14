@@ -26,7 +26,6 @@ import Link from "next/link";
 import { Fragment, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { popup, type PopupInput } from "@/lib/popup";
-import { GameAccountCard } from "@/components/game-account";
 import { Emoji } from "@/components/emoji";
 import { useI18n } from "@/i18n/client";
 import { isComeback } from "@/lib/comeback";
@@ -213,7 +212,7 @@ export function WalletScreen({ promotions }: { promotions: Promotion[] }) {
       <div className="px-4 pt-10 text-center">
         <Emoji name="money-bag" size={96} className="mx-auto w-24" />
         <h1 className="mt-4 font-display text-2xl font-semibold text-cream">{t("ฝาก-ถอน")}</h1>
-        <p className="mt-2 text-mist">{t("เข้าสู่ระบบเพื่อฝาก ถอน และดูยูสเซอร์เข้าแอป pussy888")}</p>
+        <p className="mt-2 text-mist">{t("เข้าสู่ระบบเพื่อฝาก ถอน และเข้าเล่นเกม")}</p>
         <div className="mx-auto mt-6 grid max-w-xs grid-cols-2 gap-3">
           <button type="button" onClick={() => openAuth("register")} className="btn btn-lg btn-ruby gloss">
             {t("สมัครสมาชิก")}
@@ -288,7 +287,6 @@ export function WalletScreen({ promotions }: { promotions: Promotion[] }) {
       {panel(
         "account",
         <div className="flex flex-col gap-4">
-          <GameAccountCard />
           <PasswordCard />
         </div>,
       )}
@@ -305,13 +303,12 @@ function BalanceCard({ member }: { member: Member }) {
     <section aria-label={t("ยอดเงิน")} className="rounded-3xl border border-gold-700 bg-[linear-gradient(160deg,var(--color-ruby-800),var(--color-velvet-900))] p-4">
       <p className="text-sm text-mist">{t("ยอดเงินคงเหลือ")}</p>
       <p className="mt-1 text-[2rem] leading-none font-semibold text-cream tabular-nums">{unknown ? "-" : `฿${baht(totalBalance(member))}`}</p>
-      {member.gameCredits !== null ? (
-        <p className="mt-1.5 text-sm text-mist">{t("ในแอป pussy888 เห็น {n} เครดิต", { n: formatMoney(member.gameCredits / 100) })}</p>
-      ) : unknown ? (
+      {unknown ? (
         <p className="mt-1.5 text-sm text-mist">{t("โหลดยอดเงินในเกมไม่ได้ชั่วคราว ลองใหม่อีกครั้ง")}</p>
       ) : null}
-      {member.siteBalance > 0 ? (
-        <p className="mt-1 text-xs text-gold-300">{t("กำลังเติมเข้าเกม ฿{amount}", { amount: baht(member.siteBalance) })}</p>
+      {/* Only whole baht move into the game: satang left from a deposit stay in the wallet, not "on their way" */}
+      {member.siteBalance >= 100 ? (
+        <p className="mt-1 text-xs text-gold-300">{t("กำลังเติมเข้าเกม ฿{amount}", { amount: baht(member.siteBalance - (member.siteBalance % 100)) })}</p>
       ) : null}
       {/* Points, cashback and referral earnings live on the Rewards tab; the turnover still owed, on Withdraw */}
     </section>
@@ -405,7 +402,7 @@ function DepositCard({ member, promotions }: { member: Member; promotions: Promo
               {t("สร้างรายการฝาก")}
             </button>
             <p className="text-xs text-dust">
-              {t("ระบบจะแสดงบัญชีให้โอนและยอดที่ต้องโอน เมื่อเจ้าหน้าที่ตรวจแล้ว เครดิตจะเข้าเกม pussy888 อัตโนมัติ")}
+              {t("ระบบจะแสดงบัญชีให้โอนและยอดที่ต้องโอน เมื่อเจ้าหน้าที่ตรวจแล้ว เครดิตจะเข้าเกมอัตโนมัติ")}
             </p>
           </form>
         )}
@@ -702,7 +699,7 @@ function useDepositWatch(deposit: { id: number; amount: number }, slow: boolean,
                 key: `deposit-${deposit.id}`,
                 title: t("เงินเข้าแล้ว!"),
                 amount: `฿${baht(deposit.amount, deposit.amount % 100 === 0 ? 0 : 2)}`,
-                message: t("เครดิตกำลังเข้าเกม pussy888 เล่นได้เลย"),
+                message: t("เครดิตกำลังเข้าเกม เล่นได้เลย"),
                 action: { label: t("เล่นเกมเลย"), href: "/#games" },
               });
             } else toast(t("รายการชำระเงินนี้ปิดแล้ว"));
@@ -834,7 +831,7 @@ function PendingDeposit({
         <LoaderCircle className="size-6 shrink-0 animate-spin text-gold-400" aria-hidden />
         <div>
           <p className="font-semibold text-cream">{t("รอเจ้าหน้าที่ตรวจสอบ ฿{amount}", { amount: baht(deposit.amount) })}</p>
-          <p className="text-sm text-mist">{t("เครดิตจะเข้าเกม pussy888 อัตโนมัติเมื่ออนุมัติ")}</p>
+          <p className="text-sm text-mist">{t("เครดิตจะเข้าเกมอัตโนมัติเมื่ออนุมัติ")}</p>
         </div>
       </div>
     );
@@ -1146,7 +1143,7 @@ function WithdrawCard({ member }: { member: Member }) {
             {t("ถอนเงิน")}
           </button>
           <ul className="flex flex-col gap-1 text-xs text-dust">
-            <li>{t("ออกจากเกมในแอป pussy888 ก่อนกดถอน ไม่อย่างนั้นจะถอนเครดิตออกจากเกมไม่ได้")}</li>
+            <li>{t("ปิดเกมที่เล่นค้างอยู่ก่อนกดถอน เพื่อให้ดึงเครดิตออกจากเกมได้ครบ")}</li>
             {wallet ? <li>{t("ถอนได้ครั้งละ ฿{min} ถึง ฿{max} วันละ {n} ครั้ง", { min: baht(wallet.withdrawMin, 0), max: baht(wallet.withdrawMax, 0), n: wallet.withdrawPerDay })}</li> : null}
             <li>{t("เงินโอนเข้าบัญชีที่ผูกไว้เท่านั้น ต้องการเปลี่ยนบัญชีกรุณาติดต่อแอดมิน")}</li>
           </ul>
@@ -1444,7 +1441,7 @@ function PasswordCard() {
           {busy === "password" ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}
           {t("บันทึกรหัสผ่านใหม่")}
         </button>
-        <p className="text-xs text-dust">{t("รหัสผ่านนี้ใช้เข้าเว็บเท่านั้น รหัสเข้าแอป pussy888 ดูและเปลี่ยนได้ที่การ์ดบัญชีเกมด้านบน")}</p>
+        <p className="text-xs text-dust">{t("รหัสผ่านนี้ใช้เข้าเว็บ ทุกเกมเปิดผ่านเว็บโดยไม่ต้องใช้รหัสอื่น")}</p>
       </form>
     </Card>
   );

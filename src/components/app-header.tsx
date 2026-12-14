@@ -22,12 +22,12 @@ export function AppHeader() {
 
   return (
     <header className="sticky top-0 z-(--z-header) flex h-16 items-center justify-between gap-3 border-b border-gold-700 bg-[linear-gradient(180deg,var(--color-ruby-700),var(--color-ruby-800))] px-4">
-      <Link href={href("/")} className="wordmark -my-2 py-2" aria-label={t("{name} หน้าแรก", { name: brandName })}>
-        {/* As big as the bar allows: 56 px, or 52 px on 360 px phones where a member's balance needs the room */}
-        <BrandMark logoClassName="h-[3.25rem] min-[375px]:h-14" eager />
+      {/* The logo gives way first when a long balance needs the room */}
+      <Link href={href("/")} className="wordmark -my-2 min-w-0 shrink py-2" aria-label={t("{name} หน้าแรก", { name: brandName })}>
+        <BrandMark place="header" eager />
       </Link>
 
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2">
         <LanguageButton />
         {member ? (
           <button
@@ -37,7 +37,7 @@ export function AppHeader() {
             aria-label={tier ? t("บัญชีของฉัน ระดับ {tier}", { tier: tier.tier.name }) : t("บัญชีของฉัน")}
           >
             <span className="grid size-9 place-items-center rounded-full bg-velvet-800 shadow-[inset_0_0_0_2px_var(--color-gold-500)]">
-              <Emoji name="cat-face" size={24} className="w-6" />
+              <Emoji name="soccer-ball" size={24} className="w-6" />
             </span>
             {tier ? (
               <>

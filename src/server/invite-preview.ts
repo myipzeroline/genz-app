@@ -54,7 +54,7 @@ export async function invitePreviewPage(
       : `${base}${own}`
     : `${base}/brand/invite.jpg`;
   const title = t("เพื่อนชวนคุณมาเล่น {brand}", { brand });
-  const description = t("สมัครด้วยเบอร์มือถือ รับยูส pussy888 เข้าเล่นได้ทันที");
+  const description = t("กีฬา สล็อต คาสิโน หวย ครบในเว็บเดียว สมัครด้วยเบอร์มือถือ เข้าเล่นได้ทันที");
   const meta = [
     ["og:type", "website"],
     ["og:site_name", brand],

@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-/** Deposit, withdraw, rewards and the pussy888 sign-in. The member's own figures load in the browser (/api/me). */
+/** Deposit, withdraw, rewards and the account. The member's own figures load in the browser (/api/me). */
 export default async function WalletPage() {
   const promotions = await getPromotions(await getLocale());
   return <WalletScreen promotions={promotions} />;

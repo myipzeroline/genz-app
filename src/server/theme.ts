@@ -4,11 +4,11 @@ import { q1 } from "@/server/db";
 
 /*
  * The site's colour theme, chosen on the back office's ธีมสี page (settings key "theme"). Each theme's
- * colours live in globals.css under :root[data-theme]; ruby velvet is the house look.
+ * colours live in globals.css under :root[data-theme]; arena, Kick789's night stadium, is the house look.
  */
 export const THEMES = ["ruby", "royal", "emerald", "sapphire", "onyx", "arena", "vegas", "ocean", "cyber", "temple", "classic", "champagne", "royalgold", "antique", "modern", "yellow", "pink", "lime", "blue", "gray"] as const;
 export type ThemeId = (typeof THEMES)[number];
-export const DEFAULT_THEME: ThemeId = "ruby";
+export const DEFAULT_THEME: ThemeId = "arena";
 
 /** The phone browser's bar colour for each theme: its darkest velvet. */
 export const THEME_BAR: Record<ThemeId, string> = {
@@ -17,7 +17,7 @@ export const THEME_BAR: Record<ThemeId, string> = {
   emerald: "#010e07",
   sapphire: "#040a17",
   onyx: "#0d0907",
-  arena: "#060b10",
+  arena: "#02081e",
   vegas: "#0b0718",
   ocean: "#000d13",
   cyber: "#070a12",

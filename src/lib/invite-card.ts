@@ -1,5 +1,5 @@
 /**
- * The invite card, drawn in the browser on a canvas: the site's logo on a ruby stage, a line inviting a
+ * The invite card, drawn in the browser on a canvas: the site's logo on a floodlit night stage, a line inviting a
  * friend, and either the member's QR code and invite code ("story", 1080×1350, to post as a picture) or a
  * call to sign up ("link", 1200×630, the picture link previews show). Text comes in the member's language
  * in the page's own fonts; pictures are same-origin (or CORS-enabled) so the canvas can be saved.
@@ -30,10 +30,10 @@ const SIZE: Record<InviteFormat, [number, number]> = {
   link: [1200, 630],
 };
 
-const DEEP = "#140507";
+const DEEP = "#040a1c";
 const CREAM = "#fff4dc";
-const MIST = "#ecd8cf";
-const INK = "#2a1006";
+const MIST = "#d3dcef";
+const INK = "#0a1936";
 
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -109,7 +109,7 @@ function roundRect(
   ctx.roundRect(x, y, w, h, r);
 }
 
-/** Ruby stage: a lit centre, gold rays fanning out from it, dark edges, and a thin gold frame. */
+/** Night stage: a floodlit navy centre, pale light rays fanning out from it, dark edges, and a thin gold frame. */
 function stage(
   ctx: CanvasRenderingContext2D,
   w: number,
@@ -119,15 +119,15 @@ function stage(
 ) {
   const reach = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy));
   const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, reach);
-  glow.addColorStop(0, "#a3173a");
-  glow.addColorStop(0.45, "#6a0d22");
+  glow.addColorStop(0, "#2452b8");
+  glow.addColorStop(0.45, "#0e2257");
   glow.addColorStop(1, DEEP);
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, w, h);
 
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.fillStyle = "rgba(255, 214, 120, 0.075)";
+  ctx.fillStyle = "rgba(190, 215, 255, 0.07)";
   const rays = 32;
   for (let i = 0; i < rays; i++) {
     const a = (i / rays) * Math.PI * 2;
@@ -142,8 +142,8 @@ function stage(
   ctx.restore();
 
   const shade = ctx.createRadialGradient(cx, cy, reach * 0.35, cx, cy, reach);
-  shade.addColorStop(0, "rgba(20, 5, 7, 0)");
-  shade.addColorStop(1, "rgba(20, 5, 7, 0.75)");
+  shade.addColorStop(0, "rgba(4, 10, 28, 0)");
+  shade.addColorStop(1, "rgba(4, 10, 28, 0.75)");
   ctx.fillStyle = shade;
   ctx.fillRect(0, 0, w, h);
 
@@ -168,10 +168,10 @@ function goldText(
   gold.addColorStop(1, "#d88a12");
   ctx.save();
   ctx.lineJoin = "round";
-  ctx.shadowColor = "rgba(10, 2, 3, 0.7)";
+  ctx.shadowColor = "rgba(2, 6, 20, 0.7)";
   ctx.shadowBlur = size * 0.25;
   ctx.shadowOffsetY = size * 0.08;
-  ctx.strokeStyle = "#4a0a14";
+  ctx.strokeStyle = "#0a1638";
   ctx.lineWidth = Math.max(4, size * 0.12);
   ctx.strokeText(text, x, y);
   ctx.shadowColor = "transparent";
@@ -188,7 +188,7 @@ function plainText(
   color: string,
 ) {
   ctx.save();
-  ctx.shadowColor = "rgba(10, 2, 3, 0.65)";
+  ctx.shadowColor = "rgba(2, 6, 20, 0.65)";
   ctx.shadowBlur = 8;
   ctx.shadowOffsetY = 2;
   ctx.fillStyle = color;
@@ -211,7 +211,7 @@ function place(
   const dh = img.naturalHeight * scale;
   ctx.save();
   if (shadow) {
-    ctx.shadowColor = "rgba(8, 2, 3, 0.6)";
+    ctx.shadowColor = "rgba(2, 6, 20, 0.6)";
     ctx.shadowBlur = 24;
     ctx.shadowOffsetY = 10;
   }
@@ -248,8 +248,9 @@ export async function drawInviteCard(
   const { display, sans } = input.fonts;
 
   if (input.format === "story") {
-    stage(ctx, w, h, w / 2, 380);
-    place(ctx, logo, 150, 60, 780, 333);
+    // The wordmark is wide: it spans the card, under the floodlights
+    stage(ctx, w, h, w / 2, 300);
+    place(ctx, logo, 60, 215, 960, 170);
     ctx.textAlign = "center";
 
     const headSize = fit(ctx, input.headline, 700, 92, display, 940);
@@ -267,7 +268,7 @@ export async function drawInviteCard(
     const top = 556 + subLines.length * 50 + 6;
     const px = (w - panel) / 2;
     ctx.save();
-    ctx.shadowColor = "rgba(8, 2, 3, 0.55)";
+    ctx.shadowColor = "rgba(2, 6, 20, 0.55)";
     ctx.shadowBlur = 30;
     ctx.shadowOffsetY = 12;
     roundRect(ctx, px, top, panel, panel, 36);
@@ -285,7 +286,7 @@ export async function drawInviteCard(
         errorCorrectionLevel: "M",
         margin: 0,
         width: panel - 64,
-        color: { dark: "#1a0609", light: "#ffffff" },
+        color: { dark: "#06102a", light: "#ffffff" },
       });
       ctx.drawImage(qr, px + 32, top + 32, panel - 64, panel - 64);
     }
@@ -336,7 +337,7 @@ export async function drawInviteCard(
     const bw = ctx.measureText(label).width + 72;
     const by = y + 26;
     ctx.save();
-    ctx.shadowColor = "rgba(8, 2, 3, 0.6)";
+    ctx.shadowColor = "rgba(2, 6, 20, 0.6)";
     ctx.shadowBlur = 18;
     ctx.shadowOffsetY = 8;
     roundRect(ctx, x, by, bw, 76, 38);

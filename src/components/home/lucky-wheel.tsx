@@ -15,11 +15,11 @@ import { useUI } from "@/lib/ui";
 import { spinAction } from "@/server/actions";
 import { DEFAULT_ACTIVITIES } from "@/server/rules/activities";
 import { Emoji } from "../emoji";
-import { Mascot, preloadHostMood, type MascotMood } from "../mascot";
+import { Mascot, type MascotMood } from "../mascot";
 import { SectionHeading } from "../section-heading";
 import { useActivityRules } from "./activity-rules";
 
-/** The showman cat hosts the wheel: smiles while waiting, holds his breath on the spin, reacts to the result. */
+/** The host watches the wheel: smiles while waiting, holds their breath on the spin, reacts to the result. */
 const HOST_MOODS: readonly MascotMood[] = ["happy", "wow", "love", "joy", "sad"];
 
 type Tone = "ruby" | "velvet" | "dark" | "gold";
@@ -105,7 +105,6 @@ export function LuckyWheel() {
     if (!open) return;
     setSpinning(true);
     setResult(null);
-    if (!reduced) preloadHostMood("wow");
     let r;
     try {
       r = await spinAction();
@@ -123,7 +122,6 @@ export function LuckyWheel() {
     const won = { slot: r.data.slot, prize: r.data.prize, n: Date.now() };
     pendingRef.current = won;
     setMember(r.member);
-    if (!reduced) preloadHostMood(hostMood(won, false, top));
     const jitter = (Math.random() - 0.5) * seg * 0.6;
     const center = won.slot * seg + seg / 2;
     const base = rotation - (rotation % 360);
@@ -284,7 +282,7 @@ export function LuckyWheel() {
                       {t("ยินดีด้วย คุณได้รับ")}
                     </p>
                     <p className="gold-type mt-1 font-display text-[1.75rem] leading-tight font-bold">{t("เครดิตฟรี ฿{amount}", { amount: formatMoney(result.prize / 100, 0) })}</p>
-                    <p className="mt-1 text-sm text-mist">{t("เข้าเกม pussy888 ให้แล้ว")}</p>
+                    <p className="mt-1 text-sm text-mist">{t("เข้าเกมให้แล้ว")}</p>
                   </>
                 )}
               </div>

@@ -3,7 +3,6 @@
 import { ArrowDownToLine, ArrowUpFromLine, Headset, ShieldCheck, Zap } from "lucide-react";
 import Link from "next/link";
 import { useI18n } from "@/i18n/client";
-import { formatMoney } from "@/lib/format";
 import { totalBalance, useAppState, type Member } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { Emoji } from "../emoji";
@@ -61,9 +60,7 @@ function WalletCard({ member }: { member: Member }) {
           <p className="mt-1.5 text-[1.875rem] leading-none font-semibold text-cream tabular-nums">
             {unknown ? "-" : <RollingNumber value={totalBalance(member) / 100} prefix="฿" />}
           </p>
-          {member.gameCredits !== null ? (
-            <p className="mt-1.5 text-xs text-dust">{t("ในแอป pussy888 เห็น {n} เครดิต", { n: formatMoney(member.gameCredits / 100) })}</p>
-          ) : unknown ? (
+          {unknown ? (
             <p className="mt-1.5 text-xs text-dust">{t("กำลังโหลดยอดเงินในเกม")}</p>
           ) : null}
         </div>

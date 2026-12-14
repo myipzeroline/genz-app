@@ -160,7 +160,7 @@ function Quest() {
   const { t, href } = useI18n();
   const site = useSiteInfo();
   const { member } = useAppState();
-  const { openAuth, openAccount } = useUI();
+  const { openAuth } = useUI();
 
   const funded = !!member && !!member.bank && (member.siteBalance > 0 || (member.gameBalance ?? 0) > 0 || member.totalBets > 0);
   const played = !!member && member.totalBets > 0;
@@ -171,7 +171,7 @@ function Quest() {
 
   const steps: { icon: GameIconName; title: string; body: string; action: ReactNode }[] = [
     {
-      icon: "lucky-cat",
+      icon: "sparkle",
       title: t("สมัครสมาชิก"),
       body: t("ใช้เบอร์มือถือกับรหัสผ่าน สมัครฟรี ไม่ถึงนาที"),
       action:
@@ -193,13 +193,13 @@ function Quest() {
     },
     {
       icon: "slot-machine",
-      title: t("เข้าเล่นในแอป pussy888"),
-      body: t("ดูยูสและรหัสเกม แล้วเข้าเล่นในแอป เครดิตที่ฝากเข้าเกมให้เอง"),
-      action: member ? (
-        <button type="button" onClick={openAccount} className="btn btn-gold mt-3 w-full">
-          {t("ดูยูสและรหัสเกม")}
-        </button>
-      ) : null,
+      title: t("เลือกเกมแล้วเข้าเล่น"),
+      body: t("เลือกหมวดหรือค้นหาเกมที่ส่วน “เกมส์” บนหน้าแรก กดแล้วเข้าเล่นบนเว็บได้ทันที เครดิตที่ฝากเข้าเกมให้เอง"),
+      action: (
+        <Link href={href("/#games")} className="btn btn-gold mt-3 w-full">
+          {t("ไปเลือกเกม")}
+        </Link>
+      ),
     },
   ];
 
