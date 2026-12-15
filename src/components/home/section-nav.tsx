@@ -10,7 +10,7 @@ import { ACTIVITY_CHIPS, ReadyDot, useActivityCards } from "./activity-hub";
 
 /** The page's own sections: the chip of the one in view is lit. */
 const PLACES = [
-  { id: "games", label: "เกม", icon: "slot-machine" },
+  { id: "games", label: "ทุกค่าย", icon: "slot-machine" },
   { id: "activities", label: "กิจกรรม", icon: "gift" },
   { id: "winners", label: "ผู้ชนะ", icon: "trophy" },
 ] as const satisfies ReadonlyArray<{

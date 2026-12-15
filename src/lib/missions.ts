@@ -7,7 +7,7 @@ const baht = (satang: number) => `฿${formatMoney(satang / 100, satang % 100 ==
 /** A daily mission's goal in words ("ฝากเงินครบ ฿300"), for its card and the rules sheet. */
 export function missionTitle(m: Pick<Mission, "kind" | "target">, t: (key: string, vars?: Record<string, string | number>) => string) {
   if (m.kind === "deposit") return t("ฝากเงินครบ {amount}", { amount: baht(m.target) });
-  if (m.kind === "play") return t("เล่นเกมครบ {amount}", { amount: baht(m.target) });
+  if (m.kind === "play") return t("ยอดเล่นครบ {amount}", { amount: baht(m.target) });
   if (m.kind === "checkin") return t("เช็คอินวันนี้");
   return t("หมุนกงล้อ {n} ครั้ง", { n: m.target });
 }

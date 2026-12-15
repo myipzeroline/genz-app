@@ -2,10 +2,10 @@ import objTrophy from "@/assets/art/obj-trophy.webp";
 import { getI18n } from "@/i18n/server";
 import { cx, formatMoney } from "@/lib/format";
 import type { Win } from "@/server/public";
-import { Emoji } from "../emoji";
+import { GameIcon } from "../game-icon";
 import { SectionHeading } from "../section-heading";
 
-const MEDALS = ["1st-place-medal", "2nd-place-medal", "3rd-place-medal"];
+const MEDALS = ["medal-1", "medal-2", "medal-3"] as const;
 const PEDESTAL = ["h-20", "h-14", "h-10"];
 
 /** The members who won most in Kickoff over the last 7 days, from its reports. Shown once there are three. */
@@ -16,7 +16,7 @@ export async function Winners({ winners }: { winners: Win[] }) {
 
   return (
     <section id="winners" aria-labelledby="winners-title" className="scroll-mt-32 px-4 pt-10">
-      <SectionHeading id="winners-title" emoji="trophy" art={objTrophy} aside={<span className="text-sm text-mist">{t("7 วันล่าสุด")}</span>}>
+      <SectionHeading id="winners-title" art={objTrophy} aside={<span className="text-sm text-mist">{t("7 วันล่าสุด")}</span>}>
         {t("อันดับผู้ชนะ")}
       </SectionHeading>
 
@@ -31,7 +31,7 @@ export async function Winners({ winners }: { winners: Win[] }) {
           {rest.map((winner, i) => (
             <li key={winner.id} className="flex items-center gap-3 px-3 py-2.5">
               <span className="w-5 shrink-0 text-center text-sm text-dust tabular-nums">{i + 4}</span>
-              <Emoji name="slot-machine" size={32} className="w-8 shrink-0" />
+              <GameIcon name="slot-machine" size={32} className="size-8 shrink-0" />
               <p className="min-w-0 flex-1 text-sm text-cream tabular-nums">{winner.phone}</p>
               <p className="font-semibold text-gold-400 tabular-nums">฿{formatMoney(winner.amount / 100, 0)}</p>
             </li>
@@ -47,7 +47,7 @@ function Podium({ winner, rank, label, className }: { winner: Win; rank: 1 | 2 |
   return (
     <li className={cx("flex min-w-0 flex-col items-center text-center", className)}>
       <span className="sr-only">{label}</span>
-      <Emoji name={MEDALS[rank - 1]} size={champion ? 64 : 48} className={cx(champion ? "float-soft w-16" : "w-12")} />
+      <GameIcon name={MEDALS[rank - 1]} size={champion ? 64 : 48} className={cx(champion ? "float-soft size-16" : "size-12")} />
       <p className="mt-1 text-xs text-mist tabular-nums">{winner.phone}</p>
       <p className={cx("font-semibold text-gold-400 tabular-nums", champion ? "text-lg" : "text-[0.9375rem]")}>฿{formatMoney(winner.amount / 100, 0)}</p>
       <div

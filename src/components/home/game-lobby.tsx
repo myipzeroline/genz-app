@@ -11,7 +11,7 @@ import { useAppState } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { launchGameAction, lobbyGamesAction, searchGamesAction } from "@/server/actions";
 import type { FoundGame, LobbyGame, LobbyProvider } from "@/server/lobby";
-import { Emoji } from "../emoji";
+import { GameIcon, type GameIconName } from "../game-icon";
 import { Picture } from "../picture";
 import { SectionHeading } from "../section-heading";
 import { Sheet } from "../sheet";
@@ -25,16 +25,17 @@ import { Sheet } from "../sheet";
 
 /**
  * Each tab's icon, and the hue its tiles are lit with (a provider or game without a picture shows it).
- * The spade is Fluent's, turned silver: its own near-black disappears on the navy.
+ * Casino is the roulette, cards the dealer showing her aces, poker the aces on a stack of chips, lotto the
+ * 7-8-9 balls on a ticket.
  */
-const TABS: Record<Category, { label: string; emoji: string; hue: number }> = {
-  slot: { label: "สล็อต", emoji: "slot-machine", hue: 85 },
-  casino: { label: "คาสิโน", emoji: "game-die", hue: 25 },
-  sport: { label: "กีฬา", emoji: "soccer-ball", hue: 150 },
-  lotto: { label: "หวย", emoji: "ticket", hue: 65 },
-  card: { label: "การ์ด", emoji: "joker", hue: 330 },
-  poker: { label: "โป๊กเกอร์", emoji: "spade-silver", hue: 285 },
-  fishing: { label: "ยิงปลา", emoji: "tropical-fish", hue: 215 },
+const TABS: Record<Category, { label: string; icon: GameIconName; hue: number }> = {
+  slot: { label: "สล็อต", icon: "slot-machine", hue: 85 },
+  casino: { label: "คาสิโน", icon: "casino", hue: 25 },
+  sport: { label: "กีฬา", icon: "sport", hue: 150 },
+  lotto: { label: "หวย", icon: "lotto", hue: 65 },
+  card: { label: "การ์ด", icon: "card", hue: 330 },
+  poker: { label: "โป๊กเกอร์", icon: "poker", hue: 285 },
+  fishing: { label: "ยิงปลา", icon: "fishing", hue: 215 },
 };
 
 const tint = (category: Category) => ({ "--h": TABS[category].hue }) as CSSProperties;
@@ -109,7 +110,7 @@ function useLauncher(): Launcher {
   const start = (lobbyId: number, gameCode = "") => {
     if (busy) return;
     if (!member) {
-      toast(t("เข้าสู่ระบบก่อน แล้วเลือกเกมได้เลย"));
+      toast(t("เข้าสู่ระบบก่อน แล้วเข้าเล่นได้เลย"));
       openAuth("login");
       return;
     }
@@ -176,15 +177,14 @@ export function GameLobby({ providers }: { providers: LobbyProvider[] }) {
     <section id="games" aria-labelledby={titleId} className="scroll-mt-32 px-4 pt-7">
       <SectionHeading
         id={titleId}
-        emoji="slot-machine"
         art={objGames}
         aside={providers.length > 0 ? <span className="text-sm text-mist">{t("{providers} ค่าย · {games} เกม", { providers: providers.length, games: totalGames.toLocaleString("en-US") })}</span> : undefined}
       >
-        {t("เกมส์")}
+        {t("รวมทุกค่าย")}
       </SectionHeading>
 
       {providers.length === 0 ? (
-        <p className="mt-5 rounded-2xl border border-velvet-700 px-4 py-10 text-center leading-relaxed text-pretty text-mist">{t("กำลังเตรียมห้องเกม อีกสักครู่กลับมาใหม่นะ")}</p>
+        <p className="mt-5 rounded-2xl border border-velvet-700 px-4 py-10 text-center leading-relaxed text-pretty text-mist">{t("กำลังเตรียมห้องเล่น อีกสักครู่กลับมาใหม่นะ")}</p>
       ) : (
         <>
           <div className="mt-5">
@@ -194,7 +194,7 @@ export function GameLobby({ providers }: { providers: LobbyProvider[] }) {
             <SearchResults query={query} launcher={launcher} onChoose={choose} categoryOf={new Map(providers.map((p) => [p.id, p.category]))} />
           ) : (
             <>
-              <div role="tablist" aria-label={t("หมวดเกม")} onKeyDown={onTabKey} className="lobby-tabs mt-3">
+              <div role="tablist" aria-label={t("หมวดหมู่")} onKeyDown={onTabKey} className="lobby-tabs mt-3">
                 {CATEGORIES.map((c, i) => (
                   <button
                     key={c}
@@ -210,7 +210,7 @@ export function GameLobby({ providers }: { providers: LobbyProvider[] }) {
                     onClick={() => setTab(c)}
                     className="lobby-tab"
                   >
-                    <Emoji name={TABS[c].emoji} size={32} className="lobby-tab-icon size-8" />
+                    <GameIcon name={TABS[c].icon} size={32} className="lobby-tab-icon size-8" />
                     <span className="lobby-tab-label">{t(TABS[c].label)}</span>
                   </button>
                 ))}
@@ -222,7 +222,7 @@ export function GameLobby({ providers }: { providers: LobbyProvider[] }) {
                   <span className="text-xs text-dust tabular-nums">{t("{n} ค่าย", { n: list.length })}</span>
                 </p>
                 {list.length === 0 ? (
-                  <p className="rounded-2xl border border-velvet-700 px-3 py-10 text-center text-sm text-mist">{t("หมวดนี้ยังไม่มีค่ายเกม")}</p>
+                  <p className="rounded-2xl border border-velvet-700 px-3 py-10 text-center text-sm text-mist">{t("หมวดนี้ยังไม่มีค่าย")}</p>
                 ) : (
                   <ul className="grid grid-cols-3 gap-x-2.5 gap-y-4">
                     {list.map((p) => (
@@ -267,7 +267,7 @@ function SearchField({ value, onChange, placeholder }: { value: string; onChange
   const { t } = useI18n();
   return (
     <label className="relative block">
-      <span className="sr-only">{placeholder ?? t("ค้นหาเกมหรือค่ายเกม")}</span>
+      <span className="sr-only">{placeholder ?? t("ค้นหาเกมหรือค่าย")}</span>
       <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-gold-400" aria-hidden />
       <input
         type="search"
@@ -318,7 +318,7 @@ function ProviderCard({ provider: p, busy, onOpen }: { provider: LobbyProvider; 
         ) : busy ? (
           <TileNotice tone="cream">
             <Loader2 className="size-5 animate-spin" aria-hidden />
-            {t("กำลังเปิดเกม")}
+            {t("กำลังเข้าเล่น")}
           </TileNotice>
         ) : null}
       </span>
@@ -338,12 +338,12 @@ function GameTile({ game, lobbyId, provider, category, launcher }: { game: Lobby
     <button type="button" onClick={() => launcher.start(lobbyId, game.code)} aria-busy={busy || undefined} className="game-tile group">
       <span className="game-art aspect-square" style={tint(category)}>
         <span className="absolute inset-0 grid place-items-center">
-          <Emoji name={TABS[category].emoji} size={40} className="size-10 opacity-90" />
+          <GameIcon name={TABS[category].icon} size={40} className="size-10 opacity-90" />
         </span>
         {game.image ? <RemoteImage src={game.image} /> : null}
         {busy ? (
           <TileNotice tone="cream">
-            <Loader2 className="size-6 animate-spin text-gold-300" aria-label={t("กำลังเปิดเกม")} />
+            <Loader2 className="size-6 animate-spin text-gold-300" aria-label={t("กำลังเข้าเล่น")} />
           </TileNotice>
         ) : null}
       </span>
@@ -447,7 +447,7 @@ function SearchResults({ query, launcher, onChoose, categoryOf }: { query: strin
         <>
           {ready.providers.length > 0 ? (
             <>
-              <p className="mb-3 font-display text-lg leading-tight text-cream">{t("ค่ายเกม")}</p>
+              <p className="mb-3 font-display text-lg leading-tight text-cream">{t("ค่าย")}</p>
               <ul className="mb-7 grid grid-cols-3 gap-x-2.5 gap-y-4">
                 {ready.providers.map((p) => (
                   <li key={p.id}>

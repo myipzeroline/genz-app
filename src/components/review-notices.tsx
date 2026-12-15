@@ -35,14 +35,14 @@ export function ReviewNotices() {
       if (r.kind === "withdraw" && r.status === "approved") {
         popup.success({ key: r.id, mood: "love", title: t("ถอนเงินสำเร็จ"), amount, message: t("โอนเข้าบัญชีของคุณแล้ว ตรวจดูได้ในแอปธนาคาร") });
       } else if (r.kind === "withdraw") {
-        popup.error({ key: r.id, title: t("รายการถอนไม่ผ่าน"), amount, message: t("คืนเครดิตเข้าเกมให้แล้ว"), detail: why });
+        popup.error({ key: r.id, title: t("รายการถอนไม่ผ่าน"), amount, message: t("คืนเครดิตให้แล้ว"), detail: why });
       } else if (r.status === "approved") {
         popup.success({
           key: r.id,
           title: t("ฝากเงินสำเร็จ"),
           amount,
-          message: t("เครดิตเข้าเกมเรียบร้อย เล่นได้เลย"),
-          action: { label: t("เล่นเกมเลย"), href: "/#games" },
+          message: t("เครดิตเข้าเรียบร้อย พร้อมเล่นทุกค่าย"),
+          action: { label: t("เข้าเล่นเลย"), href: "/#games" },
         });
       } else {
         popup.error({

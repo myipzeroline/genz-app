@@ -24,7 +24,6 @@ import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent,
 import { toast } from "sonner";
 import { popup } from "@/lib/popup";
 import sceneArena from "@/assets/art/scene-arena.webp";
-import sceneLounge from "@/assets/art/scene-lounge.webp";
 import { useI18n } from "@/i18n/client";
 import { cx, formatMoney, maskPhone } from "@/lib/format";
 import { SITE } from "@/lib/site";
@@ -36,7 +35,7 @@ import { loginAction, logoutAction, registerAction } from "@/server/actions";
 import { leaveDevice } from "@/lib/push";
 import { PushSetting } from "./push-setting";
 import { BrandMark } from "./brand-mark";
-import { Emoji } from "./emoji";
+import { GameIcon } from "./game-icon";
 import { HOT_QUESTIONS } from "./help/hot";
 import { LanguageSheet } from "./language-switcher";
 import { Sheet } from "./sheet";
@@ -131,7 +130,7 @@ function AuthSheet() {
       open={sheet === "auth"}
       onClose={closeSheet}
       titleId={titleId}
-      title={authMode === "register" ? t("สมัครฟรี เล่นได้ทุกเกมในบัญชีเดียว") : t("ยินดีต้อนรับกลับมา เข้าเล่นต่อได้เลย")}
+      title={authMode === "register" ? t("สมัครฟรี บัญชีเดียว เล่นได้ทุกค่าย") : t("ยินดีต้อนรับกลับมา เข้าเล่นต่อได้เลย")}
       art={sceneArena}
       // The game's title screen: the logo standing on the floodlit pitch
       hero={
@@ -283,15 +282,15 @@ function AuthForm({
         popup.success({
           mood: "happy",
           title: t("ยินดีต้อนรับสู่ {name}", { name: brandName }),
-          message: t("บัญชีพร้อมแล้ว เลือกเกมเล่นได้เลย"),
+          message: t("บัญชีพร้อมแล้ว เข้าเล่นได้ทุกค่ายทันที"),
           action: { label: t("ฝากเงินเลย"), href: "/wallet" },
         });
       } else {
         popup.success({
           mood: "happy",
           title: t("เข้าสู่ระบบสำเร็จ"),
-          message: t("ยินดีต้อนรับกลับ เลือกเกมที่อยากเล่นได้เลย"),
-          action: { label: t("เล่นเกมเลย"), href: "/#games" },
+          message: t("ยินดีต้อนรับกลับ ทุกสนามพร้อมแล้ว"),
+          action: { label: t("เข้าเล่นเลย"), href: "/#games" },
         });
       }
     } catch {
@@ -509,7 +508,7 @@ function ContactSheet() {
   return (
     <Sheet open={sheet === "contact"} onClose={closeSheet} titleId={titleId} title={t("ติดต่อแอดมิน")}>
       <div className="flex items-center gap-4">
-        <Emoji name="speech-balloon" size={64} className="w-16 shrink-0" />
+        <GameIcon name="support" size={64} className="size-16 shrink-0" />
         <p className="text-mist">{t("แอดมินช่วยเรื่องสมัคร ฝาก-ถอน และเงื่อนไขโปรโมชั่น ตลอด 24 ชั่วโมง")}</p>
       </div>
       {/* The answers members look for most, before they wait for a reply */}
@@ -572,12 +571,12 @@ function AccountSheet() {
   }
 
   return (
-    <Sheet open={sheet === "account" && member !== null} onClose={closeSheet} titleId={titleId} title={t("บัญชีของฉัน")} art={sceneLounge}>
+    <Sheet open={sheet === "account" && member !== null} onClose={closeSheet} titleId={titleId} title={t("บัญชีของฉัน")} art={sceneArena}>
       {member ? (
         <>
           <div className="flex items-center gap-3">
             <span className="grid size-14 place-items-center rounded-full bg-velvet-800 shadow-[inset_0_0_0_2px_var(--color-gold-500)]">
-              <Emoji name="soccer-ball" size={36} className="w-9" />
+              <GameIcon name="sport" size={36} className="size-9" />
             </span>
             <div>
               <p className="text-lg font-semibold tabular-nums text-cream">{maskPhone(member.phone)}</p>
@@ -588,7 +587,7 @@ function AccountSheet() {
                 </p>
               ) : null}
               <p className="flex items-center gap-1.5 text-sm text-gold-300">
-                <Emoji name="coin" size={18} className="w-[18px]" />
+                <GameIcon name="coin" size={18} className="size-[18px]" />
                 {t("{n} แต้ม", { n: member.points.toLocaleString("en-US") })}
               </p>
             </div>

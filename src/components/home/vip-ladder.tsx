@@ -37,7 +37,7 @@ export function VipLadder() {
 
   return (
     <section id="vip" aria-labelledby={titleId} className="scroll-mt-32 px-4 pt-10">
-      <SectionHeading id={titleId} emoji="crown" art={objCrown} aside={rulesSheet.button}>
+      <SectionHeading id={titleId} art={objCrown} aside={rulesSheet.button}>
         {t("ระดับ VIP")}
       </SectionHeading>
 
@@ -122,7 +122,7 @@ export function VipLadder() {
         </dl>
 
         <p className="mt-4 text-xs text-dust">
-          {t("ยอดเล่นสะสมอัปเดตจากรายงานของค่ายเกมทุก 10 นาที ระดับไม่ลดลง")}
+          {t("ยอดเล่นสะสมอัปเดตจากรายงานของแต่ละค่ายทุก 10 นาที ระดับไม่ลดลง")}
           {anyBonus && levels.turnoverX > 0 ? ` ${t("โบนัสเลื่อนระดับต้องทำยอดเล่น {x} เท่าก่อนถอน", { x: levels.turnoverX })}` : ""}
         </p>
       </div>

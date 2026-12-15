@@ -3,14 +3,15 @@
 import { Check, Copy, Lock, Share2 } from "lucide-react";
 import { useId, useState } from "react";
 import { toast } from "sonner";
-import objMegaphone from "@/assets/art/obj-megaphone.webp";
+import Image from "next/image";
+import objEnvelope from "@/assets/art/obj-envelope.webp";
+import objHandshake from "@/assets/art/obj-handshake.webp";
 import { useI18n } from "@/i18n/client";
 import { formatMoney } from "@/lib/format";
 import { SITE, lineShareUrl } from "@/lib/site";
 import { useSiteInfo } from "@/lib/site-info";
 import { useAppState } from "@/lib/store";
 import { useUI } from "@/lib/ui";
-import { Emoji } from "../emoji";
 import { SectionHeading } from "../section-heading";
 import { useActivityRules } from "./activity-rules";
 import { InviteCardButton } from "./invite-card-sheet";
@@ -48,7 +49,7 @@ export function ReferralCard() {
 
   return (
     <section id="referral" aria-labelledby={titleId} className="scroll-mt-32 px-4 pt-10">
-      <SectionHeading id={titleId} emoji="handshake" art={objMegaphone} aside={rulesSheet.button}>
+      <SectionHeading id={titleId} art={objHandshake} aside={rulesSheet.button}>
         {t("ชวนเพื่อน รับค่าคอม")}
       </SectionHeading>
 
@@ -64,7 +65,7 @@ export function ReferralCard() {
                 : t("ค่าคอมจากยอดเล่นของเพื่อนที่คุณชวน จ่ายเข้ากระเป๋าค่าแนะนำทุกวัน")}
             </p>
           </div>
-          <Emoji name="money-with-wings" size={72} className="float-soft w-[4.5rem] shrink-0" />
+          <Image src={objEnvelope} alt="" sizes="4.5rem" draggable={false} className="float-soft h-auto w-[4.5rem] shrink-0 drop-shadow-[0_0.5rem_0.75rem_oklch(0.06_0.02_18/0.6)]" />
         </div>
 
         <ol className="mt-5 grid grid-cols-3 gap-2 text-center text-[0.8125rem] leading-snug text-mist">

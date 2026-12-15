@@ -6,7 +6,7 @@ import { formatMoney } from "@/lib/format";
 import { useTier } from "@/lib/levels";
 import { totalBalance, useAppState } from "@/lib/store";
 import { useUI } from "@/lib/ui";
-import { Emoji } from "./emoji";
+import { GameIcon } from "./game-icon";
 import { LanguageButton } from "./language-switcher";
 import { TierBadge } from "./tier-badge";
 import { SITE } from "@/lib/site";
@@ -37,7 +37,7 @@ export function AppHeader() {
             aria-label={tier ? t("บัญชีของฉัน ระดับ {tier}", { tier: tier.tier.name }) : t("บัญชีของฉัน")}
           >
             <span className="grid size-9 place-items-center rounded-full bg-velvet-800 shadow-[inset_0_0_0_2px_var(--color-gold-500)]">
-              <Emoji name="soccer-ball" size={24} className="w-6" />
+              <GameIcon name="sport" size={24} className="size-6" />
             </span>
             {tier ? (
               <>

@@ -46,15 +46,15 @@ export async function invitePreviewPage(
   const brand = site?.brand.name ?? SITE.name;
   const base = SITE.url.replace(/\/$/, "");
   const home = `${base}${locale === DEFAULT_LOCALE ? "/" : `/${locale}`}?join=1`;
-  // Staff's own share picture (a new logo) wins over the built-in invite card.
+  // Staff's own share picture (a new logo) wins over the built-in one.
   const own = imageSrc(site?.brand.share, 1200);
   const image = own
     ? own.startsWith("http")
       ? own
       : `${base}${own}`
-    : `${base}/brand/invite.jpg`;
+    : `${base}/brand/share-arena.jpg`;
   const title = t("เพื่อนชวนคุณมาเล่น {brand}", { brand });
-  const description = t("กีฬา สล็อต คาสิโน หวย ครบในเว็บเดียว สมัครด้วยเบอร์มือถือ เข้าเล่นได้ทันที");
+  const description = t("ครบทุกสนาม จบในเว็บเดียว สล็อต คาสิโน กีฬา หวย สมัครด้วยเบอร์มือถือ เข้าเล่นได้ทันที");
   const meta = [
     ["og:type", "website"],
     ["og:site_name", brand],

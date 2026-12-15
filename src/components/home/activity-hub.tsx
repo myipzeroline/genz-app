@@ -5,10 +5,10 @@ import Image, { type StaticImageData } from "next/image";
 import { useEffect, useId, useRef, useState } from "react";
 import objCalendar from "@/assets/art/obj-calendar.webp";
 import objChest from "@/assets/art/obj-chest.webp";
-import objCoins from "@/assets/art/obj-coins.webp";
 import objCrown from "@/assets/art/obj-crown.webp";
+import objEnvelope from "@/assets/art/obj-envelope.webp";
 import objGifts from "@/assets/art/obj-gifts.webp";
-import objMegaphone from "@/assets/art/obj-megaphone.webp";
+import objHandshake from "@/assets/art/obj-handshake.webp";
 import objTrophy from "@/assets/art/obj-trophy.webp";
 import objWheel from "@/assets/art/obj-wheel.webp";
 import { useI18n } from "@/i18n/client";
@@ -20,7 +20,6 @@ import { useReducedMotion } from "@/lib/motion";
 import { useClockSeconds } from "@/lib/time";
 import type { TournamentBoard as Board } from "@/server/public";
 import { DEFAULT_ACTIVITIES, missionProgress } from "@/server/rules/activities";
-import { Emoji } from "../emoji";
 import { GameIcon, type GameIconName } from "../game-icon";
 import { SectionHeading } from "../section-heading";
 import { Sheet } from "../sheet";
@@ -237,7 +236,7 @@ export function useActivityCards(
     cards.push({
       id: "referral",
       title: t("ชวนเพื่อน รับค่าคอม"),
-      art: objMegaphone,
+      art: objHandshake,
       status:
         member && member.invited > 0
           ? t("ชวนแล้ว {n} คน", { n: count(member.invited) })
@@ -385,12 +384,11 @@ export function ActivityHub({ board }: { board: Board | null }) {
     >
       <SectionHeading
         id={titleId}
-        emoji="sparkles"
-        art={objCoins}
+        art={objEnvelope}
         aside={
           member ? (
             <span className="inline-flex items-center gap-1 text-sm font-semibold text-gold-200 tabular-nums">
-              <Emoji name="coin" size={18} className="w-[18px]" />
+              <GameIcon name="coin" size={18} className="size-[18px]" />
               {t("มี {n} แต้ม", { n: count(member.points) })}
             </span>
           ) : (

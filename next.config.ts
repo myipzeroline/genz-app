@@ -14,13 +14,13 @@ const nextConfig: NextConfig = {
     // resizes them (CPU) far less often. Pictures that change get a new name or live on the CDN.
     minimumCacheTTL: 604_800,
   },
-  // Pictures that ship with the site (bank and gateway logos, game covers, emoji, icons): Next sends them
+  // Pictures that ship with the site (bank and gateway logos, game covers, brand files): Next sends them
   // with max-age=0, so every visit asked the server for each again. Browsers now keep them a day and
-  // refresh them quietly for a week after.
+  // refresh them quietly for a week after. (The painted icons and art are imported from src/assets instead.)
   async headers() {
     const keep = [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }];
     return [
-      ...["banks", "brand", "emoji", "games", "gateways", "icons"].map((dir) => ({ source: `/${dir}/:path*`, headers: keep })),
+      ...["banks", "brand", "games", "gateways"].map((dir) => ({ source: `/${dir}/:path*`, headers: keep })),
       // The service worker (phone notifications) is checked for a new version on every visit.
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
     ];

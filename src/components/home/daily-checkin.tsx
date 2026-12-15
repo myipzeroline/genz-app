@@ -11,7 +11,7 @@ import { sessionEnded, setMember, useAppState } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { checkinAction } from "@/server/actions";
 import { DEFAULT_ACTIVITIES } from "@/server/rules/activities";
-import { Emoji } from "../emoji";
+import { GameIcon } from "../game-icon";
 import { SectionHeading } from "../section-heading";
 import { useActivityRules } from "./activity-rules";
 
@@ -81,7 +81,6 @@ export function DailyCheckin() {
     <section id="checkin" aria-labelledby={titleId} className="scroll-mt-32 px-4 pt-10">
       <SectionHeading
         id={titleId}
-        emoji="spiral-calendar"
         art={objCalendar}
         aside={
           <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
@@ -140,10 +139,10 @@ export function DailyCheckin() {
                 <span className={cx("text-xs", state === "today" ? "text-gold-200" : "text-mist")}>
                   {state === "today" ? t("วันนี้") : t("วันที่ {day}", { day: i + 1 })}
                 </span>
-                <Emoji
-                  name={finalDay ? "wrapped-gift" : "coin"}
+                <GameIcon
+                  name={finalDay ? "gift" : "coin"}
                   size={finalDay ? 48 : 32}
-                  className={cx(finalDay ? "w-12" : "w-8", state === "claimed" && "opacity-45 grayscale-[40%]", popped === i && "coin-pop")}
+                  className={cx(finalDay ? "size-12" : "size-8", state === "claimed" && "opacity-45 grayscale-[40%]", popped === i && "coin-pop")}
                 />
                 <span className={cx("text-sm font-semibold tabular-nums", state === "locked" ? "text-mist" : "text-gold-300")}>
                   {t("{n} แต้ม", { n: points })}

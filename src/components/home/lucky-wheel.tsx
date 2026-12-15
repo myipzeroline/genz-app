@@ -14,7 +14,7 @@ import { sessionEnded, setMember, useAppState } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { spinAction } from "@/server/actions";
 import { DEFAULT_ACTIVITIES } from "@/server/rules/activities";
-import { Emoji } from "../emoji";
+import { GameIcon } from "../game-icon";
 import { Mascot, type MascotMood } from "../mascot";
 import { SectionHeading } from "../section-heading";
 import { useActivityRules } from "./activity-rules";
@@ -149,7 +149,6 @@ export function LuckyWheel() {
     >
       <SectionHeading
         id={titleId}
-        emoji="ferris-wheel"
         art={objWheel}
         className="border-t-0"
         aside={
@@ -278,11 +277,11 @@ export function LuckyWheel() {
                 ) : (
                   <>
                     <p className="flex items-center justify-center gap-2 text-sm text-mist">
-                      <Emoji name="party-popper" size={24} className="w-6" />
+                      <GameIcon name="party" size={24} className="size-6" />
                       {t("ยินดีด้วย คุณได้รับ")}
                     </p>
                     <p className="gold-type mt-1 font-display text-[1.75rem] leading-tight font-bold">{t("เครดิตฟรี ฿{amount}", { amount: formatMoney(result.prize / 100, 0) })}</p>
-                    <p className="mt-1 text-sm text-mist">{t("เข้าเกมให้แล้ว")}</p>
+                    <p className="mt-1 text-sm text-mist">{t("เครดิตเข้าแล้ว")}</p>
                   </>
                 )}
               </div>

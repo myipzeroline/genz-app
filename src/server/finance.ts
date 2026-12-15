@@ -268,10 +268,10 @@ export async function requestWithdrawal(userId: number, amount: number, ip: stri
       id = await record();
     });
     if (outcome.status === "done") return { ok: true, id };
-    if (outcome.status === "unknown") return fail("เกมยังไม่ตอบกลับ เครดิตของคุณไม่หาย ลองถอนใหม่อีกครั้งในอีกสักครู่");
-    if (outcome.reason === "insufficient") return fail("ยอดเงินในเกมไม่พอ ถ้ายังเล่นค้างอยู่ ให้ปิดเกมก่อนแล้วถอนอีกครั้ง");
-    if (outcome.reason === "none") return fail("ยังไม่มีบัญชีเกม กรุณาติดต่อแอดมิน");
-    return fail("ถอนเครดิตออกจากเกมไม่สำเร็จ กรุณาติดต่อแอดมิน");
+    if (outcome.status === "unknown") return fail("ระบบของค่ายยังไม่ตอบกลับ เครดิตของคุณไม่หาย ลองถอนใหม่อีกครั้งในอีกสักครู่");
+    if (outcome.reason === "insufficient") return fail("ยอดเครดิตไม่พอ ถ้ายังมีหน้าเล่นเปิดค้างอยู่ ให้ออกก่อนแล้วถอนอีกครั้ง");
+    if (outcome.reason === "none") return fail("บัญชีเล่นของคุณยังไม่พร้อม กรุณาติดต่อแอดมิน");
+    return fail("ดึงเครดิตกลับมาไม่สำเร็จ กรุณาติดต่อแอดมิน");
   } catch (error) {
     // Credit already taken out of the game for this request goes straight back in.
     if (site < amount) await intoGame(userId, ip);

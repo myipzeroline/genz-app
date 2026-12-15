@@ -53,7 +53,7 @@ export function BottomNav() {
                 <GameIcon name="slot-machine" size={44} className="size-11" />
               </span>
             </span>
-            <span className="text-[0.75rem] font-semibold text-gold-300">{t("เล่นเกม")}</span>
+            <span className="text-[0.75rem] font-semibold text-gold-300">{t("เข้าเล่น")}</span>
           </Link>
         </li>
         <li>

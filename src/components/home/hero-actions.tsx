@@ -5,13 +5,13 @@ import Link from "next/link";
 import { useI18n } from "@/i18n/client";
 import { totalBalance, useAppState, type Member } from "@/lib/store";
 import { useUI } from "@/lib/ui";
-import { Emoji } from "../emoji";
+import { GameIcon } from "../game-icon";
 import { RollingNumber } from "../rolling-number";
 import { useTier } from "@/lib/levels";
 import { TierBadge } from "../tier-badge";
 
 const TRUST = [
-  { Icon: Zap, label: "เครดิตเข้าเกมอัตโนมัติ" },
+  { Icon: Zap, label: "เครดิตเข้าอัตโนมัติ" },
   { Icon: ShieldCheck, label: "ข้อมูลเข้ารหัส" },
   { Icon: Headset, label: "แอดมิน 24 ชม." },
 ];
@@ -61,7 +61,7 @@ function WalletCard({ member }: { member: Member }) {
             {unknown ? "-" : <RollingNumber value={totalBalance(member) / 100} prefix="฿" />}
           </p>
           {unknown ? (
-            <p className="mt-1.5 text-xs text-dust">{t("กำลังโหลดยอดเงินในเกม")}</p>
+            <p className="mt-1.5 text-xs text-dust">{t("กำลังโหลดยอดเครดิต")}</p>
           ) : null}
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1.5">
@@ -72,7 +72,7 @@ function WalletCard({ member }: { member: Member }) {
             </span>
           ) : null}
           <span className="flex items-center gap-1 text-xs font-semibold text-gold-300">
-            <Emoji name="coin" size={16} className="w-4" />
+            <GameIcon name="coin" size={16} className="size-4" />
             {t("{n} แต้ม", { n: member.points.toLocaleString("en-US") })}
           </span>
         </div>

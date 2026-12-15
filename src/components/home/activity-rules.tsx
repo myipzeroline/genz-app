@@ -8,7 +8,7 @@ import objChest from "@/assets/art/obj-chest.webp";
 import objCoins from "@/assets/art/obj-coins.webp";
 import objCrown from "@/assets/art/obj-crown.webp";
 import objGifts from "@/assets/art/obj-gifts.webp";
-import objMegaphone from "@/assets/art/obj-megaphone.webp";
+import objHandshake from "@/assets/art/obj-handshake.webp";
 import objWheel from "@/assets/art/obj-wheel.webp";
 import { useI18n } from "@/i18n/client";
 import { cx, formatMoney } from "@/lib/format";
@@ -38,7 +38,7 @@ const TITLES: Record<RulesTopic, string> = {
   referral: "กติกาชวนเพื่อน รับค่าคอม",
 };
 
-const ART: Record<RulesTopic, StaticImageData> = { checkin: objCalendar, missions: objChest, shop: objGifts, tournament: objCoins, wheel: objWheel, vip: objCrown, referral: objMegaphone };
+const ART: Record<RulesTopic, StaticImageData> = { checkin: objCalendar, missions: objChest, shop: objGifts, tournament: objCoins, wheel: objWheel, vip: objCrown, referral: objHandshake };
 
 const JOIN: Record<RulesTopic, string> = {
   checkin: "สมัครสมาชิกเพื่อรับแต้มฟรี",
@@ -258,7 +258,7 @@ function ShopRules({ site }: { site: SiteInfo }) {
   const cheapest = Math.min(...shop.items.map((i) => i.points));
   return (
     <>
-      <Lead topic="shop" title={t("แลกแต้มเป็นเครดิตเข้าเกม")}>
+      <Lead topic="shop" title={t("แลกแต้มเป็นเครดิต")}>
         {rich("เริ่มแลกได้ตั้งแต่ {n} แต้ม", { n: strong(count(cheapest)) })}
       </Lead>
 
@@ -270,7 +270,7 @@ function ShopRules({ site }: { site: SiteInfo }) {
         <Steps
           items={[
             t("เลือกแพ็กเกจที่แต้มพอ ในร้านแลกแต้ม"),
-            rich("กด {button} ระบบหักแต้ม และเติมเครดิตเข้าเกมให้ทันที", { button: control(t("แลกเลย")) }),
+            rich("กด {button} ระบบหักแต้ม และเติมเครดิตให้ทันที", { button: control(t("แลกเลย")) }),
           ]}
         />
       </Block>
@@ -309,7 +309,7 @@ function TournamentRules({ site }: { site: SiteInfo }) {
       <Block title={t("วิธีร่วมแข่ง")}>
         <Steps
           items={[
-            t("เล่นเกมตามปกติ ยอดเล่นนับให้เอง ไม่ต้องสมัครเพิ่ม"),
+            t("เล่นตามปกติ ยอดเล่นนับให้เอง ไม่ต้องสมัครเพิ่ม"),
             tour.minBets > 0 ? rich("มียอดเล่นในสัปดาห์ตั้งแต่ {amount} ขึ้นไป จึงติดอันดับ", { amount: strong(baht(tour.minBets)) }) : null,
             t("ยอดเล่นรวมทั้งสัปดาห์สูงสุด ได้อันดับดีกว่า"),
             t("จบสัปดาห์แล้ว ทีมงานตรวจผลและจ่ายรางวัลเข้ากระเป๋า"),
@@ -325,7 +325,7 @@ function TournamentRules({ site }: { site: SiteInfo }) {
         <Rules
           items={[
             t("สัปดาห์เริ่มวันจันทร์ 00:00 ถึงวันอาทิตย์ 23:59 (เวลาไทย)"),
-            t("ยอดเล่นมาจากรายงานของค่ายเกม อัปเดตทุก 10 นาที"),
+            t("ยอดเล่นมาจากรายงานของแต่ละค่าย อัปเดตทุก 10 นาที"),
             t("ยอดเล่นเท่ากัน สมาชิกที่สมัครก่อนได้อันดับดีกว่า"),
             tour.turnoverX > 0 ? rich("เครดิตรางวัลต้องทำเทิร์น {x} เท่าก่อนถอน", { x: strong(`${tour.turnoverX}`) }) : null,
             t("ทีมงานตรวจผลก่อนจ่าย การเล่นที่ผิดเงื่อนไขอาจไม่ได้รับรางวัล"),
@@ -354,11 +354,11 @@ function MissionRules({ site }: { site: SiteInfo }) {
             t("ทำภารกิจให้ครบตามเป้าภายในวันนั้น"),
             rich("กด {button} ที่ภารกิจนั้น เพื่อรับแต้ม", { button: control(t("รับแต้ม")) }),
             wheel && shop
-              ? t("ใช้แต้มหมุนกงล้อนำโชค หรือแลกเป็นเครดิตเข้าเกม")
+              ? t("ใช้แต้มหมุนกงล้อนำโชค หรือแลกเป็นเครดิต")
               : wheel
                 ? t("ใช้แต้มหมุนกงล้อนำโชค ลุ้นเครดิตฟรี")
                 : shop
-                  ? t("ใช้แต้มแลกเป็นเครดิตเข้าเกม")
+                  ? t("ใช้แต้มแลกเป็นเครดิต")
                   : null,
           ]}
         />
@@ -374,7 +374,7 @@ function MissionRules({ site }: { site: SiteInfo }) {
             t("ภารกิจเริ่มใหม่ทุกวันเวลาเที่ยงคืน (เวลาไทย) แต้มที่ยังไม่กดรับจะหมดไปพร้อมวันนั้น"),
             t("รับแต้มได้ภารกิจละ 1 ครั้งต่อวัน"),
             missions.some((m) => m.kind === "deposit") ? t("ยอดฝากนับเฉพาะรายการที่อนุมัติแล้วในวันนี้") : null,
-            missions.some((m) => m.kind === "play") ? t("ยอดเล่นมาจากรายงานของค่ายเกม อัปเดตทุก 10 นาที") : null,
+            missions.some((m) => m.kind === "play") ? t("ยอดเล่นมาจากรายงานของแต่ละค่าย อัปเดตทุก 10 นาที") : null,
           ]}
         />
       </Block>
@@ -411,11 +411,11 @@ function CheckinRules({ site }: { site: SiteInfo }) {
             rich("กดช่อง {tile} ในเช็คอินรายวัน เพื่อรับแต้ม", { tile: control(t("วันนี้")) }),
             t("กลับมากดรับทุกวันให้ต่อเนื่องครบ {days} วัน", { days }),
             wheel && shop
-              ? t("ใช้แต้มหมุนกงล้อนำโชค หรือแลกเป็นเครดิตเข้าเกม")
+              ? t("ใช้แต้มหมุนกงล้อนำโชค หรือแลกเป็นเครดิต")
               : wheel
                 ? t("ใช้แต้มหมุนกงล้อนำโชค ลุ้นเครดิตฟรี")
                 : shop
-                  ? t("ใช้แต้มแลกเป็นเครดิตเข้าเกม")
+                  ? t("ใช้แต้มแลกเป็นเครดิต")
                   : null,
           ]}
         />
@@ -475,7 +475,7 @@ function WheelRules({ site }: { site: SiteInfo }) {
   return (
     <>
       <Lead topic="wheel" title={t("ลุ้นเครดิตฟรีสูงสุด {amount}", { amount: baht(top) })}>
-        {t("ใช้แต้มหมุนกงล้อ ได้เครดิตเข้าเกมทันที")}
+        {t("ใช้แต้มหมุนกงล้อ ได้เครดิตทันที")}
       </Lead>
 
       <Block title={t("วิธีเล่น")}>
@@ -489,7 +489,7 @@ function WheelRules({ site }: { site: SiteInfo }) {
                   ? t("สะสมแต้มจากเช็คอินรายวัน")
                   : null,
             rich("กด {button} ใช้ {n} แต้มต่อครั้ง", { button: control(t("หมุน")), n: strong(count(w.cost)) }),
-            t("ได้รางวัลเท่าไหร่ เครดิตเข้าเกมให้ทันที"),
+            t("ได้รางวัลเท่าไหร่ เครดิตเข้าให้ทันที"),
           ]}
         />
       </Block>
@@ -568,7 +568,7 @@ function VipRules({ site }: { site: SiteInfo }) {
       <Block title={t("วิธีเลื่อนระดับ")}>
         <Steps
           items={[
-            t("เล่นเกมบนเว็บ ยอดเล่นทุกบาทนับสะสมให้อัตโนมัติ"),
+            t("เล่นบนเว็บ ยอดเล่นทุกบาทนับสะสมให้อัตโนมัติ"),
             t("ยอดเล่นสะสมถึงเกณฑ์ ระบบเลื่อนระดับให้เอง ไม่ต้องกดรับ"),
             maxBonus > 0 ? t("รับโบนัสเลื่อนระดับ พร้อมสิทธิ์ของระดับใหม่") : t("ได้สิทธิ์ของระดับใหม่"),
           ]}
@@ -616,15 +616,15 @@ function VipRules({ site }: { site: SiteInfo }) {
       <Block title={t("กติกา")}>
         <Rules
           items={[
-            t("ยอดเล่นสะสมนับทุกเกมบนเว็บตั้งแต่วันที่สมัคร อัปเดตทุก 10 นาที"),
+            t("ยอดเล่นสะสมนับจากทุกค่ายบนเว็บตั้งแต่วันที่สมัคร อัปเดตทุก 10 นาที"),
             t("ระดับไม่มีลด ถึงจะเล่นน้อยลงก็ยังอยู่ระดับเดิม"),
             maxBonus > 0
               ? levels.turnoverX > 0
-                ? rich("โบนัสเลื่อนระดับจ่ายครั้งเดียวต่อระดับ เข้าเกมให้อัตโนมัติ และต้องทำยอดเล่น {x} เท่าก่อนถอน", { x: strong(levels.turnoverX) })
-                : t("โบนัสเลื่อนระดับจ่ายครั้งเดียวต่อระดับ เข้าเกมให้อัตโนมัติ")
+                ? rich("โบนัสเลื่อนระดับจ่ายครั้งเดียวต่อระดับ เครดิตเข้าให้อัตโนมัติ และต้องทำยอดเล่น {x} เท่าก่อนถอน", { x: strong(levels.turnoverX) })
+                : t("โบนัสเลื่อนระดับจ่ายครั้งเดียวต่อระดับ เครดิตเข้าให้อัตโนมัติ")
               : null,
             maxCashback > 0 ? t("คืนยอดเสียทุกสัปดาห์ นับวันจันทร์ถึงวันอาทิตย์ สัปดาห์ไหนเล่นเสีย รับคืนตาม % ของระดับคุณ") : null,
-            maxCashback > 0 ? rich("ยอดคืนเข้ากระเป๋าคืนยอดเสียหลังจบสัปดาห์ กด {button} ที่หน้าฝาก-ถอน", { button: control(t("รับเข้าเกม")) }) : null,
+            maxCashback > 0 ? rich("ยอดคืนเข้ากระเป๋าคืนยอดเสียหลังจบสัปดาห์ กด {button} ที่หน้าฝาก-ถอน", { button: control(t("รับเป็นเครดิต")) }) : null,
           ]}
         />
       </Block>
@@ -671,10 +671,10 @@ function ReferralRules({ site }: { site: SiteInfo }) {
       <Block title={t("กติกา")}>
         <Rules
           items={[
-            rich("ได้ {pct} ของยอดเล่นทุกเกมของเพื่อนที่คุณชวน", { pct: strong(percent(aff1Bp)) }),
+            rich("ได้ {pct} จากทุกยอดเล่นของเพื่อนที่คุณชวน", { pct: strong(percent(aff1Bp)) }),
             aff2Bp > 0 ? rich("ได้เพิ่ม {pct} จากยอดเล่นของเพื่อนที่เพื่อนคุณชวนมาอีกทอด", { pct: strong(percent(aff2Bp)) }) : null,
             t("ค่าคอมของแต่ละวัน เข้ากระเป๋าค่าแนะนำในวันถัดไป"),
-            rich("กด {button} ที่หน้าฝาก-ถอน เพื่อโอนค่าคอมเข้าเกม ขั้นต่ำ ฿1", { button: control(t("รับเข้าเกม")) }),
+            rich("กด {button} ที่หน้าฝาก-ถอน เพื่อรับค่าคอมเป็นเครดิต ขั้นต่ำ ฿1", { button: control(t("รับเป็นเครดิต")) }),
             t("เพื่อนกดลิงก์แล้วสมัครภายใน 30 วัน ก็ยังนับเป็นเพื่อนที่คุณชวน"),
           ]}
         />

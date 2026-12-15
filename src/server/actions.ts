@@ -159,7 +159,7 @@ export async function changePasswordAction(input: { current: string; next: strin
 /** One provider's games, for the lobby's game sheet (guests browse too). */
 export async function lobbyGamesAction(lobbyId: number): Promise<Result<{ games: LobbyGame[] }>> {
   const id = Number(lobbyId);
-  if (!Number.isInteger(id) || id <= 0) return no("ไม่พบค่ายเกมนี้");
+  if (!Number.isInteger(id) || id <= 0) return no("ไม่พบค่ายนี้");
   return { ok: true, data: { games: await getProviderGames(id) } };
 }
 
@@ -178,20 +178,20 @@ export async function searchGamesAction(text: string): Promise<Result<{ provider
 export async function launchGameAction(input: { lobbyId: number; gameCode?: string }): Promise<Result<{ url: string }>> {
   const userId = await member();
   if (!userId) return signInFirst;
-  if (!limitLocal(`launch:${userId}`, 20, 60_000).ok) return no("กดเปิดเกมบ่อยเกินไป รอสักครู่แล้วลองใหม่");
+  if (!limitLocal(`launch:${userId}`, 20, 60_000).ok) return no("กดเข้าเล่นถี่เกินไป รอสักครู่แล้วลองใหม่");
   const lobbyId = Number(input?.lobbyId);
   const code = String(input?.gameCode ?? "")
     .trim()
     .slice(0, 80);
   const provider = (await getLobby()).find((p) => p.id === lobbyId);
-  if (!provider) return no("ไม่พบค่ายเกมนี้");
+  if (!provider) return no("ไม่พบค่ายนี้");
   if (provider.maintenance) return no("ค่ายนี้ปิดปรับปรุงชั่วคราว ลองค่ายอื่นก่อนนะ");
   if (provider.hasGames && !(await getProviderGames(lobbyId)).some((g) => g.code === code)) return no("ไม่พบเกมนี้");
   const user = await q1<{ status: string }>("SELECT status FROM users WHERE id = ?", userId);
-  if (user?.status !== "active") return no("บัญชีนี้เล่นเกมไม่ได้ในตอนนี้ กรุณาติดต่อแอดมิน");
+  if (user?.status !== "active") return no("บัญชีนี้ยังเข้าเล่นไม่ได้ในตอนนี้ กรุณาติดต่อแอดมิน");
   if (await memberBlocked(userId)) return no(BLOCKED_MESSAGE);
   const account = await ensureGameAccount(userId);
-  if (!account.ok) return no("เปิดเกมไม่ได้ในตอนนี้ กรุณาลองใหม่อีกครั้ง");
+  if (!account.ok) return no("เข้าเล่นไม่ได้ในตอนนี้ กรุณาลองใหม่อีกครั้ง");
   const client = await clientInfo();
   // Money waiting in the website wallet goes in first; a hiccup there still opens the game.
   await intoGame(userId, client.ip);
@@ -214,7 +214,7 @@ export async function launchGameAction(input: { lobbyId: number; gameCode?: stri
       if (attempt > 0 || !(await repairGameAccount(userId).catch(() => false))) break;
     }
   }
-  return no("เปิดเกมไม่ได้ในตอนนี้ กรุณาลองใหม่อีกครั้ง");
+  return no("เข้าเล่นไม่ได้ในตอนนี้ กรุณาลองใหม่อีกครั้ง");
 }
 
 /* ---------- money ---------- */
@@ -259,7 +259,7 @@ export async function confirmDepositAction(depositId: number): Promise<Result> {
   if (!userId) return signInFirst;
   const r = await confirmDeposit(userId, Number(depositId));
   if (!r.ok) return r;
-  return { ok: true, message: "แจ้งโอนแล้ว รอเจ้าหน้าที่ตรวจสอบ เครดิตจะเข้าเกมอัตโนมัติเมื่ออนุมัติ", member: await memberState(userId) };
+  return { ok: true, message: "แจ้งโอนแล้ว รอเจ้าหน้าที่ตรวจสอบ เครดิตจะเข้าอัตโนมัติเมื่ออนุมัติ", member: await memberState(userId) };
 }
 
 export async function cancelDepositAction(depositId: number): Promise<Result> {
@@ -334,7 +334,7 @@ export async function claimAction(from: "cashback" | "affiliate"): Promise<Resul
   await intoGame(userId, (await clientInfo()).ip);
   return {
     ok: true,
-    message: from === "cashback" ? "รับยอดเงินคืน ฿{amount} เข้าเกมแล้ว" : "โอนค่าแนะนำ ฿{amount} เข้าเกมแล้ว",
+    message: from === "cashback" ? "รับยอดเงินคืน ฿{amount} เป็นเครดิตแล้ว" : "รับค่าแนะนำ ฿{amount} เป็นเครดิตแล้ว",
     vars: { amount: (r.amount / 100).toLocaleString("en-US", { maximumFractionDigits: 2 }) },
     member: await fresh(userId),
   };
@@ -348,7 +348,7 @@ export async function voucherAction(code: string): Promise<Result> {
   const r = await redeemVoucher(userId, String(code ?? "").slice(0, 30));
   if (!r.ok) return r;
   await intoGame(userId, (await clientInfo()).ip);
-  return { ok: true, message: "ใช้คูปองแล้ว รับ ฿{amount} เข้าเกม", vars: { amount: (r.amount / 100).toLocaleString("en-US", { maximumFractionDigits: 2 }) }, member: await fresh(userId) };
+  return { ok: true, message: "ใช้คูปองแล้ว รับเครดิต ฿{amount}", vars: { amount: (r.amount / 100).toLocaleString("en-US", { maximumFractionDigits: 2 }) }, member: await fresh(userId) };
 }
 
 export async function historyAction(): Promise<Result<{ rows: HistoryRow[] }>> {

@@ -35,7 +35,7 @@ export default async function HomePage() {
   const brand = site?.brand.name ?? SITE.name;
   return (
     <>
-      <h1 className="sr-only">{t("{name} เว็บรวมเกมครบวงจร กีฬา สล็อต คาสิโน หวย ยิงปลา", { name: brand })}</h1>
+      <h1 className="sr-only">{t("{name} ครบทุกสนาม สล็อต คาสิโน กีฬา หวย ยิงปลา จบในเว็บเดียว", { name: brand })}</h1>
       <JoinOpener />
       <WinTicker items={ticker} />
       <PromoCarousel banners={banners} />

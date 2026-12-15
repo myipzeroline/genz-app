@@ -13,14 +13,14 @@ import { claimMissionAction } from "@/server/actions";
 import { missionTitle } from "@/lib/missions";
 import { missionProgress, type MissionKind } from "@/server/rules/activities";
 import type { SiteInfo } from "@/server/public";
-import { Emoji } from "../emoji";
+import { GameIcon, type GameIconName } from "../game-icon";
 import { SectionHeading } from "../section-heading";
 import { useActivityRules } from "./activity-rules";
 
 /** Satang as baht, whole unless there are satang: 30000 → "฿300" */
 const baht = (satang: number) => `฿${formatMoney(satang / 100, satang % 100 === 0 ? 0 : 2)}`;
 
-const ICON: Record<MissionKind, string> = { deposit: "money-bag", play: "slot-machine", checkin: "spiral-calendar", spin: "ferris-wheel" };
+const ICON: Record<MissionKind, GameIconName> = { deposit: "wallet", play: "slot-machine", checkin: "calendar", spin: "wheel" };
 
 /** Where a mission not reached yet is done. */
 const GO: Record<MissionKind, { label: string; href: string }> = {
@@ -90,7 +90,6 @@ export function DailyMissions() {
     <section id="missions" aria-labelledby={titleId} className="scroll-mt-32 px-4 pt-10">
       <SectionHeading
         id={titleId}
-        emoji="fire"
         art={objChest}
         aside={
           <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
@@ -116,7 +115,7 @@ export function DailyMissions() {
               key={m.id}
               className={cx("flex items-center gap-3 rounded-2xl border p-3", ready ? "ring-pulse border-gold-400 bg-ruby-800" : "border-velvet-700 bg-velvet-900")}
             >
-              <Emoji name={ICON[m.kind]} size={40} className={cx("w-10 shrink-0", isClaimed && "opacity-45 grayscale-[40%]")} />
+              <GameIcon name={ICON[m.kind]} size={40} className={cx("size-10 shrink-0", isClaimed && "opacity-45 grayscale-[40%]")} />
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-baseline gap-x-2 leading-snug">
                   <span className="font-semibold text-cream">{title}</span>

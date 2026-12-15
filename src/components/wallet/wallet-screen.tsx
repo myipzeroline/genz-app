@@ -22,11 +22,12 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { Fragment, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { popup, type PopupInput } from "@/lib/popup";
-import { Emoji } from "@/components/emoji";
+import objWallet from "@/assets/art/obj-wallet.webp";
 import { useI18n } from "@/i18n/client";
 import { isComeback } from "@/lib/comeback";
 import { PushNudge } from "../push-setting";
@@ -210,9 +211,9 @@ export function WalletScreen({ promotions }: { promotions: Promotion[] }) {
   if (!member) {
     return (
       <div className="px-4 pt-10 text-center">
-        <Emoji name="money-bag" size={96} className="mx-auto w-24" />
+        <Image src={objWallet} alt="" sizes="6rem" preload draggable={false} className="mx-auto h-auto w-24 drop-shadow-[0_0.75rem_1rem_oklch(0.06_0.02_18/0.6)]" />
         <h1 className="mt-4 font-display text-2xl font-semibold text-cream">{t("ฝาก-ถอน")}</h1>
-        <p className="mt-2 text-mist">{t("เข้าสู่ระบบเพื่อฝาก ถอน และเข้าเล่นเกม")}</p>
+        <p className="mt-2 text-mist">{t("เข้าสู่ระบบเพื่อฝาก ถอน และเข้าเล่น")}</p>
         <div className="mx-auto mt-6 grid max-w-xs grid-cols-2 gap-3">
           <button type="button" onClick={() => openAuth("register")} className="btn btn-lg btn-ruby gloss">
             {t("สมัครสมาชิก")}
@@ -304,11 +305,11 @@ function BalanceCard({ member }: { member: Member }) {
       <p className="text-sm text-mist">{t("ยอดเงินคงเหลือ")}</p>
       <p className="mt-1 text-[2rem] leading-none font-semibold text-cream tabular-nums">{unknown ? "-" : `฿${baht(totalBalance(member))}`}</p>
       {unknown ? (
-        <p className="mt-1.5 text-sm text-mist">{t("โหลดยอดเงินในเกมไม่ได้ชั่วคราว ลองใหม่อีกครั้ง")}</p>
+        <p className="mt-1.5 text-sm text-mist">{t("โหลดยอดเครดิตไม่ได้ชั่วคราว ลองใหม่อีกครั้ง")}</p>
       ) : null}
       {/* Only whole baht move into the game: satang left from a deposit stay in the wallet, not "on their way" */}
       {member.siteBalance >= 100 ? (
-        <p className="mt-1 text-xs text-gold-300">{t("กำลังเติมเข้าเกม ฿{amount}", { amount: baht(member.siteBalance - (member.siteBalance % 100)) })}</p>
+        <p className="mt-1 text-xs text-gold-300">{t("กำลังเติมเครดิต ฿{amount}", { amount: baht(member.siteBalance - (member.siteBalance % 100)) })}</p>
       ) : null}
       {/* Points, cashback and referral earnings live on the Rewards tab; the turnover still owed, on Withdraw */}
     </section>
@@ -402,7 +403,7 @@ function DepositCard({ member, promotions }: { member: Member; promotions: Promo
               {t("สร้างรายการฝาก")}
             </button>
             <p className="text-xs text-dust">
-              {t("ระบบจะแสดงบัญชีให้โอนและยอดที่ต้องโอน เมื่อเจ้าหน้าที่ตรวจแล้ว เครดิตจะเข้าเกมอัตโนมัติ")}
+              {t("ระบบจะแสดงบัญชีให้โอนและยอดที่ต้องโอน เมื่อเจ้าหน้าที่ตรวจแล้ว เครดิตจะเข้าอัตโนมัติ")}
             </p>
           </form>
         )}
@@ -670,7 +671,7 @@ function QrDepositForm({
         {ready ? t("ชำระ ฿{amount} ด้วย QR", { amount: value.toLocaleString("en-US") }) : t("ชำระเงินด้วย QR")}
       </button>
       <ul className="flex flex-col gap-1 text-xs text-dust">
-        <li>{t("สแกน QR ด้วยแอปธนาคารของบัญชีที่ผูกไว้ เครดิตเข้าเกมอัตโนมัติทันทีที่ชำระสำเร็จ")}</li>
+        <li>{t("สแกน QR ด้วยแอปธนาคารของบัญชีที่ผูกไว้ เครดิตเข้าอัตโนมัติทันทีที่ชำระสำเร็จ")}</li>
         <li>{t("ฝากได้ครั้งละ ฿{min} ถึง ฿{max}", { min: baht(limits.min, 0), max: baht(limits.max, 0) })}</li>
       </ul>
     </form>
@@ -699,8 +700,8 @@ function useDepositWatch(deposit: { id: number; amount: number }, slow: boolean,
                 key: `deposit-${deposit.id}`,
                 title: t("เงินเข้าแล้ว!"),
                 amount: `฿${baht(deposit.amount, deposit.amount % 100 === 0 ? 0 : 2)}`,
-                message: t("เครดิตกำลังเข้าเกม เล่นได้เลย"),
-                action: { label: t("เล่นเกมเลย"), href: "/#games" },
+                message: t("เครดิตกำลังเข้า พร้อมเล่นทุกค่าย"),
+                action: { label: t("เข้าเล่นเลย"), href: "/#games" },
               });
             } else toast(t("รายการชำระเงินนี้ปิดแล้ว"));
             await refreshMember();
@@ -779,7 +780,7 @@ function PendingQr({ deposit, busy, run }: { deposit: NonNullable<Member["pendin
       </button>
       <p role="status" className="flex items-center gap-2 text-sm text-mist">
         <LoaderCircle className="size-4 shrink-0 animate-spin text-gold-400" aria-hidden />
-        {t("รอการชำระเงิน ระบบจะเติมเครดิตเข้าเกมให้อัตโนมัติ")}
+        {t("รอการชำระเงิน ระบบจะเติมเครดิตให้อัตโนมัติ")}
       </p>
       <ul className="flex flex-col gap-1 text-xs leading-snug text-dust">
         <li className="text-pretty">{t("สแกน QR แล้วยอดจะขึ้นให้เอง ถ้าโอนเองต้องโอนตามยอดที่หน้าชำระเงินแสดงทุกสตางค์ จากบัญชีที่ผูกไว้")}</li>
@@ -831,7 +832,7 @@ function PendingDeposit({
         <LoaderCircle className="size-6 shrink-0 animate-spin text-gold-400" aria-hidden />
         <div>
           <p className="font-semibold text-cream">{t("รอเจ้าหน้าที่ตรวจสอบ ฿{amount}", { amount: baht(deposit.amount) })}</p>
-          <p className="text-sm text-mist">{t("เครดิตจะเข้าเกมอัตโนมัติเมื่ออนุมัติ")}</p>
+          <p className="text-sm text-mist">{t("เครดิตจะเข้าอัตโนมัติเมื่ออนุมัติ")}</p>
         </div>
       </div>
     );
@@ -901,7 +902,7 @@ function PendingDeposit({
                 tone: "info",
                 title: t("แจ้งโอนแล้ว"),
                 amount: `฿${amountText}`,
-                message: t("รอเจ้าหน้าที่ตรวจสอบ เครดิตจะเข้าเกมอัตโนมัติเมื่ออนุมัติ"),
+                message: t("รอเจ้าหน้าที่ตรวจสอบ เครดิตจะเข้าอัตโนมัติเมื่ออนุมัติ"),
               }),
             )
           }
@@ -1081,7 +1082,7 @@ function WithdrawCard({ member }: { member: Member }) {
       {member.turnoverRequired > 0 ? (
         // Why a withdrawal may be refused, where the member is about to ask for one, and which bonuses it comes from
         <div className="mb-3 rounded-2xl border border-gold-700 bg-velvet-950 px-3 py-2.5 text-sm leading-relaxed text-mist">
-          <p>{t("ต้องทำยอดเล่นอีก ฿{amount} จากโบนัสก่อนถอนเงิน (อัปเดตจากรายงานเกมทุก 10 นาที)", { amount: baht(member.turnoverRequired) })}</p>
+          <p>{t("ต้องทำยอดเล่นอีก ฿{amount} จากโบนัสก่อนถอนเงิน (อัปเดตจากรายงานของแต่ละค่ายทุก 10 นาที)", { amount: baht(member.turnoverRequired) })}</p>
           <Link href={href("/help#turnover")} className="mt-1 inline-flex min-h-8 items-center text-xs font-semibold text-gold-300 underline underline-offset-4 hover:text-gold-200">
             {t("เทิร์นคืออะไร คิดยังไง")}
           </Link>
@@ -1143,7 +1144,7 @@ function WithdrawCard({ member }: { member: Member }) {
             {t("ถอนเงิน")}
           </button>
           <ul className="flex flex-col gap-1 text-xs text-dust">
-            <li>{t("ปิดเกมที่เล่นค้างอยู่ก่อนกดถอน เพื่อให้ดึงเครดิตออกจากเกมได้ครบ")}</li>
+            <li>{t("ออกจากหน้าเล่นที่เปิดค้างไว้ก่อนกดถอน เพื่อให้ดึงเครดิตกลับมาได้ครบ")}</li>
             {wallet ? <li>{t("ถอนได้ครั้งละ ฿{min} ถึง ฿{max} วันละ {n} ครั้ง", { min: baht(wallet.withdrawMin, 0), max: baht(wallet.withdrawMax, 0), n: wallet.withdrawPerDay })}</li> : null}
             <li>{t("เงินโอนเข้าบัญชีที่ผูกไว้เท่านั้น ต้องการเปลี่ยนบัญชีกรุณาติดต่อแอดมิน")}</li>
           </ul>
@@ -1299,12 +1300,12 @@ function RewardsCard({ member }: { member: Member }) {
                 tone: "reward",
                 title: t("รับยอดเงินคืนแล้ว"),
                 amount: `฿${r.vars?.amount ?? ""}`,
-                message: t("เครดิตเข้าเกมแล้ว เล่นได้เลย"),
-                action: { label: t("เล่นเกมเลย"), href: "/#games" },
+                message: t("เครดิตเข้าแล้ว พร้อมเล่นทุกค่าย"),
+                action: { label: t("เข้าเล่นเลย"), href: "/#games" },
               }))
             } className="btn btn-gold mt-2 min-h-11 w-full text-sm">
             {busy === "cashback" ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}
-            {t("รับเข้าเกม")}
+            {t("รับเป็นเครดิต")}
           </button>
         </div>
         <div className="rounded-2xl bg-velvet-950 p-3">
@@ -1315,12 +1316,12 @@ function RewardsCard({ member }: { member: Member }) {
                 tone: "reward",
                 title: t("รับค่าแนะนำแล้ว"),
                 amount: `฿${r.vars?.amount ?? ""}`,
-                message: t("เครดิตเข้าเกมแล้ว เล่นได้เลย"),
-                action: { label: t("เล่นเกมเลย"), href: "/#games" },
+                message: t("เครดิตเข้าแล้ว พร้อมเล่นทุกค่าย"),
+                action: { label: t("เข้าเล่นเลย"), href: "/#games" },
               }))
             } className="btn btn-gold mt-2 min-h-11 w-full text-sm">
             {busy === "affiliate" ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}
-            {t("รับเข้าเกม")}
+            {t("รับเป็นเครดิต")}
           </button>
         </div>
       </div>
@@ -1336,8 +1337,8 @@ function RewardsCard({ member }: { member: Member }) {
             mood: "wow",
             title: t("ใช้คูปองสำเร็จ"),
             amount: `฿${r.vars?.amount ?? ""}`,
-            message: t("เครดิตเข้าเกมแล้ว เล่นได้เลย"),
-            action: { label: t("เล่นเกมเลย"), href: "/#games" },
+            message: t("เครดิตเข้าแล้ว พร้อมเล่นทุกค่าย"),
+            action: { label: t("เข้าเล่นเลย"), href: "/#games" },
           }));
         }}
       >
@@ -1441,7 +1442,7 @@ function PasswordCard() {
           {busy === "password" ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}
           {t("บันทึกรหัสผ่านใหม่")}
         </button>
-        <p className="text-xs text-dust">{t("รหัสผ่านนี้ใช้เข้าเว็บ ทุกเกมเปิดผ่านเว็บโดยไม่ต้องใช้รหัสอื่น")}</p>
+        <p className="text-xs text-dust">{t("รหัสผ่านนี้ใช้เข้าเว็บ ทุกค่ายเปิดผ่านเว็บได้เลยโดยไม่ต้องใช้รหัสอื่น")}</p>
       </form>
     </Card>
   );

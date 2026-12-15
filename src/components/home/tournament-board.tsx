@@ -9,13 +9,13 @@ import { useAppState } from "@/lib/store";
 import { useClockSeconds } from "@/lib/time";
 import { useUI } from "@/lib/ui";
 import type { TournamentBoard as Board } from "@/server/public";
-import { Emoji } from "../emoji";
+import { GameIcon } from "../game-icon";
 import { SectionHeading } from "../section-heading";
 import { useActivityRules } from "./activity-rules";
 
 /** Satang as baht, whole unless there are satang: 300000 → "฿3,000" */
 const baht = (satang: number) => `฿${formatMoney(satang / 100, satang % 100 === 0 ? 0 : 2)}`;
-const MEDALS = ["1st-place-medal", "2nd-place-medal", "3rd-place-medal"];
+const MEDALS = ["medal-1", "medal-2", "medal-3"] as const;
 
 /**
  * This week's tournament on Kickoff wagers: every paid place with its prize (open ones too, to aim for),
@@ -52,7 +52,6 @@ export function TournamentBoard({ board }: { board: Board | null }) {
     <section id="tournament" aria-labelledby={titleId} className="scroll-mt-32 px-4 pt-10">
       <SectionHeading
         id={titleId}
-        emoji="1st-place-medal"
         art={objCoins}
         aside={
           <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
@@ -74,7 +73,7 @@ export function TournamentBoard({ board }: { board: Board | null }) {
               className={cx("flex items-center gap-3 rounded-2xl border px-3 py-2.5", me ? "border-gold-400 bg-ruby-800" : place ? "border-velvet-700 bg-velvet-900" : "border-dashed border-velvet-700")}
             >
               <span className="grid w-8 shrink-0 place-items-center">
-                {i < MEDALS.length ? <Emoji name={MEDALS[i]} size={28} className="w-7" /> : <span className="text-sm font-semibold text-mist tabular-nums">{i + 1}</span>}
+                {i < MEDALS.length ? <GameIcon name={MEDALS[i]} size={28} className="size-7" /> : <span className="text-sm font-semibold text-mist tabular-nums">{i + 1}</span>}
               </span>
               <span className="min-w-0 flex-1">
                 {place ? (

@@ -64,12 +64,12 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(SITE.url),
     title: {
-      default: brand?.name ? (brand.tagline ? `${brand.name} | ${brand.tagline}` : brand.name) : t("{name} | เว็บรวมเกมครบวงจร กีฬา สล็อต คาสิโน หวย", { name }),
+      default: brand?.name ? (brand.tagline ? `${brand.name} | ${brand.tagline}` : brand.name) : t("{name} | สล็อต คาสิโน กีฬา หวย ครบทุกสนาม จบในเว็บเดียว", { name }),
       template: `%s | ${name}`,
     },
     description:
       brand?.description ??
-      t("{name} เว็บรวมเกมครบวงจร กีฬา สล็อต คาสิโน หวย การ์ด และยิงปลาจากหลายสิบค่าย เล่นได้ทุกเกมในบัญชีเดียว สมัครด้วยเบอร์มือถือ เครดิตเข้าเกมอัตโนมัติ เช็คอินและหมุนกงล้อรับรางวัลทุกวัน สำหรับผู้มีอายุ 18 ปีขึ้นไป", { name }),
+      t("{name} ครบทุกสนาม จบในเว็บเดียว สล็อต คาสิโน กีฬา หวย การ์ด โป๊กเกอร์ และยิงปลาจากหลายสิบค่าย บัญชีเดียวเล่นได้ทุกค่าย สมัครด้วยเบอร์มือถือ เครดิตเข้าอัตโนมัติ เช็คอินและหมุนกงล้อรับรางวัลทุกวัน สำหรับผู้มีอายุ 18 ปีขึ้นไป", { name }),
     applicationName: name,
     icons: { icon: icon ?? "/brand/icon.png", apple: icon ?? "/brand/apple-icon.png" },
     // Opened from the home screen (see the install bar), the site runs full screen like an app.
@@ -77,7 +77,7 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       siteName: name,
       // The link preview LINE and Facebook show (shared invite links included): staff's picture, else the built-in one.
-      images: [share ?? { url: "/brand/share.jpg", width: 1200, height: 630, alt: name }],
+      images: [share ?? { url: "/brand/share-arena.jpg", width: 1200, height: 630, alt: name }],
       locale: LOCALE_INFO[locale].ogLocale,
       alternateLocale: LOCALES.filter((other) => other !== locale).map((other) => LOCALE_INFO[other].ogLocale),
       type: "website",

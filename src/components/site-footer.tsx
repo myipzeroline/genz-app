@@ -77,7 +77,7 @@ export function SiteFooter() {
         <BrandMark place="footer" />
       </p>
       <p className="mt-2 max-w-[36ch]">
-        {site?.brand.tagline ?? t("กีฬา สล็อต คาสิโน หวย การ์ด และยิงปลา รวมไว้ในเว็บเดียว เล่นได้ทุกค่ายด้วยบัญชีเดียว สมัครด้วยเบอร์มือถือ มีแอดมินดูแลตลอด 24 ชั่วโมง")}
+        {site?.brand.tagline ?? t("ครบทุกสนาม จบในเว็บเดียว สล็อต คาสิโน กีฬา หวย การ์ด และยิงปลา บัญชีเดียวเล่นได้ทุกค่าย สมัครด้วยเบอร์มือถือ มีแอดมินดูแลตลอด 24 ชั่วโมง")}
       </p>
 
       {/* How members pay: the gateway members deposit through, and every bank they can link */}
@@ -114,7 +114,7 @@ export function SiteFooter() {
         <Heading id={safeId}>{t("ความปลอดภัย")}</Heading>
         <ul className="mt-3 grid grid-cols-2 gap-2">
           <Assurance Icon={LockKeyhole} title={t("SSL ปลอดภัย")} detail={t("เชื่อมต่อแบบเข้ารหัส HTTPS")} />
-          {gateways.length > 0 ? <Assurance Icon={Zap} title={t("ฝาก QR อัตโนมัติ")} detail={t("เครดิตเข้าเกมทันที 24 ชม.")} /> : null}
+          {gateways.length > 0 ? <Assurance Icon={Zap} title={t("ฝาก QR อัตโนมัติ")} detail={t("เครดิตเข้าทันที 24 ชม.")} /> : null}
           <Assurance Icon={Landmark} title={t("ถอนเข้าบัญชีของคุณ")} detail={t("โอนเข้าบัญชีที่ผูกไว้เท่านั้น")} />
           <Assurance Icon={Headset} title={t("แอดมินดูแล 24 ชม.")} detail={`LINE ${lineId}`} onClick={openContact} />
         </ul>
@@ -124,7 +124,7 @@ export function SiteFooter() {
         href={href("/help")}
         className="mt-5 flex min-h-16 items-center gap-3 rounded-2xl border border-gold-700 bg-velvet-900 px-3.5 py-2.5 transition-colors hover:bg-velvet-850"
       >
-        <GameIcon name="chat" size={40} className="size-10 shrink-0" />
+        <GameIcon name="support" size={40} className="size-10 shrink-0" />
         <span className="min-w-0 flex-1">
           <span className="block font-semibold text-cream">{t("ศูนย์ช่วยเหลือ")}</span>
           <span className="block text-sm text-mist">{t("ฝาก ถอน บัญชี และรางวัล มีคำตอบครบ")}</span>

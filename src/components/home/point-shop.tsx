@@ -11,7 +11,7 @@ import { useSiteInfo } from "@/lib/site-info";
 import { sessionEnded, setMember, useAppState } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { redeemAction } from "@/server/actions";
-import { Emoji } from "../emoji";
+import { GameIcon } from "../game-icon";
 import { SectionHeading } from "../section-heading";
 import { useActivityRules } from "./activity-rules";
 
@@ -45,8 +45,8 @@ export function PointShop() {
       popup.reward({
         title: t("แลกแต้มสำเร็จ"),
         amount: `฿${formatMoney(r.data.credit / 100, 0)}`,
-        message: t("เครดิตเข้าเกมแล้ว เล่นได้เลย"),
-        action: { label: t("เล่นเกมเลย"), href: "/#games" },
+        message: t("เครดิตเข้าแล้ว พร้อมเล่นทุกค่าย"),
+        action: { label: t("เข้าเล่นเลย"), href: "/#games" },
       });
     } catch {
       toast.error(t("เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง"));
@@ -59,7 +59,6 @@ export function PointShop() {
     <section id="shop" aria-labelledby={titleId} className="scroll-mt-32 px-4 pt-10">
       <SectionHeading
         id={titleId}
-        emoji="wrapped-gift"
         art={objGifts}
         aside={
           <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
@@ -88,7 +87,7 @@ export function PointShop() {
                   member && short === 0 ? "border-gold-600 bg-ruby-900 hover:bg-ruby-800" : "border-velvet-700 bg-velvet-900",
                 )}
               >
-                <Emoji name="money-bag" size={40} className="w-10" />
+                <GameIcon name="money-bag" size={40} className="size-10" />
                 <span className="font-display text-lg font-bold text-gold-300 tabular-nums">฿{formatMoney(item.credit / 100, 0)}</span>
                 <span className="text-sm text-mist tabular-nums">{t("{n} แต้ม", { n: item.points.toLocaleString("en-US") })}</span>
                 <span className="mt-1 inline-flex min-h-8 items-center gap-1 rounded-full bg-gold-400 px-3 text-xs font-semibold text-gold-ink">

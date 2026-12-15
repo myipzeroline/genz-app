@@ -1,22 +1,22 @@
 "use client";
 
+import Image, { type StaticImageData } from "next/image";
+import happy from "@/assets/host/happy.webp";
+import hello from "@/assets/host/hello.webp";
+import joy from "@/assets/host/joy.webp";
+import love from "@/assets/host/love.webp";
+import sad from "@/assets/host/sad.webp";
+import wow from "@/assets/host/wow.webp";
 import { cx } from "@/lib/format";
-import { Emoji } from "./emoji";
 
-export type MascotMood = "happy" | "wow" | "love" | "joy" | "sad";
+/** The host's expressions: head and shoulders, standing on the bottom of a square. */
+const FACES = { happy, hello, wow, love, joy, sad } satisfies Record<string, StaticImageData>;
 
-/** The host's faces (Microsoft Fluent Emoji 3D, MIT). */
-const FACES: Record<MascotMood, string> = {
-  happy: "face-grinning",
-  wow: "face-wow",
-  love: "face-heart-eyes",
-  joy: "face-partying",
-  sad: "face-crying",
-};
+export type MascotMood = keyof typeof FACES;
 
 type MascotProps = {
   mood: MascotMood;
-  /** Face width in px. */
+  /** Width in px. */
   size: number;
   /** Expressions to keep loaded so a change of mood never waits on a download. */
   moods?: readonly MascotMood[];
@@ -27,8 +27,8 @@ type MascotProps = {
 };
 
 /**
- * The Kick789 host: a 3D face that reacts to what just happened (a spin, a win, an error).
- * Purely decorative. Anything the host reacts to must also be said in text.
+ * The Kick789 host, in the red-and-gold uniform and gold headset, whose face reacts to what just happened
+ * (a spin, a win, an error). Purely decorative. Anything the host reacts to must also be said in text.
  */
 export function Mascot({ mood, size, moods = [], tipKey = null, preload, className }: MascotProps) {
   const faces = moods.includes(mood) ? moods : [...moods, mood];
@@ -38,12 +38,15 @@ export function Mascot({ mood, size, moods = [], tipKey = null, preload, classNa
     <span aria-hidden className={cx("inline-block shrink-0", className)} style={{ width: size }}>
       <span key={tipKey ?? "rest"} className={cx("relative block aspect-square", tipKey && "mascot-cheer")}>
         {faces.map((face) => (
-          <Emoji
+          <Image
             key={face}
-            name={FACES[face]}
-            size={size}
+            src={FACES[face]}
+            alt=""
+            width={size}
+            height={size}
             preload={preload && face === mood}
-            className={cx("mascot-face absolute inset-0 w-full", face === mood && "is-active")}
+            draggable={false}
+            className={cx("mascot-face absolute inset-0 size-full select-none", face === mood && "is-active")}
           />
         ))}
       </span>

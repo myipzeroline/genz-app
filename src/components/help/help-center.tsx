@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useDeferredValue, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import objChest from "@/assets/art/obj-chest.webp";
 import objTrophy from "@/assets/art/obj-trophy.webp";
-import { Emoji } from "@/components/emoji";
 import { GameIcon, type GameIconName } from "@/components/game-icon";
 import { Mascot } from "@/components/mascot";
 import { SectionHeading } from "@/components/section-heading";
@@ -67,7 +66,7 @@ export function HelpCenter() {
       )}
 
       {!searching && (
-        <SectionHeading id="help-faq-title" emoji="speech-balloon" art={objChest} className="mt-8">
+        <SectionHeading id="help-faq-title" art={objChest} className="mt-8">
           {t("คำถามที่พบบ่อย")}
         </SectionHeading>
       )}
@@ -115,7 +114,7 @@ function Lobby({ query, setQuery }: { query: string; setQuery: (q: string) => vo
           <h1 className="gold-type font-display text-[1.875rem] leading-tight font-bold">{t("ศูนย์ช่วยเหลือ")}</h1>
           <p className="mt-1.5 text-[0.9375rem] leading-snug text-mist">{t("หาคำตอบเรื่องฝาก ถอน บัญชี และรางวัลได้เองทันที ตลอด 24 ชั่วโมง")}</p>
         </div>
-        <Mascot mood="happy" size={88} preload className="float-soft -mt-1 -mr-1" />
+        <Mascot mood="hello" size={88} preload className="float-soft -mt-1 -mr-1" />
       </div>
       <form role="search" onSubmit={(e) => e.preventDefault()} className="relative mt-4">
         <label htmlFor={searchId} className="sr-only">
@@ -193,11 +192,11 @@ function Quest() {
     },
     {
       icon: "slot-machine",
-      title: t("เลือกเกมแล้วเข้าเล่น"),
-      body: t("เลือกหมวดหรือค้นหาเกมที่ส่วน “เกมส์” บนหน้าแรก กดแล้วเข้าเล่นบนเว็บได้ทันที เครดิตที่ฝากเข้าเกมให้เอง"),
+      title: t("เลือกค่ายแล้วเข้าเล่น"),
+      body: t("เลือกหมวดหรือค้นหาค่ายที่ส่วน “รวมทุกค่าย” บนหน้าแรก กดแล้วเข้าเล่นบนเว็บได้ทันที เครดิตที่ฝากเข้าให้อัตโนมัติ"),
       action: (
         <Link href={href("/#games")} className="btn btn-gold mt-3 w-full">
-          {t("ไปเลือกเกม")}
+          {t("ไปเลือกค่าย")}
         </Link>
       ),
     },
@@ -205,7 +204,7 @@ function Quest() {
 
   return (
     <section aria-labelledby="help-quest-title" className="mt-8">
-      <SectionHeading id="help-quest-title" emoji="trophy" art={objTrophy}>
+      <SectionHeading id="help-quest-title" art={objTrophy}>
         {t("เริ่มเล่นใน 3 ด่าน")}
       </SectionHeading>
       <ol className="relative mt-5 flex flex-col gap-3">
@@ -458,7 +457,7 @@ function StillStuck() {
         aria-hidden
         className="absolute -top-20 left-1/2 -z-10 size-72 -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,oklch(0.42_calc(0.15*var(--accent-c))_calc(var(--accent-h)_+_6)/0.7),transparent)]"
       />
-      <Emoji name="speech-balloon" size={64} className="float-soft mx-auto w-16" />
+      <GameIcon name="support" size={64} className="float-soft mx-auto size-16" />
       <h2 id="help-stuck-title" className="gold-type mt-2 font-display text-[1.375rem] font-bold">
         {t("ยังไม่ได้คำตอบ?")}
       </h2>

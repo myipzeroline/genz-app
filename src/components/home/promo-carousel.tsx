@@ -1,39 +1,49 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import objChest from "@/assets/art/obj-chest.webp";
+import objEnvelope from "@/assets/art/obj-envelope.webp";
+import objGifts from "@/assets/art/obj-gifts.webp";
+import objHandshake from "@/assets/art/obj-handshake.webp";
+import objTrophy from "@/assets/art/obj-trophy.webp";
+import objWallet from "@/assets/art/obj-wallet.webp";
+import objWelcome from "@/assets/art/obj-welcome.webp";
 import { useI18n } from "@/i18n/client";
+import { cx } from "@/lib/format";
 import { useReducedMotion } from "@/lib/motion";
 import type { Banner } from "@/server/public";
 import { useAppState } from "@/lib/store";
 import { useUI } from "@/lib/ui";
-import { Emoji } from "../emoji";
-import { LiveEmoji } from "../live-emoji";
 import { imageSrc } from "@/lib/media-ref";
 
-/** A banner from the back office as a slide: its tone and illustration in this site's palette and emoji. */
+/** A banner from the back office as a slide: its tone and illustration in this site's palette and art set. */
 type PromoSlide = {
   id: string;
   tag: string;
   title: string;
+  /** The title as staff wrote it: a [bracketed] phrase stays on one line when it fits. */
+  heading: string;
   body: string;
   cta: string;
   action: { kind: "register" } | { kind: "link"; href: string; external: boolean };
   tone: "ruby" | "wine" | "gold" | "plum";
-  art: { main: string; accent: string };
+  art: StaticImageData;
   image: string | null;
   showText: boolean;
 };
 
 const TONES: Record<Banner["tone"], PromoSlide["tone"]> = { violet: "plum", gold: "gold", red: "ruby", night: "wine" };
-const ART: Record<string, PromoSlide["art"]> = {
-  gift: { main: "wrapped-gift", accent: "coin" },
-  envelope: { main: "money-with-wings", accent: "coin" },
-  "phone-check": { main: "bank", accent: "coin" },
-  "phone-share": { main: "handshake", accent: "wrapped-gift" },
-  trophy: { main: "trophy", accent: "glowing-star" },
-  coins: { main: "money-bag", accent: "coin" },
+/** The back office's art choices, drawn from the painted set. */
+const ART: Record<string, StaticImageData> = {
+  gift: objGifts,
+  envelope: objEnvelope,
+  "phone-check": objWallet,
+  "phone-share": objHandshake,
+  trophy: objTrophy,
+  coins: objChest,
 };
 /** Addresses of the old member site, as banners may still carry them, and where they live now. */
 const MOVED: Record<string, string> = {
@@ -48,15 +58,18 @@ const MOVED: Record<string, string> = {
 function toSlide(b: Banner): PromoSlide {
   const plain = (s: string) => s.replace(/[[\]]/g, "");
   const external = /^https?:\/\//.test(b.href);
+  const register = b.href === "/register";
   return {
     id: `b${b.id}`,
     tag: b.tag,
     title: plain(b.title),
+    heading: b.title,
     body: b.subtitle,
     cta: b.cta || "ดูรายละเอียด",
-    action: b.href === "/register" ? { kind: "register" } : { kind: "link", href: external ? b.href : (MOVED[b.href] ?? b.href), external },
+    action: register ? { kind: "register" } : { kind: "link", href: external ? b.href : (MOVED[b.href] ?? b.href), external },
     tone: TONES[b.tone] ?? "ruby",
-    art: ART[b.art] ?? ART.gift,
+    // A sign-up banner is the host's welcome, whatever art it was given.
+    art: register ? objWelcome : (ART[b.art] ?? ART.gift),
     image: b.image,
     showText: b.showText,
   };
@@ -227,7 +240,9 @@ function Slide({
       aria-roledescription={t("สไลด์")}
       aria-label={t("{n} จาก {total}", { n: position + 1, total })}
       data-tone={slide.tone}
-      className="promo relative aspect-[2/1] min-h-48 w-full shrink-0 snap-center snap-always overflow-hidden"
+      // 2:1, or taller when the words need it (a narrow phone): clip rather than hidden, so the box can grow
+      // to its content, and the rest of the row stretches to match
+      className="promo relative aspect-[2/1] w-full shrink-0 snap-center snap-always overflow-clip"
     >
       {slide.image ? (
         // Uploaded in the back office; served by /media from the shared database.
@@ -237,23 +252,33 @@ function Slide({
       {slide.image && !slide.showText ? null : (
       <>
       <div className="pointer-events-none absolute inset-y-0 right-0 w-[44%]" aria-hidden>
-        <LiveEmoji
-          name={slide.art.main}
-          size={128}
+        <Image
+          src={slide.art}
+          alt=""
+          sizes="10rem"
           preload={position === 0}
-          playKey={animate ? slide.id : null}
-          className="float-soft absolute top-1/2 left-1/2 w-[min(8rem,80%)] -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_0.75rem_1rem_oklch(0.05_0.02_18/0.6)]"
-        />
-        <Emoji
-          name={slide.art.accent}
-          size={48}
-          className="absolute bottom-[12%] left-[4%] w-11 -rotate-12 drop-shadow-[0_0.25rem_0.5rem_oklch(0.05_0.02_18/0.6)]"
+          draggable={false}
+          className={cx(
+            "absolute top-1/2 left-1/2 h-auto w-[min(10rem,92%)] -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_0.75rem_1rem_oklch(0.05_0.02_18/0.6)]",
+            animate && "float-soft",
+          )}
         />
       </div>
 
-      <div className="relative flex h-full max-w-[60%] flex-col justify-center gap-1.5 py-4 pr-2 pl-5" aria-hidden>
+      <div className="relative flex min-h-full max-w-[60%] flex-col justify-center gap-1.5 py-4 pr-2 pl-5" aria-hidden>
         <span className="w-fit rounded-full bg-gold-400 px-2.5 py-0.5 text-xs font-semibold text-gold-ink">{t(slide.tag)}</span>
-        <p className="gold-type font-display text-[1.375rem] leading-[1.2] font-bold">{t(slide.title)}</p>
+        <p className="gold-type font-display text-[1.375rem] leading-[1.2] font-bold">
+          {/* Thai breaks between words, so "ครบทุกสนาม [จบในเว็บเดียว]" could leave "จบใน" behind on the first line */}
+          {slide.heading.split(/(\[[^\]]*\])/).map((part, i) =>
+            part.startsWith("[") && part.endsWith("]") ? (
+              <span key={i} className="inline-block">
+                {part.slice(1, -1)}
+              </span>
+            ) : (
+              part
+            ),
+          )}
+        </p>
         <p className="text-sm leading-snug text-cream">{t(slide.body)}</p>
         <span className="mt-1 inline-flex w-fit items-center gap-1 rounded-full bg-cream px-3 py-1 text-[0.8125rem] font-semibold text-ruby-800">
           {t(slide.cta)}

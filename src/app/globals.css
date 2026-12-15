@@ -1291,33 +1291,6 @@
     animation: mascot-cheer 720ms var(--ease-out-quart) 120ms both;
   }
 
-  /* ---------- Live emoji: animated AVIF over its static twin ---------- */
-  /* Only the top layer fades, so the pair never dips in brightness or shows both poses at once */
-  .live-anim {
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 150ms var(--ease-out-quart);
-  }
-
-  [data-live="playing"] > .live-anim {
-    opacity: 1;
-  }
-
-  /* The static layer steps out only once the animation covers it */
-  [data-live="playing"] > .live-static {
-    opacity: 0;
-    transition: opacity 0s linear 150ms;
-  }
-
-  /* A finite run hands back to the static image at a loop boundary, where both share a pose */
-  [data-live="playing"][data-finite] > .live-anim {
-    animation: live-out 200ms var(--ease-out-quart) calc(var(--live-ms) - 100ms) forwards;
-  }
-
-  [data-live="playing"][data-finite] > .live-static {
-    animation: live-static-back 0s linear calc(var(--live-ms) - 100ms) forwards;
-  }
-
   /* ---------- Bottom sheet (native dialog) ---------- */
   .sheet {
     position: fixed;
@@ -1489,18 +1462,6 @@
 @keyframes coin-pop {
   35% {
     transform: translateY(-0.5rem) scale(1.25);
-  }
-}
-
-@keyframes live-out {
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes live-static-back {
-  to {
-    opacity: 1;
   }
 }
 

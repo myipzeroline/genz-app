@@ -13,7 +13,7 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     id: "/",
     name,
     short_name: name,
-    description: brand?.description ?? "เว็บรวมเกมครบวงจร กีฬา สล็อต คาสิโน หวย ยิงปลา เล่นได้ทุกค่ายในบัญชีเดียว สมัครด้วยเบอร์มือถือ",
+    description: brand?.description ?? "ครบทุกสนาม จบในเว็บเดียว สล็อต คาสิโน กีฬา หวย ยิงปลา บัญชีเดียวเล่นได้ทุกค่าย สมัครด้วยเบอร์มือถือ",
     lang: "th",
     start_url: "/",
     scope: "/",
