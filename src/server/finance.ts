@@ -12,6 +12,7 @@ import { dayKey, dayStartMs } from "@/server/rules/time";
 import { getSettings } from "@/server/settings";
 import { InsufficientFundsError, move } from "@/server/wallet";
 import { levelOf, withdrawnSince } from "@/server/levels";
+import { numberRequest } from "@/server/request-refs";
 import { isComeback } from "@/lib/comeback";
 
 /**
@@ -146,8 +147,9 @@ export async function createDeposit(userId: number, baseAmount: number, promotio
         amount,
       );
       if (taken) continue;
+      let id: number;
       try {
-        const id = (
+        id = (
           await run(
             `INSERT INTO deposits (user_id, amount, promotion_id, status, to_bank, bank_account_id, created_at, expires_at${held ? ", match_slot" : ""})
              VALUES (?, ?, ?, 'awaiting', ?, ?, ?, ?${held ? ", 1" : ""})`,
@@ -160,12 +162,13 @@ export async function createDeposit(userId: number, baseAmount: number, promotio
             now + w.depositWindowMin * 60_000,
           )
         ).lastId;
-        return { ok: true as const, id };
       } catch (error) {
         // Another deposit took this amount on this account a moment ago: try another one.
         if ((error as { errno?: number }).errno === 1062) continue;
         throw error;
       }
+      await numberRequest("DP", id, now);
+      return { ok: true as const, id };
     }
     return fail("ตอนนี้ฝากยอดนี้ไม่ได้ ลองเปลี่ยนยอด หรือรอสักครู่แล้วลองใหม่");
   });
@@ -244,7 +247,8 @@ export async function requestWithdrawal(userId: number, amount: number, ip: stri
     const id = (
       await run("INSERT INTO withdrawals (user_id, amount, bank_code, bank_account, bank_name, created_at) VALUES (?, ?, ?, ?, ?, ?)", userId, amount, u.bank_code, u.bank_account, u.bank_name, now)
     ).lastId;
-    await move(userId, "balance", -amount, "withdraw", { ref: `WD${String(id).padStart(6, "0")}`, note: "ถอนเงิน", now });
+    const ref = await numberRequest("WD", id, now);
+    await move(userId, "balance", -amount, "withdraw", { ref, note: "ถอนเงิน", now });
     return id;
   };
 

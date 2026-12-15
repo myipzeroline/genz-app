@@ -2,6 +2,7 @@ import "server-only";
 import { randomInt } from "node:crypto";
 import { q1, run, tx } from "@/server/db";
 import { InsufficientPointsError, movePoints, type PointKind } from "@/server/points";
+import { numberRequest } from "@/server/request-refs";
 import { affordableSlot, CHANCE_TOTAL, checkinDay, checkinMissing, checkinSince, liveMissions, missionProgress, pickPrize, redeemBlock, type Mission, type MissionFacts } from "@/server/rules/activities";
 import { dayKey, dayStartMs } from "@/server/rules/time";
 import { getSettings } from "@/server/settings";
@@ -61,7 +62,7 @@ export async function spinWheel(userId: number, now = Date.now()): Promise<SpinR
         spinsLeft = wheel.dailyLimit - done - 1;
       }
       const id = (await run("INSERT INTO wheel_spins (user_id, cost, slot, prize, created_at) VALUES (?, ?, ?, ?, ?)", userId, wheel.cost, slot, prize, now)).lastId;
-      const ref = `WH${String(id).padStart(6, "0")}`;
+      const ref = await numberRequest("WH", id, now);
       const points = await movePoints(userId, -wheel.cost, "wheel", { ref, now });
       await payCredit(userId, prize, wheel.turnoverX, ref, "วงล้อนำโชค", now);
       return { ok: true as const, slot, prize, points, spinsLeft };
@@ -142,7 +143,7 @@ export async function redeemItem(userId: number, itemId: string, now = Date.now(
       const id = (
         await run("INSERT INTO member_redemptions (user_id, item_id, day_key, points, credit, created_at) VALUES (?, ?, ?, ?, ?, ?)", userId, item.id, today, item.points, item.credit, now)
       ).lastId;
-      const ref = `RD${String(id).padStart(6, "0")}`;
+      const ref = await numberRequest("RD", id, now);
       const left = await movePoints(userId, -item.points, "redeem", { ref, now });
       await payCredit(userId, item.credit, shop.turnoverX, ref, "แลกแต้ม", now);
       return { ok: true as const, credit: item.credit, points: left };

@@ -2,6 +2,7 @@ import "server-only";
 import { uuidv7 } from "@/lib/uuid";
 import { q1, run, tolerateMissingColumn, tolerateMissingTable, tx, withLock } from "@/server/db";
 import { shortLived } from "@/server/memo";
+import { numberRequest } from "@/server/request-refs";
 import { fail, promotionProblem, type Fail } from "@/server/finance";
 import { BLOCKED_MESSAGE, memberBlocked } from "@/server/blocklist";
 import { gatewayById, gatewaysForMember, type Gateway } from "@/server/payments/gateways";
@@ -232,7 +233,7 @@ export async function createGatewayDeposit(
     const id = await tx(async () => {
       // One open deposit at a time: a bank transfer still waiting is replaced, as a new deposit always does.
       await run("UPDATE deposits SET status = 'expired', note = 'สร้างรายการใหม่แทน' WHERE user_id = ? AND status = 'awaiting'", userId);
-      return (
+      const made = (
         await run(
           `INSERT INTO deposits (user_id, amount, promotion_id, status, method, gateway_id, gateway_ref, created_at, expires_at, gateway_checked_at)
            VALUES (?, ?, ?, 'awaiting', 'gateway', ?, ?, ?, ?, ?)`,
@@ -246,6 +247,9 @@ export async function createGatewayDeposit(
           now,
         )
       ).lastId;
+      // Its number is the reference the gateway knows it by.
+      await numberRequest("DP", made, now, ref);
+      return made;
     });
     const r = await provider.createPayin(gw.creds!, {
       ref,

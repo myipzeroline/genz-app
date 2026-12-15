@@ -1,7 +1,8 @@
 /**
- * UUID version 7 (RFC 9562) for the references this system makes (payment-gateway requests, payouts,
- * game credit transfers): the first 48 bits are the Unix time in milliseconds, so references sort by
- * when they were made and show it; the other 74 are random. Pure: the time and random bytes may be passed.
+ * UUID version 7 (RFC 9562) for the references this system makes (request numbers, payment-gateway
+ * requests, payouts, game credit transfers): the first 48 bits are the Unix time in milliseconds, so
+ * references sort by when they were made and show it; the other 74 are random. Pure: the time and random
+ * bytes may be passed.
  * The back office keeps the same function (src/domain/uuid.ts, with its tests).
  */
 export function uuidv7(now = Date.now(), random: Uint8Array = crypto.getRandomValues(new Uint8Array(10))): string {
