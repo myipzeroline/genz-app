@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { GAME_IMAGE_HOSTS } from "./src/lib/game-images";
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -8,8 +9,9 @@ const nextConfig: NextConfig = {
   // The database driver and image library run on the server only.
   serverExternalPackages: ["mysql2", "sharp"],
   images: {
-    // Pictures staff upload in the back office live on the image CDN (see src/lib/media-ref.ts).
-    remotePatterns: [new URL("https://res.cloudinary.com/**")],
+    // Pictures staff upload in the back office live on the image CDN (see src/lib/media-ref.ts); game
+    // pictures come from the providers' own servers (src/lib/game-images.ts), resized here to the tile.
+    remotePatterns: [new URL("https://res.cloudinary.com/**"), ...GAME_IMAGE_HOSTS.map((hostname) => ({ protocol: "https" as const, hostname }))],
     // Each resized copy of the site's own pictures is kept a week instead of 4 hours, so the server
     // resizes them (CPU) far less often. Pictures that change get a new name or live on the CDN.
     minimumCacheTTL: 604_800,

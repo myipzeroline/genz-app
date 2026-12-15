@@ -1505,6 +1505,18 @@ html[data-motion="reduced"]:focus-within {
   scroll-behavior: auto;
 }
 
+/* A loading spinner says something is still happening: it keeps turning when motion is reduced. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin {
+    animation-duration: 1s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+html[data-motion="reduced"] .animate-spin {
+  animation-duration: 1s !important;
+  animation-iteration-count: infinite !important;
+}
+
 /* An activity opened from the activities hub: its section spans the sheet edge to edge as it spans the page,
    without the space it keeps above itself there (unlayered, so it wins over the section's own utilities) */
 .activity-sheet {

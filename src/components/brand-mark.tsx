@@ -18,6 +18,12 @@ const SIZES = {
 } as const;
 
 /**
+ * Every place asks for the header's copy (12.5rem wide): a page then fetches the wordmark once, and the
+ * sign-in sheet (17.5rem) still gets more than two pixels for each of its own on any phone.
+ */
+const BUILT_IN_SIZES = "12.5rem";
+
+/**
  * The site's logo: the one staff uploaded on the back office's branding page (with the name beside it
  * unless they hid it), else the built-in Kick789 wordmark, which spells the name itself.
  * `eager` for the copy at the top of the page.
@@ -32,7 +38,7 @@ export function BrandMark({ place, eager = false }: { place: keyof typeof SIZES;
       <Image
         src={builtInLogo}
         alt={brand?.name ?? "Kick789"}
-        sizes="17.5rem"
+        sizes={BUILT_IN_SIZES}
         loading={eager ? "eager" : "lazy"}
         draggable={false}
         className={cx("block h-auto max-w-full", size.builtIn)}

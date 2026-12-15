@@ -1,11 +1,13 @@
 "use client";
 
 import { Loader2, Search, Wrench, X } from "lucide-react";
+import Image from "next/image";
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import objGames from "@/assets/art/obj-games.webp";
 import { useI18n } from "@/i18n/client";
 import { cx } from "@/lib/format";
+import { optimisable } from "@/lib/game-images";
 import { CATEGORIES, searchKey, type Category } from "@/lib/kickoff-lobby";
 import { useAppState } from "@/lib/store";
 import { useUI } from "@/lib/ui";
@@ -51,15 +53,24 @@ function prettyCode(code: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+/** A tile is a third of a phone's width, or 9.5rem on a wider screen (the lobby's grid). */
+const TILE_SIZES = "(max-width: 30rem) 31vw, 9.5rem";
+
 /**
- * A provider's own picture, from its own servers (outside next/image's hosts). Some refuse this site
- * (Pragmatic answers 435 from Thailand): a picture that fails is taken away, so the tile's own art shows,
- * including one that failed before the page came alive.
+ * A provider's own picture, from its own servers. From a host the image optimiser knows (game-images.ts)
+ * it comes as a small WebP the tile's size; from any other, as it is. Some refuse this site (Pragmatic
+ * answers 435 from Thailand): a picture that fails is taken away, so the tile's own art shows, including
+ * one that failed before the page came alive.
  */
 function RemoteImage({ src }: { src: string }) {
   const [failed, setFailed] = useState(false);
   if (failed) return null;
-  return (
+  const gone = (el: HTMLImageElement | null) => {
+    if (el?.complete && el.naturalWidth === 0) setFailed(true);
+  };
+  return optimisable(src) ? (
+    <Image src={src} alt="" fill sizes={TILE_SIZES} draggable={false} ref={gone} onError={() => setFailed(true)} className="object-cover" />
+  ) : (
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={src}
@@ -67,9 +78,7 @@ function RemoteImage({ src }: { src: string }) {
       loading="lazy"
       decoding="async"
       draggable={false}
-      ref={(el) => {
-        if (el?.complete && el.naturalWidth === 0) setFailed(true);
-      }}
+      ref={gone}
       onError={() => setFailed(true)}
       className="absolute inset-0 size-full object-cover"
     />
@@ -306,7 +315,7 @@ function ProviderCard({ provider: p, busy, onOpen }: { provider: LobbyProvider; 
         {/* The tile's own art: what shows until (or unless) a picture covers it */}
         <Wordmark name={p.name} />
         {p.image ? (
-          <Picture src={p.image} cdnWidth={320} alt="" fill sizes="(max-width: 30rem) 31vw, 9.5rem" className="object-cover" />
+          <Picture src={p.image} cdnWidth={320} alt="" fill sizes={TILE_SIZES} className="object-cover" />
         ) : p.cover ? (
           <RemoteImage src={p.cover} />
         ) : null}
