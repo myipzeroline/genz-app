@@ -1,6 +1,6 @@
 import "server-only";
 import { q, q1, tolerateMissingColumn, tolerateMissingTable } from "@/server/db";
-import { playerInfo } from "@/server/kickoff";
+import { isKickoffError, playerInfo } from "@/server/kickoff";
 import { checkinDay, checkinMissing, checkinSince, liveMissions, tournamentWeek } from "@/server/rules/activities";
 import { maskAccount } from "@/server/rules/banks";
 import { dayKey, dayStartMs } from "@/server/rules/time";
@@ -70,27 +70,49 @@ export interface MemberState {
   lastDepositAt: number | null;
 }
 
-type Live = { at: number; value: { balance: number } | null };
+/** `good`: the last balance Kickoff gave, which stands in for a while when it cannot answer. */
+type Live = { at: number; value: { balance: number } | null; good?: { at: number; balance: number } };
 const live = ((globalThis as unknown as { __pussymobiLive?: Map<string, Live> }).__pussymobiLive ??= new Map());
 
 const askingKickoff = singleFlight<Live["value"]>();
 
+/** A balance read gives up after this; the member's screens show everything else meanwhile. */
+const READ_TIMEOUT_MS = 5_000;
+/** After Kickoff did not answer at all, balances are not asked for this long: pages stay quick and Kickoff gets a rest. */
+const QUIET_MS = 15_000;
+/** A balance Kickoff gave this recently is shown while it cannot answer. */
+const STANDS_IN_MS = 60_000;
+let kickoffQuietUntil = 0;
+
+const lastGood = (hit: Live | undefined, now: number) => (hit?.good && now - hit.good.at < STANDS_IN_MS ? { balance: hit.good.balance } : null);
+
 /**
  * The game balance, cached a few seconds so quick page changes do not each ask Kickoff; requests arriving
- * while Kickoff is being asked for the same account wait for that answer instead of asking again.
+ * while Kickoff is being asked for the same account wait for that answer instead of asking again. While
+ * Kickoff does not answer, the balance it gave in the last minute stands in (never right after a money
+ * move: `fresh` asks Kickoff whatever happened before, and shows nothing rather than an old balance).
  */
 export async function liveGame(username: string, fresh = false) {
   const hit = live.get(username);
-  if (!fresh && hit && Date.now() - hit.at < 5_000) return hit.value;
-  return askingKickoff(username, async () => {
-    let value: Live["value"] = null;
+  const now = Date.now();
+  if (!fresh && hit && now - hit.at < 5_000) return hit.value;
+  if (!fresh && now < kickoffQuietUntil) return lastGood(hit, now);
+  // A read after a money move never shares an ordinary read's answer (which may be the stand-in).
+  return askingKickoff(fresh ? `${username}|fresh` : username, async () => {
+    let value: Live["value"];
+    let good = live.get(username)?.good;
     try {
-      const u = await playerInfo(username);
+      const u = await playerInfo(username, { timeoutMs: READ_TIMEOUT_MS });
       value = u ? { balance: u.balance } : null;
-    } catch {
-      value = null;
+      good = u ? { at: Date.now(), balance: u.balance } : undefined;
+    } catch (error) {
+      // No answer at all (a refusal is an answer): give Kickoff a rest before anyone asks again.
+      if (isKickoffError(error) && (error.kind === "timeout" || error.kind === "network" || (error.kind === "http" && (error.status ?? 0) >= 500))) {
+        kickoffQuietUntil = Date.now() + QUIET_MS;
+      }
+      value = fresh ? null : lastGood(live.get(username), Date.now());
     }
-    live.set(username, { at: Date.now(), value });
+    live.set(username, { at: Date.now(), value, good });
     if (live.size > 20_000) live.clear();
     return value;
   });

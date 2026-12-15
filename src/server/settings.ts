@@ -1,5 +1,6 @@
 import "server-only";
 import { json, q } from "@/server/db";
+import { shortLived } from "@/server/memo";
 import { DEFAULT_ACTIVITIES, type ActivitySettings } from "@/server/rules/activities";
 import { DEFAULT_POINT_RULE, type PointRule } from "@/server/rules/points";
 import { DEFAULT_BANK_LIST, type BankListSetting } from "@/server/rules/banks";
@@ -88,20 +89,17 @@ function merge<T>(base: T, override: unknown): T {
   return out as T;
 }
 
-let cached: { at: number; value: Settings } | null = null;
-const TTL = 5_000;
-
-/** Every setting, stored values over the defaults. Cached for a few seconds per process. */
-export async function getSettings(): Promise<Settings> {
-  if (cached && Date.now() - cached.at < TTL) return cached.value;
+/**
+ * Every setting, stored values over the defaults. Cached for a few seconds per process; requests arriving
+ * while it is read share that one read.
+ */
+export const getSettings: () => Promise<Settings> = shortLived(5_000, async () => {
   const rows = await q<{ key: string; value: string }>("SELECT `key`, `value` FROM settings WHERE `key` IN (?)", Object.keys(DEFAULTS));
   const stored = new Map(rows.map((r) => [r.key, json.parse<unknown>(r.value, undefined)]));
   const out = {} as Record<string, unknown>;
   for (const key of Object.keys(DEFAULTS) as (keyof Settings)[]) out[key] = merge(DEFAULTS[key], stored.get(key));
-  const value = out as Settings;
-  cached = { at: Date.now(), value };
-  return value;
-}
+  return out as Settings;
+});
 
 export async function getSetting<K extends keyof Settings>(key: K): Promise<Settings[K]> {
   return (await getSettings())[key];
