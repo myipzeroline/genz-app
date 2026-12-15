@@ -33,8 +33,14 @@ export function WelcomeBack({ offers }: { offers: Promotion[] }) {
 
   useEffect(() => {
     if (memberId === null || busy) return;
-    // After the page settles, and never over a sheet the member opened.
-    const timer = window.setTimeout(() => {
+    // After the page settles, and never over a sheet the member opened. Staff's sign-in popup goes first:
+    // while it is up, this waits its turn.
+    let timer = 0;
+    const check = () => {
+      if (document.documentElement.dataset.popup) {
+        timer = window.setTimeout(check, 1000);
+        return;
+      }
       const now = Date.now();
       const offer = offers.find(
         (p) =>
@@ -55,7 +61,8 @@ export function WelcomeBack({ offers }: { offers: Promotion[] }) {
       }
       setShown({ offer, days });
       setOpen(true);
-    }, 1500);
+    };
+    timer = window.setTimeout(check, 1500);
     return () => window.clearTimeout(timer);
   }, [memberId, lastDeposit, busy, offers]);
 

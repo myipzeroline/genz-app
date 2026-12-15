@@ -406,6 +406,9 @@ const messages: Messages = {
   "ภาษาเขมร": "ភាសាខ្មែរ",
   "เปลี่ยนภาษา": "ប្តូរភាសា",
   "เลือกภาษา": "ជ្រើសរើសភាសា",
+  // components/login-popup.tsx
+  "วันนี้ไม่ต้องแสดงอีก": "ថ្ងៃនេះមិនបាច់បង្ហាញទៀតទេ",
+  "ประกาศ {n} จาก {total}": "ប្រកាស {n} នៃ {total}",
   // components/sheet.tsx
   "ปิด": "បិទ",
   // components/site-footer.tsx

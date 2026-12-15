@@ -6,6 +6,7 @@ import { GamePopupHost } from "@/components/game-popup";
 import { BottomNav } from "@/components/bottom-nav";
 import { GlobalSheets } from "@/components/global-sheets";
 import { InstallBar } from "@/components/install-bar";
+import { LoginPopup } from "@/components/login-popup";
 import { ReviewNotices } from "@/components/review-notices";
 import { Providers } from "@/components/providers";
 import { SiteFooter } from "@/components/site-footer";
@@ -120,6 +121,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
             <ReviewNotices />
             <AppToaster />
             <GamePopupHost />
+            <LoginPopup />
           </Providers>
           </SiteInfoProvider>
         </I18nProvider>

@@ -4,6 +4,7 @@ import { DEFAULT_ACTIVITIES, type ActivitySettings } from "@/server/rules/activi
 import { DEFAULT_POINT_RULE, type PointRule } from "@/server/rules/points";
 import { DEFAULT_BANK_LIST, type BankListSetting } from "@/server/rules/banks";
 import { DEFAULT_TICKER, type TickerSettings } from "@/server/rules/ticker";
+import { DEFAULT_LOGIN_POPUP, type LoginPopup } from "@/server/rules/login-popup";
 
 /**
  * The settings staff edit in the back office (/settings, /activities), read from the `settings`
@@ -72,6 +73,8 @@ const DEFAULTS = {
   banks: DEFAULT_BANK_LIST as BankListSetting,
   /** the home page's scrolling ticker (the back office's ticker page) */
   ticker: DEFAULT_TICKER as TickerSettings,
+  /** the announcements signed-in members see in a popup (the back office's popup page) */
+  loginPopup: DEFAULT_LOGIN_POPUP as LoginPopup,
 };
 
 export type Settings = typeof DEFAULTS;

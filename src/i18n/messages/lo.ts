@@ -406,6 +406,9 @@ const messages: Messages = {
   "ภาษาเขมร": "ພາສາຂະແມ",
   "เปลี่ยนภาษา": "ປ່ຽນພາສາ",
   "เลือกภาษา": "ເລືອກພາສາ",
+  // components/login-popup.tsx
+  "วันนี้ไม่ต้องแสดงอีก": "ມື້ນີ້ບໍ່ຕ້ອງສະແດງອີກ",
+  "ประกาศ {n} จาก {total}": "ປະກາດ {n} ຈາກ {total}",
   // components/sheet.tsx
   "ปิด": "ປິດ",
   // components/site-footer.tsx
