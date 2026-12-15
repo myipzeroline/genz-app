@@ -1437,8 +1437,8 @@ function PasswordCard() {
         }}
       >
         <input type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} placeholder={t("รหัสผ่านปัจจุบัน")} className="field-input" aria-label={t("รหัสผ่านปัจจุบัน")} />
-        <input type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} placeholder={t("รหัสผ่านใหม่ อย่างน้อย 8 ตัวอักษร")} className="field-input" aria-label={t("รหัสผ่านใหม่")} />
-        <button type="submit" disabled={busy !== null || !current || next.length < 8} className="btn btn-outline min-h-11 w-full text-sm">
+        <input type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} placeholder={t("รหัสผ่านใหม่ อย่างน้อย 4 ตัวอักษร")} className="field-input" aria-label={t("รหัสผ่านใหม่")} />
+        <button type="submit" disabled={busy !== null || !current || next.length < 4} className="btn btn-outline min-h-11 w-full text-sm">
           {busy === "password" ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}
           {t("บันทึกรหัสผ่านใหม่")}
         </button>

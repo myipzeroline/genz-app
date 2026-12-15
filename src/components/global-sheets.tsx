@@ -3,7 +3,6 @@
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
-  Check,
   ChevronRight,
   CircleAlert,
   CircleHelp,
@@ -181,8 +180,8 @@ function AuthSheet() {
   );
 }
 
-type Values = { phone: string; password: string; referral: string; adult: boolean };
-type FieldName = "phone" | "password" | "adult" | "referral";
+type Values = { phone: string; password: string; referral: string };
+type FieldName = "phone" | "password" | "referral";
 
 const PHONE_PATTERN = /^0[689]\d{8}$/;
 
@@ -196,8 +195,7 @@ function validate(mode: AuthMode, values: Values) {
   if (!values.phone) errors.phone = "กรอกเบอร์มือถือ";
   else if (!PHONE_PATTERN.test(values.phone)) errors.phone = "เบอร์มือถือต้องมี 10 หลัก ขึ้นต้นด้วย 06, 08 หรือ 09";
   if (!values.password) errors.password = "กรอกรหัสผ่าน";
-  else if (mode === "register" && values.password.length < 8) errors.password = "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร";
-  if (mode === "register" && !values.adult) errors.adult = "ยืนยันว่าคุณอายุ 18 ปีขึ้นไปก่อนสมัคร";
+  else if (mode === "register" && values.password.length < 4) errors.password = "รหัสผ่านต้องมีอย่างน้อย 4 ตัวอักษร";
   return errors;
 }
 
@@ -217,14 +215,14 @@ function AuthForm({
 }) {
   const { t } = useI18n();
   const brandName = useSiteInfo()?.brand.name ?? SITE.name;
-  const [values, setValues] = useState<Values>({ phone: initialPhone, password: "", referral: "", adult: false });
+  const [values, setValues] = useState<Values>({ phone: initialPhone, password: "", referral: "" });
   const [touched, setTouched] = useState<Partial<Record<FieldName, boolean>>>({});
   const [submitted, setSubmitted] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [pending, setPending] = useState(false);
   // What the server said about one field (phone already registered, wrong password, unknown referral code), until it changes.
   const [serverError, setServerError] = useState<{ field: FieldName; message: string; vars?: Record<string, string | number> } | null>(null);
-  const ids = { phone: useId(), password: useId(), referral: useId(), adult: useId() };
+  const ids = { phone: useId(), password: useId(), referral: useId() };
 
   const errors = validate(mode, values);
   const errorFor = (field: FieldName) => {
@@ -246,9 +244,9 @@ function AuthForm({
       const input = document.getElementById(ids[field]);
       input?.focus();
       // Typing again replaces what was wrong.
-      if (input instanceof HTMLInputElement && input.type !== "checkbox") input.select();
+      if (input instanceof HTMLInputElement) input.select();
     };
-    const firstInvalid = (["phone", "password", "adult"] as const).find((field) => errors[field]);
+    const firstInvalid = (["phone", "password"] as const).find((field) => errors[field]);
     if (firstInvalid) {
       // Said in a popup and under the field; closing the popup puts the cursor there.
       popup.error({ title, message: t(errors[firstInvalid]!), onClose: focus(firstInvalid) });
@@ -257,10 +255,10 @@ function AuthForm({
     setPending(true);
     try {
       const r = register
-        ? await registerAction({ phone: values.phone, password: values.password, referral: values.referral, adult: values.adult })
+        ? await registerAction({ phone: values.phone, password: values.password, referral: values.referral })
         : await loginAction({ phone: values.phone, password: values.password });
       if (!r.ok) {
-        const field = r.field === "phone" || r.field === "password" || r.field === "adult" || r.field === "referral" ? r.field : null;
+        const field = r.field === "phone" || r.field === "password" || r.field === "referral" ? r.field : null;
         // Also kept under its field until it is edited.
         if (field) setServerError({ field, message: r.message, vars: r.vars });
         popup.error({
@@ -328,7 +326,7 @@ function AuthForm({
           id={ids.password}
           label={t("รหัสผ่าน")}
           error={errorFor("password")}
-          hint={register ? t("อย่างน้อย 8 ตัวอักษร") : undefined}
+          hint={register ? t("อย่างน้อย 4 ตัวอักษร") : undefined}
         >
           <div className="relative">
             <LockKeyhole className={FIELD_ICON} aria-hidden />
@@ -362,47 +360,24 @@ function AuthForm({
         </Field>
 
         {register ? (
-          <>
-            <Field id={ids.referral} label={t("รหัสผู้แนะนำ (ไม่บังคับ)")} error={errorFor("referral")}>
-              <div className="relative">
-                <Ticket className={FIELD_ICON} aria-hidden />
-                <input
-                  id={ids.referral}
-                  name="referral"
-                  autoComplete="off"
-                  autoCapitalize="characters"
-                  maxLength={12}
-                  placeholder={t("เช่น AB12CD")}
-                  value={values.referral}
-                  onChange={(e) => edit("referral", { referral: e.target.value.toUpperCase() })}
-                  aria-invalid={errorFor("referral") ? true : undefined}
-                  aria-describedby={errorFor("referral") ? `${ids.referral}-error` : undefined}
-                  className="field-input field-game pl-12 uppercase"
-                />
-              </div>
-            </Field>
-
-            <div>
-              <label htmlFor={ids.adult} className="flex min-h-11 cursor-pointer items-center gap-3 text-[0.9375rem] text-mist">
-                {/* A gold-rimmed game checkbox; the real one stays underneath for keyboards and screen readers */}
-                <span className="relative grid size-6 shrink-0 place-items-center">
-                  <input
-                    id={ids.adult}
-                    type="checkbox"
-                    checked={values.adult}
-                    onChange={(e) => edit("adult", { adult: e.target.checked })}
-                    onBlur={() => setTouched((touchedNow) => ({ ...touchedNow, adult: true }))}
-                    aria-invalid={errorFor("adult") ? true : undefined}
-                    aria-describedby={errorFor("adult") ? `${ids.adult}-error` : undefined}
-                    className="peer size-6 cursor-pointer appearance-none rounded-md border-2 border-gold-600 bg-velvet-950 transition-colors checked:border-gold-400 checked:bg-gold-400 aria-[invalid=true]:border-coral"
-                  />
-                  <Check className="pointer-events-none absolute size-4 text-gold-ink opacity-0 transition-opacity peer-checked:opacity-100" strokeWidth={3.5} aria-hidden />
-                </span>
-                {t("ฉันอายุ 18 ปีขึ้นไป และยอมรับเงื่อนไขการใช้งาน")}
-              </label>
-              <FieldError id={`${ids.adult}-error`} message={errorFor("adult")} />
+          <Field id={ids.referral} label={t("รหัสผู้แนะนำ (ไม่บังคับ)")} error={errorFor("referral")}>
+            <div className="relative">
+              <Ticket className={FIELD_ICON} aria-hidden />
+              <input
+                id={ids.referral}
+                name="referral"
+                autoComplete="off"
+                autoCapitalize="characters"
+                maxLength={12}
+                placeholder={t("เช่น AB12CD")}
+                value={values.referral}
+                onChange={(e) => edit("referral", { referral: e.target.value.toUpperCase() })}
+                aria-invalid={errorFor("referral") ? true : undefined}
+                aria-describedby={errorFor("referral") ? `${ids.referral}-error` : undefined}
+                className="field-input field-game pl-12 uppercase"
+              />
             </div>
-          </>
+          </Field>
         ) : null}
 
         {/* The sheet's one call to action, lit like the wheel's spin button */}

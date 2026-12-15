@@ -62,12 +62,11 @@ async function signIn(userId: number, ip: string | null, userAgent: string | nul
   if (account.ok) await intoGame(userId, ip);
 }
 
-export async function registerAction(input: { phone: string; password: string; referral?: string; adult: boolean }): Promise<Result> {
+export async function registerAction(input: { phone: string; password: string; referral?: string }): Promise<Result> {
   const phone = String(input?.phone ?? "").replace(/\D/g, "");
   const password = String(input?.password ?? "");
   if (!PHONE.test(phone)) return no("เบอร์มือถือต้องมี 10 หลัก ขึ้นต้นด้วย 06, 08 หรือ 09", undefined, "phone");
-  if (password.length < 8 || password.length > 64) return no("รหัสผ่านต้องมี 8 ถึง 64 ตัวอักษร", undefined, "password");
-  if (!input?.adult) return no("ยืนยันว่าคุณอายุ 18 ปีขึ้นไปก่อนสมัคร", undefined, "adult");
+  if (password.length < 4 || password.length > 64) return no("รหัสผ่านต้องมี 4 ถึง 64 ตัวอักษร", undefined, "password");
   const { site } = await getSettings();
   if (!site.registrationOpen) return no("ปิดรับสมัครสมาชิกชั่วคราว กรุณาติดต่อแอดมิน");
   const client = await clientInfo();
@@ -146,7 +145,7 @@ export async function changePasswordAction(input: { current: string; next: strin
   const userId = await member();
   if (!userId) return signInFirst;
   const next = String(input?.next ?? "");
-  if (next.length < 8 || next.length > 64) return no("รหัสผ่านต้องมี 8 ถึง 64 ตัวอักษร");
+  if (next.length < 4 || next.length > 64) return no("รหัสผ่านต้องมี 4 ถึง 64 ตัวอักษร");
   if (!limitLocal(`pw:${userId}`, 5, 10 * 60_000).ok) return no("ลองบ่อยเกินไป รอสักครู่");
   const r = await changePassword(userId, String(input?.current ?? ""), next);
   if (!r.ok) return no(r.error === "current" ? "รหัสผ่านปัจจุบันไม่ถูกต้อง" : "รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม");
