@@ -202,7 +202,17 @@ const messages: Messages = {
   "ใช้ iPhone? เล่นบนเว็บ": "On iPhone? Play on the web",
   "ดาวน์โหลดแอป": "Download the app",
   "เล่นบนเว็บ": "Play on the web",
-  // components/home/hero-actions.tsx
+  // components/home/game-lobby.tsx (rows) and weekly-podium.tsx
+  "เกมแนะนำ": "Recommended",
+  "ดูทั้งหมด": "See all",
+  "ดูทั้งหมด {n} ค่าย": "See all {n} providers",
+  "ย่อรายการ": "Show fewer",
+  "ดูอันดับทั้งหมด": "See the full table",
+  // components/home/silk-hero.tsx
+  "รับโบนัสฝากแรก {percent}": "A {percent} bonus on your first deposit",
+  "ครบทุกค่าย {rest}": "Every provider, {rest}",
+  "จบในบัญชีเดียว": "one account",
+  "สมัครด้วยเบอร์มือถือ ไม่ต้องโหลดแอป": "Sign up with your mobile number. No app to download.",
   "เครดิตเข้าอัตโนมัติ": "Credit arrives automatically",
   "ข้อมูลเข้ารหัส": "Encrypted data",
   "แอดมิน 24 ชม.": "24h admin",

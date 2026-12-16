@@ -293,7 +293,11 @@ export function useActivityCards(
   return cards;
 }
 
-export function ActivityHub({ board }: { board: Board | null }) {
+/**
+ * `tiles: false` leaves an activity's tile off the board while its sheet still opens from links (the home
+ * page shows the tournament as its own podium, whose "see the table" opens #tournament here).
+ */
+export function ActivityHub({ board, tournamentTile = true }: { board: Board | null; tournamentTile?: boolean }) {
   const { t } = useI18n();
   const { member } = useAppState();
   const titleId = useId();
@@ -402,7 +406,7 @@ export function ActivityHub({ board }: { board: Board | null }) {
       </SectionHeading>
 
       <ul className="mt-4 grid grid-cols-2 gap-3">
-        {cards.map((c) => (
+        {cards.filter((c) => tournamentTile || c.id !== "tournament").map((c) => (
           <li key={c.id} className={c.wide ? "col-span-2" : undefined}>
             <Tile
               card={c}
@@ -510,7 +514,7 @@ function ActivityTabs({
                 onPick(c.id);
               }}
               className={cx(
-                "relative flex min-h-11 items-center gap-1 rounded-full border py-1 pr-3 pl-1 text-[0.8125rem] font-semibold transition-colors",
+                "relative flex min-h-11 items-center gap-1 rounded-md border py-1 pr-3 pl-1 text-[0.8125rem] font-semibold transition-colors",
                 lit
                   ? "border-gold-600 bg-ruby-800 text-gold-300"
                   : "border-velvet-700 bg-velvet-950 text-mist hover:text-cream",
@@ -533,7 +537,10 @@ function ActivityTabs({
   );
 }
 
-/** One activity on the board: its 3D piece breaking out of the corner, its name, and where the member stands. */
+/**
+ * One activity on the board, a navy card: its painted piece in the corner, its name, and where the member
+ * stands. One with something to take now is ringed twice in gold.
+ */
 function Tile({ card: c, onOpen }: { card: ActivityCard; onOpen: () => void }) {
   const ready = c.tone === "ready";
   return (
@@ -542,20 +549,15 @@ function Tile({ card: c, onOpen }: { card: ActivityCard; onOpen: () => void }) {
       onClick={onOpen}
       aria-haspopup="dialog"
       className={cx(
-        "group relative isolate flex h-full w-full flex-col items-start overflow-hidden rounded-[1.25rem] border p-3.5 text-left",
-        "bg-[linear-gradient(155deg,var(--color-velvet-800),var(--color-velvet-950)_72%)]",
+        "group relative isolate flex h-full w-full flex-col items-start overflow-hidden rounded-xl border p-3.5 text-left",
+        "bg-[linear-gradient(150deg,var(--color-velvet-800),var(--color-velvet-900)_55%,var(--color-velvet-950))]",
         "transition-[transform,border-color] duration-200 ease-out hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.985] motion-reduce:transition-none motion-reduce:hover:translate-y-0",
         ready
-          ? "border-gold-500 shadow-[0_0_0_1px_var(--color-gold-700),0_0.75rem_1.5rem_-0.5rem_oklch(0.75_0.13_80/0.35)]"
+          ? "border-gold-500 shadow-[0_0_0_3px_var(--color-velvet-950),0_0_0_4px_var(--color-gold-700)]"
           : "border-velvet-700 hover:border-gold-700",
         c.wide ? "min-h-28" : "min-h-36",
       )}
     >
-      {/* A ruby spotlight behind the piece */}
-      <span
-        aria-hidden
-        className="absolute -right-8 -bottom-10 -z-10 size-40 rounded-full bg-[radial-gradient(closest-side,oklch(0.45_calc(0.16*var(--accent-c))_calc(var(--accent-h)+6)/0.7),transparent)]"
-      />
       <Image
         src={c.art}
         alt=""
@@ -583,7 +585,7 @@ function Tile({ card: c, onOpen }: { card: ActivityCard; onOpen: () => void }) {
       ) : null}
       <span
         className={cx(
-          "inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-1 text-xs leading-tight font-semibold tabular-nums",
+          "inline-flex max-w-full items-center gap-1 rounded-sm px-2 py-1 text-xs leading-tight font-semibold tabular-nums",
           c.wide ? "mt-3" : "mt-auto",
           TONE[c.tone],
         )}

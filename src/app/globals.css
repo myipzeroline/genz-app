@@ -1,11 +1,12 @@
 @import "tailwindcss";
 
 /*
- * Kick789 design tokens
- * Mood: a floodlit stadium at night. Navy stands, electric-blue light, a ball on fire.
- * Strategy: Committed. The theme's actions colour carries the identity, gold marks money and rewards.
- * (Velvet and ruby are the token names from the site this one was copied from: velvet is the ground,
- * ruby the actions colour, whatever their hue.)
+ * Genz789 design tokens: Galaxy (ม่วงกาแล็กซี), drawn from the logo
+ * The logo's night violet as the ground with violet-glass cards, its gold ("789", the chip) for the main
+ * buttons, prizes and lines, its cyan ("Genz") for what is chosen and what is live, white bold type.
+ * Strategy: Restrained ground, committed accents: violet carries the page, gold is only for actions.
+ * (Velvet and ruby are token names from the site this one was copied from: velvet is the ground, ruby the
+ * selection colour, whatever their hue; --cta-* is the main button.)
  */
 @theme {
   /* Velvet and ruby are drawn from the theme's hues (see "Colour themes" below); gold never changes. */
@@ -33,6 +34,10 @@
   --color-gold-ink: oklch(calc(0.25 + var(--gold-l)) calc(0.05 * var(--gold-c)) calc(55 + var(--gold-h)));
 
   --color-cream: oklch(0.96 0.012 80);
+  /* The ivory of a field to type in, and the ink written on it (tinted from the theme's ground) */
+  --color-ivory: oklch(0.965 0.016 85);
+  --color-ink: oklch(0.24 calc(0.03 * var(--velvet-c)) var(--velvet-h));
+  --color-ink-soft: oklch(0.5 calc(0.02 * var(--velvet-c)) var(--velvet-h));
   --color-mist: oklch(0.8 0.025 var(--mist-h));
   --color-dust: oklch(0.67 0.03 var(--dust-h));
 
@@ -43,9 +48,9 @@
   --color-line-green: oklch(0.72 0.19 148);
   --color-line-ink: oklch(0.22 0.06 150);
 
-  /* Thai and Latin come from Anuphan/Mitr; Lao and Khmer glyphs fall through to their own faces */
+  /* Thai and Latin come from Anuphan (text) and Kanit (titles, numbers, buttons); Lao and Khmer glyphs fall through to their own faces */
   --font-sans: var(--font-anuphan), var(--font-lao), var(--font-khmer), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-mitr), var(--font-lao), var(--font-khmer), var(--font-anuphan), sans-serif;
+  --font-display: var(--font-kanit), var(--font-lao), var(--font-khmer), var(--font-anuphan), sans-serif;
 
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
@@ -55,7 +60,7 @@
  * Colour themes, chosen in the back office (ธีมสี) and set as <html data-theme>. A theme only moves the
  * hues of velvet (surfaces), ruby (actions, glows) and the grey of secondary text; lightness steps stay
  * the same, so every contrast holds in every theme. Gold, the status colours and the art never change.
- * The site always sets a theme (arena unless staff chose another); the :root numbers are ruby velvet,
+ * The site always sets a theme (galaxy unless staff chose another); the :root numbers are ruby velvet,
  * the look of PussyMobi, the site this one was copied from.
  */
 :root {
@@ -69,6 +74,61 @@
   --accent-c: 1;
   --mist-h: 40;
   --dust-h: 30;
+}
+/* Galaxy (ม่วงกาแล็กซี), Genz789's house look, taken from the logo: night-violet ground, cyan for what is
+   chosen, the main button in gold with dark violet lettering. */
+:root[data-theme="galaxy"] {
+  --velvet-h: 292;
+  --velvet-c: 1.55;
+  --velvet-l: 0.025;
+  --accent-h: 212;
+  --accent-c: 0.5;
+  --gold-c: 1.08;
+  --mist-h: 292;
+  --dust-h: 290;
+  --cta-top: oklch(0.92 0.1 95);
+  --cta-mid: oklch(0.84 0.15 86);
+  --cta-bottom: oklch(0.74 0.15 74);
+  --cta-edge: oklch(0.6 0.13 64);
+  --cta-sheen: oklch(0.97 0.05 95 / 0.7);
+  --cta-ink: oklch(0.2 0.06 292);
+  /* the logo's cool white, not the warm cream of the older themes */
+  --color-cream: oklch(0.97 0.008 290);
+}
+/* Midnight (น้ำเงินเข้ม ปุ่มส้ม): near-black navy ground, navy-glass cards, bright green
+   for what is chosen, gold for lines, and the main button in an orange gradient with navy lettering. */
+:root[data-theme="midnight"] {
+  --velvet-h: 263;
+  --velvet-c: 1.1;
+  --velvet-l: 0.038;
+  --accent-h: 150;
+  --accent-c: 0.68;
+  --gold-c: 1.08;
+  --mist-h: 255;
+  --dust-h: 250;
+  --cta-top: oklch(0.83 0.14 68);
+  --cta-mid: oklch(0.74 0.17 54);
+  --cta-bottom: oklch(0.67 0.2 40);
+  --cta-edge: oklch(0.56 0.18 36);
+  --cta-sheen: oklch(0.95 0.06 85 / 0.7);
+  --cta-ink: oklch(0.2 0.045 263);
+}
+/* Silk (ไหมทอง): mulberry silk ground, jade silk second field, and the main button in gold thread with
+   dark lettering. */
+:root[data-theme="silk"] {
+  --velvet-h: 354;
+  --velvet-c: 2;
+  --velvet-l: 0.02;
+  --accent-h: 174;
+  --accent-c: 0.48;
+  --mist-h: 354;
+  --dust-h: 350;
+  --cta-top: oklch(0.9 0.1 92);
+  --cta-mid: oklch(0.84 0.135 86);
+  --cta-bottom: oklch(0.75 0.135 78);
+  --cta-edge: oklch(0.63 0.12 70);
+  --cta-sheen: oklch(0.95 0.06 95 / 0.7);
+  --cta-ink: oklch(0.25 0.05 55);
 }
 /* Royal purple: plum velvet, magenta actions */
 :root[data-theme="royal"] {
@@ -313,11 +373,21 @@
 }
 
 @layer base {
+  /* Beyond the phone-wide column (a desktop screen): the same ground as the page, its grid of points and a
+     soft light from above in the ground's hue, and a faint glow of the selection colour low on the right */
   html {
     color-scheme: dark;
     background-color: var(--color-velvet-950);
+    background-image:
+      radial-gradient(70rem 40rem at 50% -10rem, oklch(calc(0.3 + var(--velvet-l)) calc(0.06 * var(--velvet-c)) var(--velvet-h) / 0.6), transparent 70%),
+      radial-gradient(50rem 30rem at 85% 110%, oklch(0.5 calc(0.2 * var(--accent-c)) var(--accent-h) / 0.18), transparent 70%),
+      radial-gradient(circle at 1px 1px, oklch(1 0 0 / 0.045) 1px, transparent 1.5px);
+    background-size: 100% 100%, 100% 100%, 1.375rem 1.375rem;
+    background-attachment: fixed;
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
+    caret-color: var(--color-gold-400);
+    scrollbar-color: var(--color-velvet-700) var(--color-velvet-950);
   }
 
   html:focus-within {
@@ -354,11 +424,13 @@
     line-height: 1.65;
     letter-spacing: 0.01em;
     font-kerning: normal;
-    background:
-      radial-gradient(56rem 36rem at 50% -8rem, oklch(0.3 calc(0.1 * var(--accent-c)) var(--accent-h) / 0.6), transparent 70%),
-      radial-gradient(40rem 28rem at 90% 100%, oklch(calc(0.32 + var(--gold-l)) calc(0.07 * var(--gold-c)) calc(60 + var(--gold-h)) / 0.25), transparent 70%),
-      var(--color-velvet-950);
-    background-attachment: fixed;
+    background: transparent;
+  }
+
+  /* A link inside running text keeps its underline clear of Thai and Khmer marks below the line */
+  a {
+    text-underline-offset: 0.3em;
+    text-decoration-thickness: 1px;
   }
 
   h1,
@@ -368,10 +440,17 @@
     line-height: 1.3;
   }
 
-  /* Display titles default to Mitr SemiBold; headline numbers and gold headlines step up with font-bold */
+  /* Display titles default to Kanit SemiBold; the offer, headline numbers and gold headlines step up with font-bold */
   .font-display {
     font-weight: 600;
     letter-spacing: 0;
+  }
+
+  /* Khmer stacks consonants under the line and Lao carries tall vowels: their titles need more room
+     between lines than Thai does, or the marks of one line touch the next. */
+  :lang(km) :is(h1, h2, h3, .font-display),
+  :lang(lo) :is(h1, h2, h3, .font-display) {
+    line-height: 1.5;
   }
 
   p {
@@ -384,8 +463,8 @@
   }
 
   ::selection {
-    background: var(--color-ruby-600);
-    color: var(--color-cream);
+    background: var(--color-gold-500);
+    color: var(--color-gold-ink);
   }
 
   img {
@@ -403,14 +482,21 @@
     margin-inline: auto;
     /* clip (not hidden) keeps sticky headers working while stopping sideways scroll */
     overflow-x: clip;
+    /* the ground: a fine grid of points, barely there, under a cool light from the top */
     background-color: var(--color-velvet-950);
+    background-image:
+      radial-gradient(48rem 26rem at 50% -6rem, oklch(calc(0.34 + var(--velvet-l)) calc(0.07 * var(--velvet-c)) var(--velvet-h) / 0.55), transparent 70%),
+      radial-gradient(circle at 1px 1px, oklch(1 0 0 / 0.05) 1px, transparent 1.5px);
+    background-size: 100% 100%, 1.375rem 1.375rem;
+    background-repeat: no-repeat, repeat;
   }
 
+  /* On a wide screen the column stands on the dark ground like a phone */
   @media (min-width: 30rem) {
     .app-column {
       box-shadow:
         0 0 0 1px var(--color-velvet-800),
-        0 2.5rem 6rem oklch(0.05 0.02 18 / 0.7);
+        0 2.5rem 6rem oklch(0.04 0.03 var(--velvet-h) / 0.8);
     }
   }
 
@@ -431,24 +517,23 @@
   }
 
   /* ---------- Wordmark ---------- */
+  /* The name in Kanit Bold, gold, set a little wide */
   .wordmark {
     font-family: var(--font-display);
     font-size: 1.625rem;
     font-weight: 700;
     line-height: 1;
-    letter-spacing: 0;
-    color: var(--color-gold-400);
-    text-shadow:
-      0 1.5px 0 var(--color-gold-700),
-      0 0.25rem 0.5rem oklch(0.06 0.02 18 / 0.45);
+    letter-spacing: 0.05em;
+    color: var(--color-gold-300);
+    text-shadow: 0 0.125rem 0.5rem oklch(0.05 0.03 var(--velvet-h) / 0.6);
   }
 
-  /* Gold headline lettering: a darker-gold underside and a soft drop, like embossed game titles */
+  /* Gold headline lettering: a darker-gold underside and a soft drop (no gradient fill) */
   .gold-type {
     color: var(--color-gold-300);
     text-shadow:
-      0 1.5px 0 var(--color-gold-700),
-      0 0.25rem 0.75rem oklch(0.06 0.02 18 / 0.55);
+      0 1px 0 var(--color-gold-700),
+      0 0.25rem 0.75rem oklch(0.06 0.03 var(--velvet-h) / 0.5);
   }
 
   /* ---------- Buttons ---------- */
@@ -460,7 +545,7 @@
     gap: 0.5rem;
     min-height: 2.75rem;
     padding-inline: 1.25rem;
-    border-radius: 0.875rem;
+    border-radius: 0.625rem;
     font-weight: 600;
     line-height: 1.2;
     text-align: center;
@@ -484,7 +569,7 @@
 
   .btn-lg {
     min-height: 3.25rem;
-    border-radius: 1rem;
+    border-radius: 0.75rem;
     font-size: 1.0625rem;
   }
 
@@ -501,7 +586,7 @@
     box-shadow:
       inset 0 1px 0 var(--cta-sheen, oklch(0.8 calc(0.1 * var(--accent-c)) var(--accent-h) / 0.55)),
       inset 0 -2px 0 var(--cta-edge, var(--color-ruby-800)),
-      0 0.5rem 1.25rem oklch(0.06 0.02 18 / 0.55);
+      0 0.5rem 1.25rem oklch(0.06 0.03 var(--velvet-h) / 0.55);
   }
 
   .btn-gold {
@@ -515,7 +600,7 @@
     box-shadow:
       inset 0 1px 0 var(--color-gold-200),
       inset 0 -2px 0 var(--color-gold-600),
-      0 0.5rem 1.25rem oklch(0.06 0.02 18 / 0.5);
+      0 0.5rem 1.25rem oklch(0.06 0.03 var(--velvet-h) / 0.5);
   }
 
   .btn-outline {
@@ -600,106 +685,181 @@
     pointer-events: none;
   }
 
-  /* ---------- Marquee lights ---------- */
-  .bulb-row {
-    height: 0.5rem;
-    background-image:
-      radial-gradient(circle at 0.4375rem 50%, var(--color-gold-200) 0.1875rem, transparent 0.25rem),
-      radial-gradient(circle at 1.3125rem 50%, var(--color-gold-700) 0.1875rem, transparent 0.25rem);
-    background-repeat: repeat-x;
-    background-size: 1.75rem 100%;
-    filter: drop-shadow(0 0 0.25rem oklch(calc(0.84 + var(--gold-l)) calc(0.135 * var(--gold-c)) calc(86 + var(--gold-h)) / 0.7));
-    animation: bulb-chase 1.1s steps(1, end) infinite;
+  /* ---------- Portal pieces ---------- */
+  /* A card of navy glass: a step lighter than the ground, a hairline of light round its edge. */
+  .panel {
+    border-radius: 0.875rem;
+    background: linear-gradient(180deg, var(--color-velvet-850), var(--color-velvet-900));
+    box-shadow:
+      inset 0 0 0 1px oklch(1 0 0 / 0.07),
+      0 0.5rem 1.25rem oklch(0.04 0.03 var(--velvet-h) / 0.45);
   }
 
-  .jackpot-frame {
-    position: relative;
-    padding: 2px;
-    border-radius: 1.25rem;
-    background: linear-gradient(
-      135deg,
-      var(--color-gold-300),
-      var(--color-gold-600) 35%,
-      var(--color-gold-400) 55%,
-      var(--color-gold-700)
-    );
-    box-shadow: 0 0.75rem 2rem oklch(0.05 0.02 18 / 0.55);
-  }
-
-  .jackpot-inner {
-    border-radius: calc(1.25rem - 2px);
-    padding: 0.625rem 0.75rem;
+  /* The one card that asks for something (sign up, the wallet, the weekly prizes): hemmed in gold */
+  .panel-gold {
+    border-radius: 0.875rem;
     background:
-      radial-gradient(80% 120% at 50% 0%, oklch(0.36 calc(0.13 * var(--accent-c)) calc(var(--accent-h) + 1)), transparent 70%),
-      linear-gradient(180deg, var(--color-ruby-900), var(--color-velvet-950));
+      radial-gradient(120% 70% at 50% 0%, oklch(calc(0.32 + var(--velvet-l)) calc(0.07 * var(--velvet-c)) var(--velvet-h)), transparent 70%),
+      linear-gradient(180deg, var(--color-velvet-850), var(--color-velvet-950));
+    box-shadow:
+      inset 0 0 0 1px oklch(calc(0.75 + var(--gold-l)) calc(0.135 * var(--gold-c)) calc(78 + var(--gold-h)) / 0.7),
+      0 0.75rem 1.75rem oklch(0.04 0.03 var(--velvet-h) / 0.55);
   }
 
-  /* ---------- Painted scenery (pussyKH art set) ---------- */
-  /* Section signboard: a velvet board runs edge to edge under the title, lit from behind a glossy 3D
-     object that stands on its right end and breaks out over the top edge, like a casino floor sign. */
-  .signboard {
-    --spot: calc(100% - 3.75rem) 58%;
+  /* A kind of game's card on the ground's own colour, lit from behind its piece in that kind's hue (--h from the lobby),
+     a streak of light across it; it slides in when the kind changes (the lobby keys it by kind). */
+  .kind-card {
+    --h: 85;
     position: relative;
     isolation: isolate;
-    display: flex;
-    align-items: center;
-    min-height: 4.5rem;
-    margin-inline: -1rem;
-    padding: 0.625rem 6.5rem 0.625rem 1rem;
-    border-block: 1px solid var(--color-gold-700);
+    border-radius: 0.875rem;
     background:
-      radial-gradient(10rem 6.5rem at var(--spot), oklch(0.5 calc(0.17 * var(--accent-c)) calc(var(--accent-h) + 6) / 0.7), transparent 70%),
-      linear-gradient(90deg, var(--color-velvet-950), oklch(calc(0.21 + var(--velvet-l)) calc(0.06 * var(--velvet-c)) var(--velvet-h)) 42%, oklch(0.29 calc(0.1 * var(--accent-c)) calc(var(--accent-h) + 2)));
+      linear-gradient(110deg, transparent 38%, oklch(1 0 0 / 0.07) 46%, transparent 54%),
+      linear-gradient(120deg, var(--color-velvet-800), var(--color-velvet-900));
+    animation: kind-in 420ms var(--ease-out-expo) both;
+    box-shadow:
+      inset 0 0 0 1px oklch(0.85 0.14 var(--h) / 0.6),
+      0 0.75rem 1.5rem oklch(0.04 0.03 var(--velvet-h) / 0.5);
   }
 
-  /* Gold light fanning out from behind the object */
-  .signboard::before {
+  /* The kind's seal on its card: its line icon in gold on a violet disc ringed in gold, lit in the kind's hue */
+  .kind-seal {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 5.5rem;
+    height: 5.5rem;
+    border-radius: 999px;
+    color: var(--color-gold-200);
+    background:
+      radial-gradient(circle at 50% 30%, oklch(0.62 0.12 var(--h) / 0.55), transparent 72%),
+      radial-gradient(circle at 50% 30%, var(--color-velvet-700), var(--color-velvet-900) 75%);
+    box-shadow:
+      inset 0 1px 0 oklch(1 0 0 / 0.14),
+      inset 0 0 0 1.5px oklch(calc(0.75 + var(--gold-l)) calc(0.135 * var(--gold-c)) calc(78 + var(--gold-h)) / 0.85),
+      0 0.5rem 1.25rem oklch(0.04 0.03 var(--velvet-h) / 0.55);
+  }
+
+  /* The kind's own light, added on top of the ground (not mixed into it) so gold reads as gold */
+  .kind-card::before {
     content: "";
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: repeating-conic-gradient(
-      from 0deg at var(--spot),
-      oklch(calc(0.9 + var(--gold-l)) calc(0.1 * var(--gold-c)) calc(85 + var(--gold-h)) / 0.09) 0deg 6deg,
-      transparent 6deg 14deg
-    );
-    mask-image: radial-gradient(15rem 9rem at var(--spot), black, transparent 72%);
-  }
-
-  /* A few sparks in the light */
-  .signboard::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background:
-      radial-gradient(circle at 57% 26%, oklch(calc(0.95 + var(--gold-l)) calc(0.06 * var(--gold-c)) calc(95 + var(--gold-h)) / 0.85) 0 1px, transparent 1.6px),
-      radial-gradient(circle at 64% 76%, oklch(calc(0.95 + var(--gold-l)) calc(0.06 * var(--gold-c)) calc(95 + var(--gold-h)) / 0.6) 0 1px, transparent 1.6px),
-      radial-gradient(circle at 71% 18%, oklch(calc(0.95 + var(--gold-l)) calc(0.06 * var(--gold-c)) calc(95 + var(--gold-h)) / 0.5) 0 0.75px, transparent 1.4px),
-      radial-gradient(circle at 96% 22%, oklch(calc(0.95 + var(--gold-l)) calc(0.06 * var(--gold-c)) calc(95 + var(--gold-h)) / 0.7) 0 1px, transparent 1.6px);
+    border-radius: inherit;
+    background: radial-gradient(45% 80% at 84% 50%, oklch(0.82 0.15 var(--h) / 0.6), transparent 70%);
+    mix-blend-mode: plus-lighter;
     pointer-events: none;
+  }
+
+  /*
+   * The sign-up card's edge: a short beam of cyan and gold light (the logo's two colours) travels round it, slowly, so the one
+   * place that asks for something catches the eye. Drawn in the border's width only (mask), behind the
+   * content; stops with reduced motion.
+   */
+  @property --beam {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+  }
+
+  .join-glow::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    padding: 1.5px;
+    border-radius: inherit;
+    background: conic-gradient(from var(--beam), transparent 0 62%, var(--color-ruby-400) 72%, var(--color-gold-300) 84%, transparent 93% 100%);
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    animation: beam-turn 6s linear infinite;
+    pointer-events: none;
+  }
+
+  /* As the sign-up card comes into view ([data-reveal], set by the component) a band of light passes
+     over it once. Only the light moves: the card and its words are always there. */
+  .join-glow::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: linear-gradient(105deg, transparent 35%, oklch(1 0 0 / 0.09) 50%, transparent 65%);
+    translate: -110% 0;
+    pointer-events: none;
+  }
+
+  [data-reveal="go"].join-glow::after {
+    animation: card-sweep 1.3s var(--ease-out-quart) 150ms both;
+  }
+
+  /* The home page's top while the server is asked who this is: a device that was signed in keeps the
+     wallet's place (html[data-member], set before paint by lib/member-hint) instead of the sign-up card */
+  .hero-pending {
+    display: none;
+  }
+
+  html[data-member="1"] .hero-pending {
+    display: block;
+  }
+
+  html[data-member="1"] .hero-guest {
+    display: none;
+  }
+
+  /* A light field to write in on the dark page: navy lettering, a gold ring when it has the focus */
+  .field-light {
+    width: 100%;
+    min-height: 3.25rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid transparent;
+    border-radius: 0.625rem;
+    background: oklch(0.97 0.004 250);
+    color: var(--color-ink);
+    caret-color: var(--color-ink);
+    font-size: 1.125rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    transition:
+      border-color 180ms var(--ease-out-quart),
+      box-shadow 180ms var(--ease-out-quart);
+  }
+
+  .field-light::placeholder {
+    color: var(--color-ink-soft);
+    letter-spacing: 0.02em;
+  }
+
+  .field-light:focus {
+    outline: none;
+    border-color: var(--color-gold-500);
+    box-shadow: 0 0 0 3px oklch(calc(0.84 + var(--gold-l)) calc(0.135 * var(--gold-c)) calc(86 + var(--gold-h)) / 0.45);
+  }
+
+  .field-light::selection {
+    background: var(--color-gold-300);
+    color: var(--color-ink);
+  }
+
+  /* ---------- Section headings ---------- */
+  /* A section's title in Kanit with the section's painted piece standing at its right end */
+  .signboard {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    min-height: 3.75rem;
+    padding: 0 5.5rem 0.375rem 0;
   }
 
   .signboard-art {
     position: absolute;
-    right: 0.875rem;
-    bottom: 0.3125rem;
+    right: 0;
+    bottom: 0;
     width: auto;
-    height: 5.5rem;
-    filter: drop-shadow(0 0.5rem 0.625rem oklch(0.06 0.02 18 / 0.65));
+    height: 4.25rem;
+    filter: drop-shadow(0 0.375rem 0.5rem oklch(0.04 0.03 var(--velvet-h) / 0.6));
     pointer-events: none;
-  }
-
-  .signboard h2 {
-    text-shadow: 0 1px 2px oklch(0.08 0.02 18 / 0.8);
-  }
-
-  /* Footer horizon: fades in from the page above, its city lights glow down into the footer */
-  .footer-skyline {
-    position: relative;
-    height: 5.5rem;
-    margin: 0 -1rem 1rem;
-    mask-image: linear-gradient(180deg, transparent, black 30%, black 70%, transparent);
   }
 
   /* Sheet header scene: full-bleed across the sheet top, fading into the sheet so the title can sit on it */
@@ -716,7 +876,7 @@
   }
 
   .sheet-art-title h2 {
-    text-shadow: 0 1px 3px oklch(0.08 0.02 18 / 0.85);
+    text-shadow: 0 1px 3px oklch(0.08 0.03 var(--velvet-h) / 0.85);
   }
 
   /* Title-screen header: the logo stands on the art's faded lower edge, the title centred beneath */
@@ -731,7 +891,7 @@
   }
 
   .sheet-hero h2 {
-    text-shadow: 0 1px 3px oklch(0.08 0.02 18 / 0.85);
+    text-shadow: 0 1px 3px oklch(0.08 0.03 var(--velvet-h) / 0.85);
   }
 
   /* Tabs drawn as the lobby's game buttons: the chosen one is ruby glass with a gold rim, lit from above
@@ -756,7 +916,7 @@
     color: var(--color-gold-300);
     box-shadow:
       inset 0 1px 0 oklch(0.8 calc(0.1 * var(--accent-c)) var(--accent-h) / 0.4),
-      0 0.5rem 1.25rem oklch(0.06 0.02 18 / 0.5);
+      0 0.5rem 1.25rem oklch(0.06 0.03 var(--velvet-h) / 0.5);
   }
 
   /* A choice drawn as a tab (deposit method) holds a hidden radio: the ring goes on the tab itself. */
@@ -769,7 +929,7 @@
   .field-input.field-game {
     border-color: oklch(calc(0.5 + var(--gold-l)) calc(0.1 * var(--gold-c)) calc(65 + var(--gold-h)) / 0.55);
     background: linear-gradient(180deg, oklch(calc(0.12 + var(--velvet-l)) calc(0.025 * var(--velvet-c)) var(--velvet-h)), var(--color-velvet-950));
-    box-shadow: inset 0 2px 4px oklch(0.04 0.02 18 / 0.6);
+    box-shadow: inset 0 2px 4px oklch(0.04 0.03 var(--velvet-h) / 0.6);
   }
 
   /* ---------- Game popup: news a member must not miss, centred, one at a time ---------- */
@@ -796,7 +956,7 @@
   }
 
   .game-popup::backdrop {
-    background: oklch(0.08 0.02 18 / 0.8);
+    background: oklch(0.08 0.03 var(--velvet-h) / 0.8);
   }
 
   .game-popup-card {
@@ -808,7 +968,7 @@
     background: radial-gradient(130% 80% at 50% 0%, var(--color-ruby-800), var(--color-velvet-900) 62%);
     box-shadow:
       inset 0 0 0 1.5px var(--color-gold-600),
-      0 1.25rem 3rem oklch(0.05 0.02 18 / 0.7);
+      0 1.25rem 3rem oklch(0.05 0.03 var(--velvet-h) / 0.7);
     animation: popup-in 520ms var(--ease-out-expo) both;
   }
 
@@ -820,7 +980,7 @@
     background: radial-gradient(130% 80% at 50% 0%, color-mix(in oklch, var(--color-coral) 24%, var(--color-velvet-900)), var(--color-velvet-900) 62%);
     box-shadow:
       inset 0 0 0 1.5px color-mix(in oklch, var(--color-coral) 75%, transparent),
-      0 1.25rem 3rem oklch(0.05 0.02 18 / 0.7);
+      0 1.25rem 3rem oklch(0.05 0.03 var(--velvet-h) / 0.7);
   }
 
   /* The host stands half out of the card, light turning behind him for good news */
@@ -869,7 +1029,7 @@
   }
 
   .notice-popup::backdrop {
-    background: oklch(0.08 0.02 18 / 0.8);
+    background: oklch(0.08 0.03 var(--velvet-h) / 0.8);
   }
 
   .notice-card {
@@ -881,7 +1041,7 @@
     background: radial-gradient(130% 80% at 50% 0%, var(--color-ruby-800), var(--color-velvet-900) 62%);
     box-shadow:
       inset 0 0 0 1.5px var(--color-gold-600),
-      0 1.25rem 3rem oklch(0.05 0.02 18 / 0.7);
+      0 1.25rem 3rem oklch(0.05 0.03 var(--velvet-h) / 0.7);
     animation: popup-in 520ms var(--ease-out-expo) both;
   }
 
@@ -949,55 +1109,65 @@
   }
 
   /* ---------- Promo banners ---------- */
+  /* Each offer a card in staff's chosen tone (red, night, gold, violet), lit behind its piece, with a fine
+     inner line round the edge. */
   .promo {
     isolation: isolate;
-  }
-
-  .promo::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: repeating-conic-gradient(
-      from 0deg at 78% 50%,
-      oklch(1 0 0 / 0.07) 0deg 8deg,
-      transparent 8deg 16deg
-    );
-    mask-image: radial-gradient(circle at 78% 50%, black, transparent 65%);
   }
 
   .promo::after {
     content: "";
     position: absolute;
-    inset: 0.375rem;
+    inset: 0;
     z-index: 2;
-    border: 1px solid oklch(calc(0.84 + var(--gold-l)) calc(0.135 * var(--gold-c)) calc(86 + var(--gold-h)) / 0.35);
-    border-radius: 0.75rem;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.1);
     pointer-events: none;
   }
 
   .promo[data-tone="ruby"] {
     background:
-      linear-gradient(90deg, oklch(calc(0.16 + var(--velvet-l)) calc(0.04 * var(--velvet-c)) var(--velvet-h) / 0.85), transparent 62%),
-      radial-gradient(90% 130% at 78% 50%, oklch(0.52 calc(0.19 * var(--accent-c)) calc(var(--accent-h) + 4)), oklch(0.3 calc(0.12 * var(--accent-c)) var(--accent-h)) 60%, oklch(0.2 calc(0.07 * var(--accent-c)) calc(var(--accent-h) - 2)));
+      linear-gradient(90deg, oklch(0.16 0.04 25 / 0.85), transparent 62%),
+      radial-gradient(90% 130% at 78% 50%, oklch(0.55 0.19 30), oklch(0.32 0.12 25) 58%, oklch(0.2 0.06 22));
   }
 
   .promo[data-tone="wine"] {
     background:
-      linear-gradient(90deg, oklch(0.15 0.04 10 / 0.85), transparent 62%),
-      radial-gradient(90% 130% at 78% 50%, oklch(0.44 0.14 5), oklch(0.26 0.09 8) 60%, oklch(0.17 0.05 10));
+      linear-gradient(90deg, oklch(0.15 0.04 262 / 0.85), transparent 62%),
+      radial-gradient(90% 130% at 78% 50%, oklch(0.5 0.14 258), oklch(0.3 0.09 262) 58%, oklch(0.19 0.05 264));
   }
 
   .promo[data-tone="gold"] {
     background:
-      linear-gradient(90deg, oklch(0.16 0.03 40 / 0.88), transparent 62%),
-      radial-gradient(90% 130% at 78% 50%, oklch(0.58 0.12 72), oklch(0.32 0.08 50) 60%, oklch(0.2 0.05 40));
+      linear-gradient(90deg, oklch(0.16 0.03 50 / 0.88), transparent 62%),
+      radial-gradient(90% 130% at 78% 50%, oklch(0.62 0.13 75), oklch(0.34 0.08 55) 58%, oklch(0.2 0.045 45));
   }
 
   .promo[data-tone="plum"] {
     background:
-      linear-gradient(90deg, oklch(0.15 0.04 345 / 0.85), transparent 62%),
-      radial-gradient(90% 130% at 78% 50%, oklch(0.46 0.15 350), oklch(0.27 0.1 345) 60%, oklch(0.18 0.06 340));
+      linear-gradient(90deg, oklch(0.15 0.05 305 / 0.88), transparent 62%),
+      radial-gradient(90% 130% at 78% 50%, oklch(0.5 0.17 310), oklch(0.29 0.11 305) 58%, oklch(0.18 0.06 300));
+  }
+
+  /* Under the logo's theme the offers stay in its colours whatever tone staff picked: red becomes a
+     violet-magenta, gold a violet ground with gold only as the light behind the piece, night a deep violet-blue */
+  :root[data-theme="galaxy"] .promo[data-tone="ruby"] {
+    background:
+      linear-gradient(90deg, oklch(0.16 0.05 300 / 0.85), transparent 62%),
+      radial-gradient(90% 130% at 78% 50%, oklch(0.55 0.2 318), oklch(0.3 0.12 305) 58%, oklch(0.18 0.06 300));
+  }
+
+  :root[data-theme="galaxy"] .promo[data-tone="gold"] {
+    background:
+      linear-gradient(90deg, oklch(0.16 0.05 292 / 0.85), transparent 62%),
+      radial-gradient(60% 110% at 78% 50%, oklch(0.72 0.14 85 / 0.5), transparent 70%),
+      linear-gradient(120deg, var(--color-velvet-800), var(--color-velvet-950));
+  }
+
+  :root[data-theme="galaxy"] .promo[data-tone="wine"] {
+    background:
+      linear-gradient(90deg, oklch(0.15 0.05 285 / 0.85), transparent 62%),
+      radial-gradient(90% 130% at 78% 50%, oklch(0.5 0.15 270), oklch(0.29 0.1 280) 58%, oklch(0.17 0.05 288));
   }
 
   .seg {
@@ -1030,7 +1200,7 @@
   }
 
   /* ---------- Game tiles ---------- */
-  /* A tile's own art, under any picture: its tab's hue lit from above on the night navy, so a row of
+  /* A tile's own art, under any picture: its tab's hue lit from above on the ground, so a row of
      providers without pictures reads as one set of logos (--h comes from the tile's category) */
   .game-art {
     --h: 85;
@@ -1038,11 +1208,11 @@
     display: block;
     width: 100%;
     overflow: hidden;
-    border-radius: 1rem;
+    border-radius: 0.75rem;
     background:
-      radial-gradient(120% 80% at 50% 0%, oklch(0.52 0.11 var(--h) / 0.45), transparent 72%),
+      radial-gradient(120% 80% at 50% 0%, oklch(0.52 0.11 var(--h) / 0.4), transparent 72%),
       linear-gradient(180deg, var(--color-velvet-800), var(--color-velvet-900));
-    box-shadow: 0 0.375rem 0.875rem oklch(0.04 0.03 262 / 0.5);
+    box-shadow: 0 0.375rem 0.875rem oklch(0.06 0.03 var(--velvet-h) / 0.5);
     transition:
       transform 180ms var(--ease-out-quart),
       box-shadow 200ms var(--ease-out-quart);
@@ -1055,81 +1225,100 @@
     inset: 0;
     z-index: 1;
     border-radius: inherit;
-    box-shadow: inset 0 0 0 1px oklch(0.9 0.05 var(--h) / 0.16);
+    box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.1);
     transition: box-shadow 200ms var(--ease-out-quart);
     pointer-events: none;
   }
 
-  /* ---------- Game lobby: the category tabs and the provider cards ---------- */
-  /* Seven tabs in one row, set into a dark rail; the chosen one lights up in the theme's actions colour */
-  .lobby-tabs {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 0.1875rem;
-    padding: 0.25rem;
-    border-radius: 1.25rem;
-    background: var(--color-velvet-900);
-    box-shadow:
-      inset 0 0 0 1px var(--color-velvet-700),
-      inset 0 2px 4px oklch(0.04 0.03 262 / 0.5);
+  /* ---------- Category rail: the kinds of game as round buttons ---------- */
+  /* A row that scrolls sideways; the chosen kind lights up in the selection colour (green in midnight). */
+  .cat-rail {
+    display: flex;
+    gap: 0.375rem;
+    overflow-x: auto;
+    padding: 0.25rem 1rem 0.375rem;
+    scroll-padding-inline: 1rem;
+    scroll-snap-type: x proximity;
   }
 
-  .lobby-tab {
+  .cat-chip {
     display: flex;
+    flex: 0 0 auto;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 0.3125rem;
-    min-width: 0;
-    min-height: 4.375rem;
-    padding: 0.5rem 0 0.4375rem;
-    border-radius: 1rem;
+    gap: 0.375rem;
+    width: 4.5rem;
+    padding-block: 0.125rem 0.25rem;
+    border-radius: 0.625rem;
     color: var(--color-mist);
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 600;
-    line-height: 1.1;
+    line-height: 1.2;
     white-space: nowrap;
-    transition:
-      transform 140ms var(--ease-out-quart),
-      background-color 200ms var(--ease-out-quart),
-      color 200ms var(--ease-out-quart);
+    scroll-snap-align: start;
+    transition: color 200ms var(--ease-out-quart);
   }
 
-  /* On a 360 px phone a tab is 43 px wide: โป๊กเกอร์ needs the smaller size to stay inside its own */
-  @media (max-width: 374px) {
-    .lobby-tab {
-      font-size: 0.6875rem;
+  .cat-disc {
+    display: grid;
+    place-items: center;
+    width: 3.75rem;
+    height: 3.75rem;
+    border-radius: 999px;
+    /* the kind's line icon takes the disc's colour: gold, or dark ink on the chosen cyan */
+    color: var(--color-gold-300);
+    background: radial-gradient(circle at 50% 28%, var(--color-velvet-700), var(--color-velvet-850) 72%);
+    box-shadow:
+      inset 0 1px 0 oklch(1 0 0 / 0.12),
+      inset 0 0 0 1px oklch(1 0 0 / 0.08),
+      0 0.375rem 0.75rem oklch(0.04 0.03 var(--velvet-h) / 0.5);
+    transition:
+      transform 160ms var(--ease-out-quart),
+      box-shadow 200ms var(--ease-out-quart);
+  }
+
+  .cat-chip[aria-selected="true"] {
+    color: var(--color-cream);
+  }
+
+  .cat-chip[aria-selected="true"] .cat-disc {
+    color: var(--cta-ink, var(--color-velvet-950));
+    background: radial-gradient(circle at 50% 28%, oklch(0.78 calc(0.27 * var(--accent-c)) calc(var(--accent-h) - 4)), oklch(0.52 calc(0.2 * var(--accent-c)) var(--accent-h)) 78%);
+    box-shadow:
+      inset 0 1px 0 oklch(1 0 0 / 0.45),
+      inset 0 0 0 2px oklch(1 0 0 / 0.35),
+      0 0.5rem 1.125rem oklch(0.6 calc(0.2 * var(--accent-c)) var(--accent-h) / 0.35);
+  }
+
+  .cat-chip:active .cat-disc {
+    transform: scale(0.95);
+  }
+
+  .cat-chip:focus-visible {
+    outline: 2px solid var(--color-gold-300);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) {
+    .cat-chip:not([aria-selected="true"]):hover {
+      color: var(--color-cream);
+    }
+
+    .cat-chip:not([aria-selected="true"]):hover .cat-disc {
+      box-shadow:
+        inset 0 1px 0 oklch(1 0 0 / 0.12),
+        inset 0 0 0 1px var(--color-gold-500),
+        0 0.375rem 0.75rem oklch(0.04 0.03 var(--velvet-h) / 0.5);
     }
   }
 
-  .lobby-tab-icon {
-    filter: drop-shadow(0 0.25rem 0.375rem oklch(0.04 0.03 262 / 0.55));
-    transition: transform 260ms var(--ease-out-expo);
-  }
-
-  .lobby-tab:active {
-    transform: scale(0.96);
-  }
-
-  .lobby-tab[aria-selected="true"] {
-    color: var(--color-cream);
-    background: radial-gradient(120% 95% at 50% 8%, var(--color-ruby-500), var(--color-ruby-700) 78%);
-    box-shadow:
-      inset 0 1px 0 oklch(0.86 calc(0.1 * var(--accent-c)) var(--accent-h) / 0.6),
-      inset 0 0 0 1px oklch(0.72 calc(0.15 * var(--accent-c)) var(--accent-h) / 0.55),
-      0 0.375rem 1rem oklch(0.04 0.03 262 / 0.55);
-  }
-
-  .lobby-tab[aria-selected="true"] .lobby-tab-icon {
-    transform: translateY(-1px) scale(1.1);
-  }
-
+  /* ---------- Game lobby: the provider cards and the game tiles ---------- */
   /* A provider or a game: its tile, then its name under it on the page itself */
   .provider-card,
   .game-tile {
     display: block;
     width: 100%;
-    border-radius: 1rem;
+    border-radius: 0.75rem;
     text-align: left;
   }
 
@@ -1142,7 +1331,6 @@
     cursor: not-allowed;
   }
 
-  .lobby-tab:focus-visible,
   .provider-card:focus-visible,
   .game-tile:focus-visible {
     outline: 2px solid var(--color-gold-300);
@@ -1150,15 +1338,10 @@
   }
 
   @media (hover: hover) {
-    .lobby-tab:not([aria-selected="true"]):hover {
-      color: var(--color-cream);
-      background: var(--color-velvet-800);
-    }
-
     .provider-card:not(:disabled):hover .game-art,
     .game-tile:hover .game-art {
       transform: translateY(-2px);
-      box-shadow: 0 0.75rem 1.5rem oklch(0.04 0.03 262 / 0.6);
+      box-shadow: 0 0.75rem 1.5rem oklch(0.04 0.03 var(--velvet-h) / 0.6);
     }
 
     .provider-card:not(:disabled):hover .game-art::after,
@@ -1180,40 +1363,6 @@
 
   html[data-install="show"] .install-bar {
     display: block;
-  }
-
-  /* ---------- Play gate: the lobby's games fanned out like a dealt hand ---------- */
-  /* Each card pivots on its bottom edge; --x/--r/--s place it, --d is its turn in the deal. */
-  .deal {
-    container-type: inline-size;
-    aspect-ratio: 5 / 2;
-  }
-
-  .deal-card {
-    position: absolute;
-    bottom: 0;
-    left: 50%;
-    width: min(26cqw, 7rem);
-    aspect-ratio: 3 / 4;
-    border-radius: 1rem;
-    transform-origin: 50% 100%;
-    translate: calc(-50% + var(--x, 0cqw)) 0;
-    rotate: var(--r, 0deg);
-    scale: var(--s, 1);
-    box-shadow: 0 0.75rem 1.5rem oklch(0.06 0.02 18 / 0.6);
-    transition:
-      translate 760ms var(--ease-out-expo),
-      rotate 760ms var(--ease-out-expo),
-      scale 760ms var(--ease-out-expo);
-    transition-delay: calc(var(--d, 0) * 70ms);
-  }
-
-  /* Gathered into one pile below the fold, ready to be dealt when the table scrolls into view */
-  .deal[data-deal="stacked"] .deal-card {
-    translate: -50% 1rem;
-    rotate: 0deg;
-    scale: 0.88;
-    transition-delay: 0ms;
   }
 
   /* ---------- Lucky wheel ---------- */
@@ -1302,12 +1451,12 @@
     padding: 0;
     overflow: hidden;
     border: 0;
-    border-radius: 1.5rem 1.5rem 0 0;
+    border-radius: 1.25rem 1.25rem 0 0;
     background: var(--color-velvet-900);
     color: var(--color-cream);
     box-shadow:
       0 -1px 0 var(--color-gold-700),
-      0 -1.5rem 4rem oklch(0.05 0.02 18 / 0.6);
+      0 -1.5rem 4rem oklch(0.05 0.03 var(--velvet-h) / 0.6);
     transform: translateY(100%);
     transition:
       transform 360ms var(--ease-out-expo),
@@ -1326,7 +1475,7 @@
   }
 
   .sheet::backdrop {
-    background: oklch(0.08 0.02 18 / 0.72);
+    background: oklch(0.08 0.03 var(--velvet-h) / 0.72);
     opacity: 0;
     transition:
       opacity 280ms var(--ease-out-quart),
@@ -1364,7 +1513,7 @@
     min-height: 3rem;
     padding: 0.75rem 1rem;
     border: 1px solid var(--color-velvet-600);
-    border-radius: 0.875rem;
+    border-radius: 0.625rem;
     background: var(--color-velvet-950);
     color: var(--color-cream);
     font-size: 1rem;
@@ -1422,6 +1571,42 @@
 @keyframes popup-rays {
   to {
     rotate: 1turn;
+  }
+}
+
+/* The sign-up card's edge light, once round */
+@keyframes beam-turn {
+  to {
+    --beam: 1turn;
+  }
+}
+
+/* A kind's card arriving when the kind changes */
+@keyframes kind-in {
+  from {
+    opacity: 0;
+    translate: 1rem 0;
+  }
+}
+
+/* A live dot: something is happening right now */
+@keyframes live-pulse {
+  0% {
+    box-shadow: 0 0 0 0 oklch(0.78 calc(0.27 * var(--accent-c)) var(--accent-h) / 0.6);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 0.5rem oklch(0.78 calc(0.27 * var(--accent-c)) var(--accent-h) / 0);
+  }
+}
+
+/* A band of light passing over the sign-up card once */
+@keyframes card-sweep {
+  from {
+    translate: -110% 0;
+  }
+  to {
+    translate: 110% 0;
   }
 }
 

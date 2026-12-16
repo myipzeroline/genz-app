@@ -5,6 +5,7 @@ import { useEffect, useId, useState } from "react";
 import { toast } from "sonner";
 import objCoins from "@/assets/art/obj-coins.webp";
 import objGifts from "@/assets/art/obj-gifts.webp";
+import builtInLogo from "@/assets/brand/genz789-logo.webp";
 import { useI18n } from "@/i18n/client";
 import { cardBlob, drawInviteCard, pageFonts } from "@/lib/invite-card";
 import { imageSrc } from "@/lib/media-ref";
@@ -64,7 +65,8 @@ function InviteCardSheet({
   const titleId = useId();
   const [card, setCard] = useState<Card | null>(null);
   const [failed, setFailed] = useState(false);
-  const brandLogo = imageSrc(site?.brand.logo, 1200);
+  // Staff's uploaded logo, else the built-in Genz789 logo (same-origin, so the canvas can be saved)
+  const brandLogo = imageSrc(site?.brand.logo, 1200) ?? builtInLogo.src;
   const brandName = site?.brand.name || SITE.name;
   const host = link.replace(/^https?:\/\//, "").split("/")[0];
 
@@ -88,7 +90,7 @@ function InviteCardSheet({
       });
       return cardBlob(canvas);
     };
-    // Staff's own logo when they set one; the site's name set as a wordmark otherwise (or if it can't be drawn).
+    // The logo; the site's name set as a wordmark only if the picture can't be drawn.
     (brandLogo ? make(brandLogo).catch(() => make("")) : make(""))
       .then((blob) => {
         if (gone) return;

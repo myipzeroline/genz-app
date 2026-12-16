@@ -22,7 +22,10 @@ function rememberLocale(locale: Locale) {
   document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=31536000; samesite=lax`;
 }
 
-/** Compact header control: the language icon plus the current language code. */
+/**
+ * Compact header control: the language icon and the current language in its own script (ไทย, ខ្មែរ, ລາວ),
+ * so a Thai or Khmer visitor sees at a glance that the site speaks theirs. English shows its code.
+ */
 export function LanguageButton() {
   const { locale, t } = useI18n();
   const { openLanguage } = useUI();
@@ -31,10 +34,13 @@ export function LanguageButton() {
       type="button"
       onClick={openLanguage}
       aria-label={`${t("เปลี่ยนภาษา")} (${LOCALE_INFO[locale].native})`}
-      className="flex min-h-11 shrink-0 items-center gap-1 rounded-full px-2.5 text-sm font-semibold text-cream shadow-[inset_0_0_0_1px_var(--color-gold-600)] transition-colors hover:bg-ruby-900"
+      className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-sm font-semibold text-cream transition-colors hover:bg-velvet-800"
     >
-      <Languages className="size-4 text-gold-300" aria-hidden />
-      {LOCALE_INFO[locale].code}
+      <Languages className="size-4 text-gold-400" aria-hidden />
+      {/* On a narrow phone the header also carries sign-in and sign-up: the globe alone says "language" there */}
+      <span lang={locale} className="max-[399px]:sr-only">
+        {locale === "en" ? LOCALE_INFO[locale].code : LOCALE_INFO[locale].native}
+      </span>
     </button>
   );
 }
@@ -72,9 +78,9 @@ export function LanguageSheet() {
                   rememberLocale(locale);
                 }}
                 className={cx(
-                  "flex min-h-16 items-center gap-3 rounded-2xl border px-3 transition-colors",
+                  "flex min-h-16 items-center gap-3 rounded-md border px-3 transition-colors",
                   active
-                    ? "border-gold-500 bg-ruby-800"
+                    ? "border-gold-500 bg-velvet-800"
                     : "border-velvet-700 bg-velvet-850 hover:border-velvet-600 hover:bg-velvet-800",
                 )}
               >

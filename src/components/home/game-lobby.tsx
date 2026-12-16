@@ -1,10 +1,9 @@
 "use client";
 
-import { Loader2, Search, Wrench, X } from "lucide-react";
+import { Cherry, ChevronRight, Dices, Fish, Football, Loader2, Search, Spade, Ticket, Wrench, X, type LucideIcon } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { toast } from "sonner";
-import objGames from "@/assets/art/obj-games.webp";
 import { useI18n } from "@/i18n/client";
 import { cx } from "@/lib/format";
 import { optimisable } from "@/lib/game-images";
@@ -12,17 +11,17 @@ import { CATEGORIES, searchKey, type Category } from "@/lib/game-products";
 import { useAppState } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { launchGameAction, lobbyGamesAction, searchGamesAction } from "@/server/actions";
-import type { FoundGame, LobbyGame, LobbyProvider } from "@/server/lobby";
+import type { FoundGame, LobbyGame, LobbyProvider, ProviderShelf } from "@/server/lobby";
 import { GameIcon, type GameIconName } from "../game-icon";
 import { Picture } from "../picture";
-import { SectionHeading } from "../section-heading";
+import { PokerChip } from "../poker-chip-icon";
 import { Sheet } from "../sheet";
 
 /**
- * The game lobby: AMB SuperAPI's providers under seven category tabs across the top, three to a row. A
- * provider opens its games in a sheet. Search finds providers and games by name. Guests browse everything;
- * opening a game asks them to sign in. Games open in this tab, at the address AMB gives; the game's exit
- * button leads back here. Games play with the member's main balance itself (seamless wallet).
+ * The game lobby: AMB SuperAPI's providers under round category buttons, three to a row, and rows of
+ * games. A provider opens its games in a sheet. Search finds providers and games by name. Guests browse
+ * everything; opening a game asks them to sign in. Games open in this tab, at the address AMB gives; the
+ * game's exit button leads back here. Games play with the member's main balance itself (seamless wallet).
  */
 
 /**
@@ -30,15 +29,21 @@ import { Sheet } from "../sheet";
  * Casino is the roulette, cards the dealer showing her aces, poker the aces on a stack of chips, lotto the
  * 7-8-9 balls on a ticket.
  */
-const TABS: Record<Category, { label: string; icon: GameIconName; hue: number }> = {
-  slot: { label: "สล็อต", icon: "slot-machine", hue: 85 },
-  casino: { label: "คาสิโน", icon: "casino", hue: 25 },
-  sport: { label: "กีฬา", icon: "sport", hue: 150 },
-  lotto: { label: "หวย", icon: "lotto", hue: 65 },
-  card: { label: "การ์ด", icon: "card", hue: 330 },
-  poker: { label: "โป๊กเกอร์", icon: "poker", hue: 285 },
-  fishing: { label: "ยิงปลา", icon: "fishing", hue: 215 },
+const TABS: Record<Category, { label: string; icon: GameIconName; Glyph: LucideIcon; hue: number }> = {
+  slot: { label: "สล็อต", icon: "slot-machine", Glyph: Cherry, hue: 85 },
+  casino: { label: "คาสิโน", icon: "casino", Glyph: Dices, hue: 315 },
+  sport: { label: "กีฬา", icon: "sport", Glyph: Football, hue: 150 },
+  lotto: { label: "หวย", icon: "lotto", Glyph: Ticket, hue: 95 },
+  card: { label: "การ์ด", icon: "card", Glyph: Spade, hue: 330 },
+  poker: { label: "โป๊กเกอร์", icon: "poker", Glyph: PokerChip, hue: 285 },
+  fishing: { label: "ยิงปลา", icon: "fishing", Glyph: Fish, hue: 215 },
 };
+
+/** The line icon of a kind (lucide, one stroke weight everywhere), for its round button and its card. */
+function KindGlyph({ kind, className }: { kind: Category; className: string }) {
+  const { Glyph } = TABS[kind];
+  return <Glyph aria-hidden strokeWidth={1.75} className={className} />;
+}
 
 const tint = (category: Category) => ({ "--h": TABS[category].hue }) as CSSProperties;
 
@@ -141,23 +146,35 @@ function useLauncher(): Launcher {
   return { busy, start };
 }
 
-export function GameLobby({ providers }: { providers: LobbyProvider[] }) {
+/** Providers shown at first under a category; the rest open with "see all". */
+const FIRST_PROVIDERS = 9;
+
+/**
+ * The games on the home page, laid out like a game portal: the kinds of game as a row of round buttons,
+ * the chosen kind's card and its providers, then rows of games (recommended, and the first providers'
+ * own best-ranked games) that scroll sideways. Every provider and every "see all" opens the same sheet of
+ * that provider's games.
+ */
+export function GameLobby({ providers, picks, shelves }: { providers: LobbyProvider[]; picks: FoundGame[]; shelves: ProviderShelf[] }) {
   const titleId = useId();
   const tabsId = useId();
   const { t } = useI18n();
   const launcher = useLauncher();
-  // Only the tabs with a provider in them (AMB has no fishing provider of its own, for one), in the usual order.
+  // Only the kinds with a provider in them (AMB has no fishing provider of its own, for one), in the usual order.
   const filled = CATEGORIES.filter((c) => providers.some((p) => p.category === c));
   const tabs: readonly Category[] = filled.length > 0 ? filled : CATEGORIES;
   const [tab, setTab] = useState<Category>(() => tabs[0] ?? "slot");
   const [query, setQuery] = useState("");
+  const [showAll, setShowAll] = useState(false);
   const [sheet, setSheet] = useState<{ provider: LobbyProvider; open: boolean } | null>(null);
   const [games, setGames] = useState<Record<string, LobbyGame[] | "failed">>({});
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const searching = searchKey(query).length >= SEARCH_MIN;
   const list = providers.filter((p) => p.category === tab);
-  const totalGames = providers.reduce((sum, p) => sum + p.games, 0);
+  const shown = showAll ? list : list.slice(0, FIRST_PROVIDERS);
+  const tabGames = list.reduce((sum, p) => sum + p.games, 0);
+  const byId = new Map(providers.map((p) => [p.id, p]));
 
   const loadGames = (p: LobbyProvider) => {
     if (games[p.id] && games[p.id] !== "failed") return;
@@ -173,81 +190,112 @@ export function GameLobby({ providers }: { providers: LobbyProvider[] }) {
     loadGames(p);
   };
 
-  // Left and right (or Home and End) move between the tabs, as in any tab list.
+  const pick = (c: Category) => {
+    setTab(c);
+    setShowAll(false);
+  };
+
+  // Left and right (or Home and End) move between the kinds, as in any tab list.
   const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const at = tabs.indexOf(tab);
     const next = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[e.key];
     if (next === undefined) return;
     e.preventDefault();
     const i = (next + tabs.length) % tabs.length;
-    setTab(tabs[i]);
+    pick(tabs[i]);
     tabRefs.current[i]?.focus();
   };
 
   return (
-    <section id="games" aria-labelledby={titleId} className="scroll-mt-32 px-4 pt-7">
-      <SectionHeading
-        id={titleId}
-        art={objGames}
-        aside={providers.length > 0 ? <span className="text-sm text-mist">{t("{providers} ค่าย · {games} เกม", { providers: providers.length, games: totalGames.toLocaleString("en-US") })}</span> : undefined}
-      >
-        {t("รวมทุกค่าย")}
-      </SectionHeading>
+    <>
+      <section id="games" aria-labelledby={titleId} className="scroll-mt-20 pt-5">
+        <h2 id={titleId} className="sr-only">
+          {t("รวมทุกค่าย")}
+        </h2>
 
-      {providers.length === 0 ? (
-        <p className="mt-5 rounded-2xl border border-velvet-700 px-4 py-10 text-center leading-relaxed text-pretty text-mist">{t("กำลังเตรียมห้องเล่น อีกสักครู่กลับมาใหม่นะ")}</p>
-      ) : (
-        <>
-          <div className="mt-5">
-            <SearchField value={query} onChange={setQuery} />
-          </div>
-          {searching ? (
-            <SearchResults query={query} launcher={launcher} onChoose={choose} categoryOf={new Map(providers.map((p) => [p.id, p.category]))} />
-          ) : (
-            <>
-              <div role="tablist" aria-label={t("หมวดหมู่")} onKeyDown={onTabKey} className="lobby-tabs mt-3">
-                {tabs.map((c, i) => (
-                  <button
-                    key={c}
-                    ref={(el) => {
-                      tabRefs.current[i] = el;
-                    }}
-                    type="button"
-                    role="tab"
-                    id={`${tabsId}-${c}`}
-                    aria-selected={c === tab}
-                    aria-controls={`${tabsId}-panel`}
-                    tabIndex={c === tab ? 0 : -1}
-                    onClick={() => setTab(c)}
-                    className="lobby-tab"
-                  >
-                    <GameIcon name={TABS[c].icon} size={32} className="lobby-tab-icon size-8" />
-                    <span className="lobby-tab-label">{t(TABS[c].label)}</span>
-                  </button>
-                ))}
+        {providers.length === 0 ? (
+          <p className="panel mx-4 px-5 py-9 text-center leading-relaxed text-pretty text-mist">{t("กำลังเตรียมห้องเล่น อีกสักครู่กลับมาใหม่นะ")}</p>
+        ) : (
+          <>
+            {/* The kinds of game, a row of round buttons that scrolls sideways */}
+            <div role="tablist" aria-label={t("หมวดหมู่")} onKeyDown={onTabKey} className="cat-rail no-scrollbar">
+              {tabs.map((c, i) => (
+                <button
+                  key={c}
+                  ref={(el) => {
+                    tabRefs.current[i] = el;
+                  }}
+                  type="button"
+                  role="tab"
+                  id={`${tabsId}-${c}`}
+                  aria-selected={c === tab}
+                  aria-controls={`${tabsId}-panel`}
+                  tabIndex={c === tab ? 0 : -1}
+                  onClick={() => pick(c)}
+                  className="cat-chip"
+                >
+                  <span className="cat-disc">
+                    <KindGlyph kind={c} className="size-7" />
+                  </span>
+                  {t(TABS[c].label)}
+                </button>
+              ))}
+            </div>
+
+            <div role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-${tab}`} className="px-4">
+              {/* The chosen kind's card, lit in its own hue, with its piece on the right; it slides in on a change */}
+              <div key={tab} style={tint(tab)} className="kind-card mt-3 flex min-h-[6.5rem] items-center justify-between gap-3 overflow-hidden py-4 pr-3 pl-5">
+                <div className="min-w-0">
+                  <p className="font-display text-[1.75rem] leading-tight text-cream [&:lang(km)]:leading-[1.45] [&:lang(lo)]:leading-[1.45]">{t(TABS[tab].label)}</p>
+                  <p className="mt-1 text-sm text-mist tabular-nums">{t("{providers} ค่าย · {games} เกม", { providers: list.length, games: tabGames.toLocaleString("en-US") })}</p>
+                </div>
+                <span className="kind-seal" aria-hidden>
+                  <KindGlyph kind={tab} className="size-11" />
+                </span>
               </div>
 
-              <div role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-${tab}`} className="mt-5">
-                <p className="mb-3 flex items-baseline justify-between gap-2">
-                  <span className="font-display text-lg leading-tight text-cream">{t(TABS[tab].label)}</span>
-                  <span className="text-xs text-dust tabular-nums">{t("{n} ค่าย", { n: list.length })}</span>
-                </p>
-                {list.length === 0 ? (
-                  <p className="rounded-2xl border border-velvet-700 px-3 py-10 text-center text-sm text-mist">{t("หมวดนี้ยังไม่มีค่าย")}</p>
-                ) : (
-                  <ul className="grid grid-cols-3 gap-x-2.5 gap-y-4">
-                    {list.map((p) => (
+              <div className="mt-4">
+                <SearchField value={query} onChange={setQuery} />
+              </div>
+
+              {searching ? (
+                <SearchResults query={query} launcher={launcher} onChoose={choose} categoryOf={new Map(providers.map((p) => [p.id, p.category]))} />
+              ) : list.length === 0 ? (
+                <p className="panel mt-4 px-3 py-10 text-center text-sm text-mist">{t("หมวดนี้ยังไม่มีค่าย")}</p>
+              ) : (
+                <>
+                  <ul className="mt-4 grid grid-cols-3 gap-x-2.5 gap-y-4">
+                    {shown.map((p) => (
                       <li key={p.id}>
                         <ProviderCard provider={p} busy={launcher.busy === `${p.id}:`} onOpen={() => choose(p)} />
                       </li>
                     ))}
                   </ul>
-                )}
-              </div>
-            </>
-          )}
-        </>
-      )}
+                  {list.length > FIRST_PROVIDERS ? (
+                    <button type="button" onClick={() => setShowAll((v) => !v)} aria-expanded={showAll} className="btn btn-outline mt-5 w-full">
+                      {showAll ? t("ย่อรายการ") : t("ดูทั้งหมด {n} ค่าย", { n: list.length })}
+                    </button>
+                  ) : null}
+                </>
+              )}
+            </div>
+          </>
+        )}
+      </section>
+
+      {/* Rows of games that scroll sideways: a mix from the first providers, then each of them on its own */}
+      {picks.length > 0 ? <GameRow title={t("เกมแนะนำ")} icon="fire" games={picks} launcher={launcher} categoryOf={(id) => byId.get(id)?.category ?? "slot"} /> : null}
+      {shelves.map((shelf) => (
+        <GameRow
+          key={shelf.provider.id}
+          title={shelf.provider.name}
+          provider={shelf.provider}
+          games={shelf.games.map((g) => ({ ...g, productId: shelf.provider.id, provider: shelf.provider.name }))}
+          launcher={launcher}
+          categoryOf={() => shelf.provider.category}
+          onSeeAll={() => choose(shelf.provider)}
+        />
+      ))}
 
       <Sheet open={!!sheet?.open} onClose={() => setSheet((s) => (s ? { ...s, open: false } : s))} title={sheet?.provider.name ?? ""} titleId={`${titleId}-sheet`} full>
         {sheet ? (
@@ -270,6 +318,57 @@ export function GameLobby({ providers }: { providers: LobbyProvider[] }) {
           />
         ) : null}
       </Sheet>
+    </>
+  );
+}
+
+/** A row of games under a title, scrolling sideways; a provider's row offers all its games in the sheet. */
+function GameRow({
+  title,
+  icon,
+  provider,
+  games,
+  launcher,
+  categoryOf,
+  onSeeAll,
+}: {
+  title: string;
+  icon?: GameIconName;
+  provider?: LobbyProvider;
+  games: FoundGame[];
+  launcher: Launcher;
+  categoryOf: (productId: string) => Category;
+  onSeeAll?: () => void;
+}) {
+  const { t } = useI18n();
+  const titleId = useId();
+  return (
+    <section aria-labelledby={titleId} className="pt-8">
+      <div className="flex items-center justify-between gap-3 px-4">
+        <h2 id={titleId} className="flex min-w-0 items-center gap-2 font-display text-[1.3125rem] leading-tight text-cream">
+          {provider?.image ? (
+            <span className="relative size-8 shrink-0 overflow-hidden rounded-lg shadow-[inset_0_0_0_1px_oklch(1_0_0/0.12)]">
+              <Picture src={provider.image} cdnWidth={96} alt="" fill sizes="2rem" className={provider.imageFit === "contain" ? "object-contain p-0.5" : "object-cover"} />
+            </span>
+          ) : icon ? (
+            <GameIcon name={icon} size={28} className="size-7 shrink-0" />
+          ) : null}
+          <span className="truncate">{title}</span>
+        </h2>
+        {onSeeAll ? (
+          <button type="button" onClick={onSeeAll} aria-haspopup="dialog" className="flex min-h-11 shrink-0 items-center gap-0.5 text-sm font-semibold text-gold-300 hover:text-gold-200">
+            {t("ดูทั้งหมด")}
+            <ChevronRight className="size-4" aria-hidden />
+          </button>
+        ) : null}
+      </div>
+      <ul className="no-scrollbar mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-1">
+        {games.map((g) => (
+          <li key={`${g.productId}:${g.code}`} className="w-[6.75rem] shrink-0 snap-start">
+            <GameTile game={g} productId={g.productId} provider={provider ? undefined : g.provider} category={categoryOf(g.productId)} launcher={launcher} />
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -335,7 +434,7 @@ function ProviderCard({ provider: p, busy, onOpen }: { provider: LobbyProvider; 
         ) : null}
       </span>
       <span className="mt-2 block truncate text-[0.8125rem] leading-tight font-semibold text-cream">{p.name}</span>
-      <span className="mt-1 block truncate text-[0.6875rem] leading-tight text-dust tabular-nums">
+      <span className="mt-1 block truncate text-xs leading-tight text-dust tabular-nums">
         {p.hasGames ? t("{n} เกม", { n: p.games.toLocaleString("en-US") }) : t("เข้าเล่นได้ทันที")}
       </span>
     </button>
@@ -360,7 +459,7 @@ function GameTile({ game, productId, provider, category, launcher }: { game: Lob
         ) : null}
       </span>
       <span className="mt-1.5 line-clamp-2 text-xs leading-snug text-mist group-hover:text-cream">{name}</span>
-      {provider ? <span className="mt-0.5 block truncate text-[0.6875rem] leading-tight text-dust">{provider}</span> : null}
+      {provider ? <span className="mt-0.5 block truncate text-xs leading-tight text-dust">{provider}</span> : null}
     </button>
   );
 }
@@ -384,7 +483,7 @@ function ProviderGames({ provider, games, launcher, onRetry }: { provider: Lobby
     return (
       <div className="grid grid-cols-3 gap-x-2.5 gap-y-4" aria-busy="true" aria-label={t("กำลังโหลดเกม")}>
         {Array.from({ length: 9 }, (_, i) => (
-          <span key={i} className="aspect-square animate-pulse rounded-2xl bg-velvet-800" />
+          <span key={i} className="aspect-square animate-pulse rounded-md bg-velvet-800" />
         ))}
       </div>
     );

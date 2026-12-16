@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { MemberState } from "@/server/member";
+import { rememberMember } from "./member-hint";
 
 /*
  * The signed-in member, as the server says (GET /api/me), shared by every screen. Server actions
@@ -36,6 +37,7 @@ function emit() {
 
 function set(next: AppState) {
   state = next;
+  if (next.loaded) rememberMember(next.member !== null);
   emit();
 }
 

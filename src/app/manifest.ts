@@ -4,7 +4,7 @@ import { getSiteInfo } from "@/server/public";
 
 /**
  * What phones need to keep the site on the home screen as an app (the install bar asks for it):
- * the name under the icon follows the branding page, the icons are Kick789's flaming ball.
+ * the name under the icon follows the branding page, the icons are the logo's fox (public/brand, made from the owner's logo).
  */
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const brand = (await getSiteInfo("th"))?.brand;
@@ -20,8 +20,8 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     display: "standalone",
     orientation: "portrait",
     // The page's own dark ground, so the app opens without a white flash.
-    background_color: "#050b1d",
-    theme_color: "#050b1d",
+    background_color: "#100b20",
+    theme_color: "#100b20",
     icons: [
       { src: "/brand/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/brand/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

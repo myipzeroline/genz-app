@@ -123,7 +123,7 @@ export function PromoCarousel({ banners }: { banners: Banner[] }) {
       aria-roledescription="carousel"
       aria-label={t("โปรโมชั่นเด่น")}
       data-paused={paused}
-      className="carousel px-4 pt-4"
+      className="carousel px-4 pt-3"
       onPointerEnter={(e) => e.pointerType === "mouse" && setInteracting(true)}
       onPointerLeave={(e) => e.pointerType === "mouse" && setInteracting(false)}
       onTouchStart={() => setInteracting(true)}
@@ -136,10 +136,10 @@ export function PromoCarousel({ banners }: { banners: Banner[] }) {
       <div className="relative">
         <div
           ref={viewportRef}
-          className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-2xl shadow-[0_1rem_2rem_oklch(0.05_0.02_18/0.5)]"
+          className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-md shadow-[0_1rem_2rem_oklch(0.05_0.03_var(--velvet-h)/0.5)]"
         >
           {slides.map((slide, i) => (
-            <Slide key={slide.id} slide={slide} position={i} total={slides.length} animate={i === index && !userPaused}>
+            <Slide key={slide.id} slide={slide} position={i} total={slides.length}>
               {slide.action.kind === "register" && !member ? (
                 <button type="button" onClick={() => openAuth("register")} className="absolute inset-0 z-[1]">
                   <span className="sr-only">
@@ -165,6 +165,22 @@ export function PromoCarousel({ banners }: { banners: Banner[] }) {
             </Slide>
           ))}
         </div>
+      </div>
+
+      {/* On a phone narrower than 400px the slide keeps to its title and button (2:1); the offer's terms show
+          here in full, under it. Every caption sits in one cell and only the current one is visible, so the
+          height is the tallest one's and nothing jumps as the slides turn. */}
+      <div className="mt-2.5 grid min-[400px]:hidden" aria-hidden>
+        {slides.map((slide, i) =>
+          slide.image && !slide.showText ? null : (
+            <p
+              key={slide.id}
+              className={cx("col-start-1 row-start-1 text-sm leading-snug text-pretty text-mist transition-opacity duration-300 [&:lang(km)]:leading-[1.6] [&:lang(lo)]:leading-[1.6]", i === index ? "opacity-100" : "invisible opacity-0")}
+            >
+              {t(slide.body)}
+            </p>
+          ),
+        )}
       </div>
 
       <div className="mt-1 flex items-center gap-1">
@@ -223,14 +239,11 @@ function Slide({
   slide,
   position,
   total,
-  animate,
   children,
 }: {
   slide: PromoSlide;
   position: number;
   total: number;
-  /** Bring the main art to life while this slide is showing and the player has not paused */
-  animate: boolean;
   children: ReactNode;
 }) {
   const { t } = useI18n();
@@ -251,6 +264,12 @@ function Slide({
       ) : null}
       {slide.image && !slide.showText ? null : (
       <>
+      {/* Staff's tag rides on the art half like a sticker, never as a label above the title */}
+      {slide.tag ? (
+        <span className="pointer-events-none absolute top-3 right-3 z-[1] rounded-full bg-gold-400 px-2.5 py-0.5 text-xs font-semibold text-gold-ink shadow-[0_0.25rem_0.5rem_oklch(0.05_0.03_var(--velvet-h)/0.5)]" aria-hidden>
+          {t(slide.tag)}
+        </span>
+      ) : null}
       <div className="pointer-events-none absolute inset-y-0 right-0 w-[44%]" aria-hidden>
         <Image
           src={slide.art}
@@ -258,16 +277,12 @@ function Slide({
           sizes="10rem"
           preload={position === 0}
           draggable={false}
-          className={cx(
-            "absolute top-1/2 left-1/2 h-auto w-[min(10rem,92%)] -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_0.75rem_1rem_oklch(0.05_0.02_18/0.6)]",
-            animate && "float-soft",
-          )}
+          className="absolute top-1/2 left-1/2 h-auto w-[min(10rem,92%)] -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_0.75rem_1rem_oklch(0.05_0.02_18/0.6)]"
         />
       </div>
 
       <div className="relative flex min-h-full max-w-[60%] flex-col justify-center gap-1.5 py-4 pr-2 pl-5" aria-hidden>
-        <span className="w-fit rounded-full bg-gold-400 px-2.5 py-0.5 text-xs font-semibold text-gold-ink">{t(slide.tag)}</span>
-        <p className="gold-type font-display text-[1.375rem] leading-[1.2] font-bold">
+        <p className="gold-type line-clamp-2 font-display text-[1.375rem] leading-[1.2] font-bold">
           {/* Thai breaks between words, so "ครบทุกสนาม [จบในเว็บเดียว]" could leave "จบใน" behind on the first line */}
           {slide.heading.split(/(\[[^\]]*\])/).map((part, i) =>
             part.startsWith("[") && part.endsWith("]") ? (
@@ -279,8 +294,9 @@ function Slide({
             ),
           )}
         </p>
-        <p className="text-sm leading-snug text-cream">{t(slide.body)}</p>
-        <span className="mt-1 inline-flex w-fit items-center gap-1 rounded-full bg-cream px-3 py-1 text-[0.8125rem] font-semibold text-ruby-800">
+        {/* On a narrow phone the body shows as a caption under the slide (above), so the slide stays 2:1 */}
+        <p className="hidden text-sm leading-snug text-cream min-[400px]:block">{t(slide.body)}</p>
+        <span className="mt-1 inline-flex w-fit items-center gap-1 rounded-md bg-cream px-3 py-1 text-[0.8125rem] font-semibold text-ink">
           {t(slide.cta)}
           <ChevronRight className="size-3.5" aria-hidden />
         </span>

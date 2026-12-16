@@ -15,7 +15,7 @@ function TickerEntry({ item }: { item: TickerItem }) {
   if (item.kind === "note") {
     return (
       <li className="flex shrink-0 items-center gap-2 px-4 text-sm whitespace-nowrap text-cream">
-        <span className="rounded-full border border-gold-600/70 bg-ruby-800 px-2 py-px text-[0.6875rem] font-semibold text-gold-300">{t("ประกาศ")}</span>
+        <span className="rounded-sm border border-gold-600/70 bg-velvet-800 px-2 py-px text-xs font-semibold text-gold-300">{t("ประกาศ")}</span>
         <span>{item.text}</span>
       </li>
     );
@@ -58,15 +58,21 @@ export function WinTicker({ items }: { items: TickerItem[] }) {
   const { t } = useI18n();
   const [paused, setPaused] = useState(false);
   if (items.length === 0) return null;
+  const live = items.some((item) => item.kind !== "note");
 
   return (
     <section
       aria-label={t("ความเคลื่อนไหวล่าสุด")}
       data-paused={paused}
       style={{ "--ticker-pass": `${passSeconds(items)}s` } as CSSProperties}
-      className="ticker flex h-11 items-center gap-1 border-b border-velvet-800 bg-velvet-900 pl-3"
+      className="ticker flex h-11 items-center gap-1 border-b border-gold-700/50 bg-velvet-950 pl-3"
     >
-      <Megaphone className="size-4 shrink-0 text-gold-400" aria-hidden />
+      {/* A live dot only when the strip carries real deposits, withdrawals or prizes; staff messages alone get the megaphone */}
+      {live ? (
+        <span aria-hidden className="mr-1 size-2 shrink-0 rounded-full bg-[oklch(0.78_calc(0.27*var(--accent-c))_var(--accent-h))] motion-safe:animate-[live-pulse_1.8s_ease-out_infinite]" />
+      ) : (
+        <Megaphone className="size-4 shrink-0 text-gold-400" aria-hidden />
+      )}
       {reduced ? (
         <ul className="no-scrollbar flex min-w-0 flex-1 overflow-x-auto">
           {items.map((item, i) => (

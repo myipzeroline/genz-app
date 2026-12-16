@@ -65,7 +65,7 @@ export async function SiteAbout({
 
   return (
     <section id="about" aria-labelledby="about-title" className="px-4 pt-12">
-      <div className="rounded-[1.25rem] border border-velvet-800 bg-velvet-900/60 px-5 py-5">
+      <div className="panel px-5 py-5">
         <h2
           id="about-title"
           className="font-display text-lg leading-snug text-balance text-cream"

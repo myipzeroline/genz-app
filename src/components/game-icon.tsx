@@ -70,8 +70,9 @@ type GameIconProps = {
 };
 
 /**
- * Glossy red-and-gold 3D icon from the site's painted art set (src/assets/icons, 192px squares with the
- * object fitted inside, 172px across). Decorative: always paired with visible text.
+ * Glossy 3D icon from the site's painted art set (src/assets/icons, 192px squares with the object fitted
+ * inside, 172px across; the Genz789 set is described in docs/art-prompts.md). Decorative: always paired
+ * with visible text.
  */
 export function GameIcon({ name, size, className, preload }: GameIconProps) {
   return (

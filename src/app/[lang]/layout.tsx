@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Anuphan, Kantumruy_Pro, Mitr, Noto_Sans_Lao_Looped } from "next/font/google";
+import { Anuphan, Kanit, Kantumruy_Pro, Noto_Sans_Lao_Looped } from "next/font/google";
 import { AppHeader } from "@/components/app-header";
 import { AppToaster } from "@/components/app-toaster";
 import { GamePopupHost } from "@/components/game-popup";
@@ -14,6 +14,7 @@ import { I18nProvider } from "@/i18n/client";
 import { LOCALES, LOCALE_INFO } from "@/i18n/config";
 import { getI18n, getMessages } from "@/i18n/server";
 import { INSTALL_INIT_SCRIPT } from "@/lib/install-script";
+import { MEMBER_INIT_SCRIPT } from "@/lib/member-hint";
 import { MOTION_INIT_SCRIPT } from "@/lib/motion-script";
 import { SITE } from "@/lib/site";
 import { SiteInfoProvider } from "@/lib/site-info";
@@ -29,26 +30,26 @@ const anuphan = Anuphan({
 });
 
 /*
- * The display voice: Mitr's rounded, heavy strokes sit with the glossy 3D art and read as game lettering.
- * SemiBold sets titles; Bold sets headline numbers, gold headlines and the wordmark. No other weights ship.
+ * The display voice: Kanit, the loopless, sturdy Thai sans players know from game portals. SemiBold sets
+ * titles; Bold sets the offer, headline numbers, buttons and the wordmark. No other weights ship.
  */
-const mitr = Mitr({
+const kanit = Kanit({
   subsets: ["thai", "latin"],
   weight: ["600", "700"],
-  variable: "--font-mitr",
+  variable: "--font-kanit",
   display: "swap",
 });
 
 /*
- * Lao and Khmer faces sit behind Anuphan and Mitr in the font stacks. Their @font-face rules carry a
+ * Lao and Khmer faces sit behind Anuphan and Kanit in the font stacks. Their @font-face rules carry a
  * unicode-range, so a phone only downloads them when Lao or Khmer text is on screen: no preload.
- * Looped Lao reads like the Phetsarath/Saysettha faces Lao readers know. Both are variable, so Lao and
- * Khmer titles take the same faces at Mitr's weights and keep the rounded, modern voice.
+ * Looped Lao reads like the Phetsarath/Saysettha faces Lao readers know; Kantumruy Pro is the Khmer
+ * text face Cambodian phones show every day.
  */
 const laoText = Noto_Sans_Lao_Looped({ subsets: ["lao"], variable: "--font-lao", display: "swap", preload: false });
 const khmerText = Kantumruy_Pro({ subsets: ["khmer"], variable: "--font-khmer", display: "swap", preload: false });
 
-const fontVariables = [anuphan, mitr, laoText, khmerText].map((font) => font.variable).join(" ");
+const fontVariables = [anuphan, kanit, laoText, khmerText].map((font) => font.variable).join(" ");
 
 export async function generateStaticParams() {
   return LOCALES.map((lang) => ({ lang }));
@@ -77,7 +78,7 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       siteName: name,
       // The link preview LINE and Facebook show (shared invite links included): staff's picture, else the built-in one.
-      images: [share ?? { url: "/brand/share-arena.jpg", width: 1200, height: 630, alt: name }],
+      images: [share ?? { url: "/brand/share.jpg", width: 1200, height: 630, alt: name }],
       locale: LOCALE_INFO[locale].ogLocale,
       alternateLocale: LOCALES.filter((other) => other !== locale).map((other) => LOCALE_INFO[other].ogLocale),
       type: "website",
@@ -85,7 +86,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-/** The phone's browser bar takes the theme's darkest velvet. */
+/** The phone's browser bar takes the theme's darkest ground. */
 export async function generateViewport(): Promise<Viewport> {
   "use cache";
   return { themeColor: THEME_BAR[await getThemeId()], colorScheme: "dark" };
@@ -100,6 +101,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: MOTION_INIT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: INSTALL_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: MEMBER_INIT_SCRIPT }} />
       </head>
       <body>
         <I18nProvider locale={locale} messages={messages}>

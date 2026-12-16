@@ -1,10 +1,8 @@
 "use client";
 
 import { ChevronRight, Headset, Landmark, LockKeyhole, Zap, type LucideIcon } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
-import sceneStrip from "@/assets/art/scene-strip.webp";
 import { BankLogo } from "@/components/bank-logo";
 import { cx } from "@/lib/format";
 import { useI18n } from "@/i18n/client";
@@ -29,7 +27,7 @@ function Heading({ id, children }: { id?: string; children: ReactNode }) {
  * also the way to it (the admin card opens the contact sheet).
  */
 function Assurance({ Icon, title, detail, onClick }: { Icon: LucideIcon; title: string; detail: string; onClick?: () => void }) {
-  const box = "flex items-center gap-2.5 rounded-2xl border border-velvet-700 bg-velvet-950/60 p-2.5";
+  const box = "flex items-center gap-2.5 rounded-md border border-velvet-700 bg-velvet-950/60 p-2.5";
   const body = (
     <>
       <span className="grid size-9 shrink-0 place-items-center rounded-full bg-velvet-800 text-gold-400">
@@ -68,11 +66,7 @@ export function SiteFooter() {
   const gateways = site?.gateways ?? [];
 
   return (
-    <footer className="mt-12 bg-[linear-gradient(180deg,var(--color-velvet-950),var(--color-velvet-900)_5.5rem)] px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] text-sm text-mist">
-      {/* The lobby closes on the night stadium: the five kinds of game along the floodlit pitch, fading into the footer */}
-      <div className="footer-skyline" aria-hidden>
-        <Image src={sceneStrip} alt="" fill sizes="(min-width: 30rem) 34rem, 140vw" placeholder="blur" draggable={false} className="object-cover" />
-      </div>
+    <footer className="mt-12 border-t border-velvet-800 bg-velvet-900 px-4 pt-8 pb-[calc(7rem+env(safe-area-inset-bottom))] text-sm text-mist">
       <p className="wordmark text-[1.375rem]">
         <BrandMark place="footer" />
       </p>
@@ -86,7 +80,7 @@ export function SiteFooter() {
         {gateways.length > 0 ? (
           <ul className="mt-3 flex flex-wrap gap-2">
             {gateways.map((g) => (
-              <li key={g.label} className="flex items-center gap-2.5 rounded-2xl border border-gold-700/60 bg-velvet-950/60 py-2 pr-3.5 pl-2">
+              <li key={g.label} className="flex items-center gap-2.5 rounded-md border border-gold-700/60 bg-velvet-950/60 py-2 pr-3.5 pl-2">
                 {g.logo ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={g.logo} alt="" width={32} height={32} loading="lazy" decoding="async" className="size-8 shrink-0 object-contain" />
@@ -122,7 +116,7 @@ export function SiteFooter() {
 
       <Link
         href={href("/help")}
-        className="mt-5 flex min-h-16 items-center gap-3 rounded-2xl border border-gold-700 bg-velvet-900 px-3.5 py-2.5 transition-colors hover:bg-velvet-850"
+        className="mt-5 flex min-h-16 items-center gap-3 rounded-md border border-gold-700 bg-velvet-950/50 px-3.5 py-2.5 transition-colors hover:bg-velvet-850"
       >
         <GameIcon name="support" size={40} className="size-10 shrink-0" />
         <span className="min-w-0 flex-1">
@@ -132,7 +126,7 @@ export function SiteFooter() {
         <ChevronRight className="size-5 shrink-0 text-gold-400" aria-hidden />
       </Link>
 
-      <div className="mt-5 flex items-start gap-3 rounded-2xl border border-velvet-700 p-3">
+      <div className="mt-5 flex items-start gap-3 rounded-md border border-velvet-700 p-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-full border-2 border-coral text-sm font-bold text-coral">
           18+
         </span>

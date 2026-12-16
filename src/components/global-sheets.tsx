@@ -17,12 +17,12 @@ import {
   Smartphone,
   Ticket,
   UserPlus,
+  UserRound,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { popup } from "@/lib/popup";
-import sceneArena from "@/assets/art/scene-arena.webp";
 import { useI18n } from "@/i18n/client";
 import { cx, formatMoney, maskPhone } from "@/lib/format";
 import { SITE } from "@/lib/site";
@@ -104,7 +104,7 @@ const MODES: Array<{ id: AuthMode; label: string; Icon: typeof LogIn }> = [
 const FIELD_ICON = "pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-gold-500";
 
 function AuthSheet() {
-  const { sheet, authMode, authSession, setAuthMode, closeSheet, openContact } = useUI();
+  const { sheet, authMode, authSession, authPhone, setAuthMode, closeSheet, openContact } = useUI();
   const { t } = useI18n();
   const titleId = useId();
   const tabsId = useId();
@@ -130,15 +130,14 @@ function AuthSheet() {
       onClose={closeSheet}
       titleId={titleId}
       title={authMode === "register" ? t("สมัครฟรี บัญชีเดียว เล่นได้ทุกค่าย") : t("ยินดีต้อนรับกลับมา เข้าเล่นต่อได้เลย")}
-      art={sceneArena}
-      // The game's title screen: the logo standing on the floodlit pitch
+      // The name at the top of the sheet, the title under it
       hero={
         <span className="drop-shadow-[0_0.5rem_0.75rem_oklch(0.06_0.02_18/0.7)]">
           <BrandMark place="sheet" eager />
         </span>
       }
     >
-      <div role="tablist" aria-label={t("เลือกการเข้าใช้งาน")} className="grid grid-cols-2 gap-1.5 rounded-2xl border border-velvet-700 bg-velvet-950 p-1.5">
+      <div role="tablist" aria-label={t("เลือกการเข้าใช้งาน")} className="grid grid-cols-2 gap-1.5 rounded-lg border border-velvet-700 bg-velvet-950 p-1.5">
         {MODES.map((mode, i) => {
           const selected = authMode === mode.id;
           const { Icon } = mode;
@@ -157,7 +156,7 @@ function AuthSheet() {
               onKeyDown={(event) => onTabKeyDown(event, i)}
               onClick={() => switchTo(mode.id)}
               // Drawn as the lobby's game button when chosen (.game-tab, from aria-selected)
-              className="game-tab flex min-h-12 items-center justify-center gap-2 rounded-xl font-display text-base font-semibold"
+              className="game-tab flex min-h-12 items-center justify-center gap-2 rounded-md font-display text-base font-semibold"
             >
               <Icon className="size-[1.125rem]" aria-hidden />
               {t(mode.label)}
@@ -170,7 +169,7 @@ function AuthSheet() {
         <AuthForm
           key={`${authMode}-${authSession}`}
           mode={authMode}
-          initialPhone={carried?.session === authSession ? carried.phone : ""}
+          initialPhone={carried?.session === authSession ? carried.phone : authPhone}
           onDone={closeSheet}
           onSwitchMode={switchTo}
           onForgot={openContact}
@@ -223,6 +222,15 @@ function AuthForm({
   // What the server said about one field (phone already registered, wrong password, unknown referral code), until it changes.
   const [serverError, setServerError] = useState<{ field: FieldName; message: string; vars?: Record<string, string | number> } | null>(null);
   const ids = { phone: useId(), password: useId(), referral: useId() };
+  const passwordRef = useRef<HTMLInputElement>(null);
+
+  // A number typed before the sheet opened (the home page's sign-up field): the sheet opens on the password.
+  // The dialog moves focus to its first control as it opens, so this waits a frame and takes it back.
+  useEffect(() => {
+    if (initialPhone === "") return;
+    const frame = requestAnimationFrame(() => passwordRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [initialPhone]);
 
   const errors = validate(mode, values);
   const errorFor = (field: FieldName) => {
@@ -331,6 +339,7 @@ function AuthForm({
           <div className="relative">
             <LockKeyhole className={FIELD_ICON} aria-hidden />
             <input
+              ref={passwordRef}
               id={ids.password}
               name="password"
               type={showPassword ? "text" : "password"}
@@ -380,8 +389,8 @@ function AuthForm({
           </Field>
         ) : null}
 
-        {/* The sheet's one call to action, lit like the wheel's spin button */}
-        <span className="glow-pulse relative mt-1 block rounded-2xl">
+        {/* The sheet's one call to action, the main button's orange like the header's sign-up */}
+        <span className="relative mt-1 block">
           <button type="submit" className="btn btn-lg btn-ruby gloss w-full font-display">
             {pending ? (
               <>
@@ -546,12 +555,12 @@ function AccountSheet() {
   }
 
   return (
-    <Sheet open={sheet === "account" && member !== null} onClose={closeSheet} titleId={titleId} title={t("บัญชีของฉัน")} art={sceneArena}>
+    <Sheet open={sheet === "account" && member !== null} onClose={closeSheet} titleId={titleId} title={t("บัญชีของฉัน")}>
       {member ? (
         <>
           <div className="flex items-center gap-3">
-            <span className="grid size-14 place-items-center rounded-full bg-velvet-800 shadow-[inset_0_0_0_2px_var(--color-gold-500)]">
-              <GameIcon name="sport" size={36} className="size-9" />
+            <span className="grid size-14 place-items-center rounded-full bg-velvet-800 text-gold-300 shadow-[inset_0_0_0_1.5px_var(--color-gold-500)]">
+              <UserRound className="size-7" aria-hidden />
             </span>
             <div>
               <p className="text-lg font-semibold tabular-nums text-cream">{maskPhone(member.phone)}</p>

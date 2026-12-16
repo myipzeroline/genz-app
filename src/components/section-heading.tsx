@@ -6,10 +6,7 @@ type SectionHeadingProps = {
   id: string;
   children: ReactNode;
   aside?: ReactNode;
-  /**
-   * A cut-out 3D object from the painted art set. It stands on the right end of a full-bleed signboard
-   * and breaks out over its top edge.
-   */
+  /** A cut-out piece from the painted art set, standing on the far end of the heading's gold rule. */
   art: StaticImageData;
   className?: string;
 };
@@ -18,10 +15,10 @@ export function SectionHeading({ id, children, aside, art, className }: SectionH
   return (
     <div className={cx("signboard", className)}>
       <div className="min-w-0">
-        <h2 id={id} className="font-display text-[1.3125rem] leading-tight text-cream">
+        <h2 id={id} className="font-display text-[1.5rem] leading-tight text-balance text-cream [&:lang(km)]:leading-[1.45] [&:lang(lo)]:leading-[1.45]">
           {children}
         </h2>
-        {aside ? <div className="mt-0.5 leading-snug">{aside}</div> : null}
+        {aside ? <div className="mt-1 leading-snug">{aside}</div> : null}
       </div>
       <Image src={art} alt="" sizes="6rem" draggable={false} className="signboard-art" />
     </div>

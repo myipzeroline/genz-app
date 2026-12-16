@@ -1,19 +1,25 @@
 import type { Metadata } from "next";
 import { ActivityHub } from "@/components/home/activity-hub";
-import { HeroActions } from "@/components/home/hero-actions";
 import { JoinOpener } from "@/components/home/join-opener";
 import { GameLobby } from "@/components/home/game-lobby";
 import { PromoCarousel } from "@/components/home/promo-carousel";
-import { SectionNav } from "@/components/home/section-nav";
+import { JoinCard, MemberWallet, type FirstDepositOffer } from "@/components/home/join-card";
 import { SiteAbout } from "@/components/home/site-about";
 import { WelcomeBack } from "@/components/home/welcome-back";
 import { WinTicker } from "@/components/home/win-ticker";
+import { WeeklyPodium } from "@/components/home/weekly-podium";
 import { Winners } from "@/components/home/winners";
 import { languageAlternates, localizePath } from "@/i18n/config";
 import { getI18n, getLocale } from "@/i18n/server";
 import { SITE } from "@/lib/site";
-import { getLobby } from "@/server/lobby";
-import { getBanners, getHomeAbout, getPromotions, getRecentWins, getSiteInfo, getTicker, getTournamentBoard } from "@/server/public";
+import { getHomeShelves, getLobby } from "@/server/lobby";
+import { getBanners, getHomeAbout, getPromotions, getRecentWins, getSiteInfo, getTicker, getTournamentBoard, type Promotion } from "@/server/public";
+
+/** The offer the top of the page leads with: the first live once-per-member deposit bonus open to everyone, if staff switched one on. */
+function firstDepositOffer(promotions: Promotion[]): FirstDepositOffer | null {
+  const p = promotions.find((x) => x.oncePerUser && x.bonusPercent > 0 && x.awayDays === 0);
+  return p ? { percent: p.bonusPercent, maxBonus: p.maxBonus, minDeposit: p.minDeposit, turnoverX: p.turnoverX } : null;
+}
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
@@ -22,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HomePage() {
   const { locale, t } = await getI18n();
-  const [banners, wins, providers, site, ticker, board, about, promotions] = await Promise.all([
+  const [banners, wins, providers, site, ticker, board, about, promotions, shelves] = await Promise.all([
     getBanners(locale),
     getRecentWins(),
     getLobby(),
@@ -31,19 +37,22 @@ export default async function HomePage() {
     getTournamentBoard(),
     getHomeAbout(locale),
     getPromotions(locale),
+    getHomeShelves(),
   ]);
   const brand = site?.brand.name ?? SITE.name;
   return (
     <>
       <h1 className="sr-only">{t("{name} ครบทุกสนาม สล็อต คาสิโน กีฬา หวย ยิงปลา จบในเว็บเดียว", { name: brand })}</h1>
       <JoinOpener />
-      <WinTicker items={ticker} />
+      {/* The page opens like a game portal: staff's offers, the member's wallet, the news, the games */}
       <PromoCarousel banners={banners} />
-      <HeroActions />
-      <SectionNav hasWinners={wins.winners.length >= 3} board={board} />
-      <GameLobby providers={providers} />
-      <ActivityHub board={board} />
+      <MemberWallet />
+      <WinTicker items={ticker} />
+      <GameLobby providers={providers} picks={shelves.picks} shelves={shelves.shelves} />
+      <JoinCard offer={firstDepositOffer(promotions)} providers={providers.length} />
       <Winners winners={wins.winners} />
+      <WeeklyPodium board={board} />
+      <ActivityHub board={board} tournamentTile={false} />
       <SiteAbout about={about} brand={brand} />
       <WelcomeBack offers={promotions.filter((p) => p.awayDays > 0 && p.bonusPercent > 0)} />
     </>

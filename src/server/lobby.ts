@@ -101,6 +101,60 @@ export async function getProviderGames(productId: string): Promise<LobbyGame[]> 
   return rows.map((r) => ({ code: r.code, name: r.name, image: r.img }));
 }
 
+/** A provider's best-ranked games, for a row on the home page. */
+export interface ProviderShelf {
+  provider: LobbyProvider;
+  games: LobbyGame[];
+}
+
+/** How many games a home-page row carries, and the least a provider needs to get a row of its own. */
+const SHELF_GAMES = 12;
+const SHELF_MIN = 6;
+
+/**
+ * The home page's rows of games, from the providers staff put first: "recommended" takes the two
+ * best-ranked games (AMB's own order) of each of the first six providers with a real list, in turn; then
+ * the first four of them get a row each. Nothing here claims popularity: it is staff's order and AMB's rank.
+ */
+export async function getHomeShelves(): Promise<{ picks: FoundGame[]; shelves: ProviderShelf[] }> {
+  "use cache";
+  cacheTag("content");
+  cacheLife("minutes");
+  const lobby = await getLobby();
+  const chosen = lobby.filter((p) => p.games >= SHELF_MIN).slice(0, 6);
+  if (chosen.length === 0) return { picks: [], shelves: [] };
+  try {
+    const rows = await q<{ product_id: string; code: string; name: string; img: string | null; rn: number }>(
+      `SELECT product_id, code, name, img, rn FROM (
+         SELECT product_id, code, name, img, ROW_NUMBER() OVER (PARTITION BY product_id ORDER BY rank_no, id) AS rn
+         FROM game_catalog WHERE product_id IN (?) AND img IS NOT NULL
+       ) ranked WHERE rn <= ? ORDER BY product_id, rn`,
+      chosen.map((p) => p.id),
+      SHELF_GAMES,
+    );
+    const byProvider = new Map<string, LobbyGame[]>();
+    for (const r of rows) {
+      const list = byProvider.get(r.product_id) ?? [];
+      list.push({ code: r.code, name: r.name, image: r.img });
+      byProvider.set(r.product_id, list);
+    }
+    const picks: FoundGame[] = [];
+    for (let i = 0; i < 2; i++)
+      for (const p of chosen) {
+        const g = byProvider.get(p.id)?.[i];
+        if (g) picks.push({ ...g, productId: p.id, provider: p.name });
+      }
+    const shelves = chosen
+      .slice(0, 4)
+      .map((provider) => ({ provider, games: byProvider.get(provider.id) ?? [] }))
+      .filter((s) => s.games.length >= SHELF_MIN);
+    return { picks, shelves };
+  } catch (error) {
+    console.error("[lobby] shelves:", error instanceof Error ? error.message : error);
+    return { picks: [], shelves: [] };
+  }
+}
+
 /** The shortest search members can run (letters and digits): one letter would match nearly everything. */
 export const SEARCH_MIN = 2;
 

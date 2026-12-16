@@ -10,7 +10,9 @@ type UIContextValue = {
   authMode: AuthMode;
   /** increments every time the auth sheet opens so the form starts fresh */
   authSession: number;
-  openAuth: (mode?: AuthMode) => void;
+  /** a phone number typed before the sheet opened (the home page's sign-up field), for this opening only */
+  authPhone: string;
+  openAuth: (mode?: AuthMode, phone?: string) => void;
   setAuthMode: (mode: AuthMode) => void;
   openContact: () => void;
   openAccount: () => void;
@@ -24,14 +26,17 @@ export function UIProvider({ children }: { children: ReactNode }) {
   const [sheet, setSheet] = useState<SheetName | null>(null);
   const [authMode, setAuthMode] = useState<AuthMode>("login");
   const [authSession, setAuthSession] = useState(0);
+  const [authPhone, setAuthPhone] = useState("");
 
   const value = useMemo<UIContextValue>(
     () => ({
       sheet,
       authMode,
       authSession,
-      openAuth: (mode = "login") => {
+      authPhone,
+      openAuth: (mode = "login", phone = "") => {
         setAuthMode(mode);
+        setAuthPhone(phone);
         setAuthSession((n) => n + 1);
         setSheet("auth");
       },
@@ -41,7 +46,7 @@ export function UIProvider({ children }: { children: ReactNode }) {
       openLanguage: () => setSheet("language"),
       closeSheet: () => setSheet(null),
     }),
-    [sheet, authMode, authSession],
+    [sheet, authMode, authSession, authPhone],
   );
 
   return <UIContext value={value}>{children}</UIContext>;

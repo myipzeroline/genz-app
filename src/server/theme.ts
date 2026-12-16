@@ -4,14 +4,18 @@ import { q1 } from "@/server/db";
 
 /*
  * The site's colour theme, chosen on the back office's ธีมสี page (settings key "theme"). Each theme's
- * colours live in globals.css under :root[data-theme]; arena, Kick789's night stadium, is the house look.
+ * colours live in globals.css under :root[data-theme]; galaxy (ม่วงกาแล็กซี), the logo's violet, cyan and
+ * gold, is Genz789's house look.
  */
-export const THEMES = ["ruby", "royal", "emerald", "sapphire", "onyx", "arena", "vegas", "ocean", "cyber", "temple", "classic", "champagne", "royalgold", "antique", "modern", "yellow", "pink", "lime", "blue", "gray"] as const;
+export const THEMES = ["galaxy", "midnight", "silk", "ruby", "royal", "emerald", "sapphire", "onyx", "arena", "vegas", "ocean", "cyber", "temple", "classic", "champagne", "royalgold", "antique", "modern", "yellow", "pink", "lime", "blue", "gray"] as const;
 export type ThemeId = (typeof THEMES)[number];
-export const DEFAULT_THEME: ThemeId = "arena";
+export const DEFAULT_THEME: ThemeId = "galaxy";
 
 /** The phone browser's bar colour for each theme: its darkest velvet. */
 export const THEME_BAR: Record<ThemeId, string> = {
+  galaxy: "#100b20",
+  midnight: "#0b1220",
+  silk: "#1f0310",
   ruby: "#140606",
   royal: "#0f0612",
   emerald: "#010e07",
