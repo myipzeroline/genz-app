@@ -1056,8 +1056,8 @@
     gap: 0.75rem;
   }
 
-  /* The frame stays hidden until the game's page has loaded, so the loader shows instead of the blank page
-     a browser paints first (white, since the game's page has the light scheme and this site the dark one) */
+  /* The frame stays hidden until the game's page has loaded, so the loader shows instead of a blank page;
+     the light scheme of the game's page keeps the browser from painting its own backdrop meanwhile */
   .game-player-frame {
     position: absolute;
     inset: 0;
@@ -1070,8 +1070,11 @@
     transition: opacity 240ms var(--ease-out-quart);
   }
 
+  /* Once loaded, white behind the game's page: a game paints its own screen over it, and a provider's plain
+     error page (no colours of its own) stays readable as black on white */
   .game-player-frame[data-loaded="true"] {
     opacity: 1;
+    background: #fff;
   }
 
   /* ---------- Sign-in popup: staff's announcements, a picture or words or both, one after another ---------- */
