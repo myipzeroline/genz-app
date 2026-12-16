@@ -98,7 +98,7 @@ export function ReferralCard() {
               </button>
             </div>
             <a
-              href={lineShareUrl(t("มาเล่นด้วยกันที่ {site} กีฬา สล็อต คาสิโน หวย ยิงปลา ครบจบในเว็บเดียว สมัครฟรีผ่านลิงก์นี้ {link}", { site: site?.brand.name ?? SITE.name, link }))}
+              href={lineShareUrl(t("มาเล่นด้วยกันที่ {site} กีฬา สล็อต คาสิโน ยิงปลา ครบจบในเว็บเดียว สมัครฟรีผ่านลิงก์นี้ {link}", { site: site?.brand.name ?? SITE.name, link }))}
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn-line mt-3 w-full"

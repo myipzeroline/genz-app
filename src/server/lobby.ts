@@ -9,11 +9,14 @@ import { q } from "@/server/db";
  * icon). Readable by guests too: only opening a game needs a member (actions.ts, launchGameAction).
  */
 
+/** The tabs this site shows: it offers no lottery, though the back office still files products under it. */
+export type LobbyCategory = Exclude<Category, "lotto">;
+
 export interface LobbyProvider {
   /** AMB's product id ("PGSOFT") */
   id: string;
   name: string;
-  category: Category;
+  category: LobbyCategory;
   /** staff's picture (a media reference): the square icon, else the wide logo, or null */
   image: string | null;
   /** how the picture sits in the square tile: an icon fills it, a logo is shown whole */
@@ -53,6 +56,7 @@ type ProviderRaw = {
 
 /**
  * The providers members see, in staff's order: switched on, still offered by AMB, and with games to open.
+ * The site offers no lottery: a provider filed under that tab is left out.
  * Empty until the back office synced the catalog.
  */
 export async function getLobby(): Promise<LobbyProvider[]> {
@@ -67,19 +71,21 @@ export async function getLobby(): Promise<LobbyProvider[]> {
        WHERE p.enabled = 1 AND p.available = 1 AND p.games > 0
        ORDER BY p.sort, p.name`,
     );
-    return rows.map((r) => {
+    return rows.flatMap((r): LobbyProvider[] => {
+      const category = categoryOf({ productId: r.product_id, grp: r.grp, category: r.category });
+      if (category === "lotto") return [];
       const image = r.icon ?? r.logo;
-      return {
+      return [{
         id: r.product_id,
         name: r.name,
-        category: categoryOf({ productId: r.product_id, grp: r.grp, category: r.category }),
+        category,
         image,
         imageFit: r.icon ? "cover" : "contain",
         cover: image ? null : r.cover,
         games: Number(r.games),
         hasGames: true,
         maintenance: false,
-      };
+      }];
     });
   } catch (error) {
     // 1146: the back office has not created the tables yet.

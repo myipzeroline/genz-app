@@ -10,7 +10,6 @@ import fishing from "@/assets/icons/fishing.webp";
 import gift from "@/assets/icons/gift.webp";
 import handshake from "@/assets/icons/handshake.webp";
 import home from "@/assets/icons/home.webp";
-import lotto from "@/assets/icons/lotto.webp";
 import medal1 from "@/assets/icons/medal-1.webp";
 import medal2 from "@/assets/icons/medal-2.webp";
 import medal3 from "@/assets/icons/medal-3.webp";
@@ -56,7 +55,6 @@ const ICONS = {
   casino,
   card,
   poker,
-  lotto,
   fishing,
 } satisfies Record<string, StaticImageData>;
 

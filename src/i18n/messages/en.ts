@@ -3,14 +3,14 @@ import type { Messages } from "../translate";
 /** English. Keys are the Thai source text; placeholders like {amount} must stay as they are. */
 const messages: Messages = {
   // app/[lang]/layout.tsx
-  "{name} | สล็อต คาสิโน กีฬา หวย ครบทุกสนาม จบในเว็บเดียว": "{name} | Slots, casino, sports and lottery: every arena, one site",
-  "{name} ครบทุกสนาม จบในเว็บเดียว สล็อต คาสิโน กีฬา หวย การ์ด โป๊กเกอร์ และยิงปลาจากหลายสิบค่าย บัญชีเดียวเล่นได้ทุกค่าย สมัครด้วยเบอร์มือถือ เครดิตเข้าอัตโนมัติ เช็คอินและหมุนกงล้อรับรางวัลทุกวัน สำหรับผู้มีอายุ 18 ปีขึ้นไป": "{name}: every arena, one site. Slots, casino, sports, lottery, cards, poker and fishing from dozens of providers, all on one account. Sign up with your mobile number, credit arrives automatically, and you can check in and spin the wheel for rewards every day. For ages 18 and over.",
+  "{name} | สล็อต คาสิโน กีฬา ครบทุกสนาม จบในเว็บเดียว": "{name} | Slots, casino and sports: every arena, one site",
+  "{name} ครบทุกสนาม จบในเว็บเดียว สล็อต คาสิโน กีฬา การ์ด โป๊กเกอร์ และยิงปลาจากหลายสิบค่าย บัญชีเดียวเล่นได้ทุกค่าย สมัครด้วยเบอร์มือถือ เครดิตเข้าอัตโนมัติ เช็คอินและหมุนกงล้อรับรางวัลทุกวัน สำหรับผู้มีอายุ 18 ปีขึ้นไป": "{name}: every arena, one site. Slots, casino, sports, cards, poker and fishing from dozens of providers, all on one account. Sign up with your mobile number, credit arrives automatically, and you can check in and spin the wheel for rewards every day. For ages 18 and over.",
   "ข้ามไปยังเนื้อหาหลัก": "Skip to main content",
   // app/[lang]/not-found.tsx
   "ไม่พบหน้าที่คุณหา": "We couldn't find that page",
   "ลิงก์อาจหมดอายุหรือพิมพ์ผิด กลับไปเริ่มที่หน้าแรกได้เลย": "The link may have expired or been mistyped. Head back to the home page to carry on.",
   // app/[lang]/page.tsx
-  "{name} ครบทุกสนาม สล็อต คาสิโน กีฬา หวย ยิงปลา จบในเว็บเดียว": "{name}: slots, casino, sports, lottery and fishing, every arena on one site",
+  "{name} ครบทุกสนาม สล็อต คาสิโน กีฬา ยิงปลา จบในเว็บเดียว": "{name}: slots, casino, sports and fishing, every arena on one site",
   // app/[lang]/promotions/page.tsx
   "โปรโมชั่น": "Promotions",
   "ยังไม่มีโปรโมชั่นในตอนนี้": "No promotions right now",
@@ -272,7 +272,7 @@ const messages: Messages = {
   "ลิงก์ชวนเพื่อนของคุณ": "Your invite link",
   "คัดลอกแล้ว": "Copied",
   "คัดลอก": "Copy",
-  "มาเล่นด้วยกันที่ {site} กีฬา สล็อต คาสิโน หวย ยิงปลา ครบจบในเว็บเดียว สมัครฟรีผ่านลิงก์นี้ {link}": "Come play with me at {site}: sports, slots, casino, lottery and fishing, all on one site. Sign up free with this link: {link}",
+  "มาเล่นด้วยกันที่ {site} กีฬา สล็อต คาสิโน ยิงปลา ครบจบในเว็บเดียว สมัครฟรีผ่านลิงก์นี้ {link}": "Come play with me at {site}: sports, slots, casino and fishing, all on one site. Sign up free with this link: {link}",
   "แชร์ให้เพื่อนทาง LINE": "Share with friends on LINE",
   "เพื่อนที่ชวนแล้ว": "Friends invited",
   "{count} คน": "{count}",
@@ -293,7 +293,7 @@ const messages: Messages = {
   "แชร์รูป": "Share picture",
   "บันทึกรูป": "Save picture",
   "เพื่อนชวนคุณมาเล่น {brand}": "A friend invited you to play at {brand}",
-  "ครบทุกสนาม จบในเว็บเดียว สล็อต คาสิโน กีฬา หวย สมัครด้วยเบอร์มือถือ เข้าเล่นได้ทันที": "Every arena, one site: slots, casino, sports and lottery. Sign up with your mobile number and play right away.",
+  "ครบทุกสนาม จบในเว็บเดียว สล็อต คาสิโน กีฬา สมัครด้วยเบอร์มือถือ เข้าเล่นได้ทันที": "Every arena, one site: slots, casino and sports. Sign up with your mobile number and play right away.",
   // components/home/welcome-back.tsx, promotions for members coming back (wallet, promotions page, deposits)
   "ยินดีต้อนรับกลับมา!": "Welcome back!",
   "ไม่ได้เจอกัน {days} วัน คิดถึงนะ ฝากวันนี้รับโบนัสต้อนรับกลับ": "It's been {days} days. We missed you! Deposit today for a welcome-back bonus.",
@@ -352,7 +352,7 @@ const messages: Messages = {
   "รางวัลรวม {amount}": "{amount} in prizes",
   // components/home/site-about.tsx
   "{brand} ครบทุกสนาม จบในเว็บเดียว": "{brand}: every arena, one site",
-  "{brand} รวมสล็อต คาสิโน กีฬา หวย การ์ด โป๊กเกอร์ และยิงปลาจากหลายสิบค่ายไว้ในที่เดียว สมัครครั้งเดียวด้วยเบอร์มือถือ แล้วเข้าเล่นได้ทุกค่ายบนเว็บทันที ไม่ต้องโหลดแอป ไม่ต้องจำยูสแยกแต่ละค่าย เล่นได้ทั้งบน Android และ iPhone": "{brand} brings slots, casino, sports, lottery, cards, poker and fishing from dozens of providers into one place. Sign up once with your mobile number and play any provider right on the site: no app to download, no separate logins to remember, on Android or iPhone.",
+  "{brand} รวมสล็อต คาสิโน กีฬา การ์ด โป๊กเกอร์ และยิงปลาจากหลายสิบค่ายไว้ในที่เดียว สมัครครั้งเดียวด้วยเบอร์มือถือ แล้วเข้าเล่นได้ทุกค่ายบนเว็บทันที ไม่ต้องโหลดแอป ไม่ต้องจำยูสแยกแต่ละค่าย เล่นได้ทั้งบน Android และ iPhone": "{brand} brings slots, casino, sports, cards, poker and fishing from dozens of providers into one place. Sign up once with your mobile number and play any provider right on the site: no app to download, no separate logins to remember, on Android or iPhone.",
   "บัญชีเดียว เล่นได้ทุกค่าย": "One account, every provider",
   "ฝากครั้งเดียว เครดิตเข้าอัตโนมัติ 1 บาท = 1 เครดิต สลับจากกีฬาไปสล็อตหรือคาสิโนได้ทันทีโดยไม่ต้องโยกเงิน ถอนเข้าบัญชีที่ผูกไว้ และดูสถานะทุกรายการได้จากหน้ากระเป๋าเงิน": "Deposit once and your credit arrives automatically, 1 baht = 1 credit. Switch from sports to slots or casino in a tap, without moving money around. Withdrawals go to your linked account, and every transaction's status is on your wallet page.",
   "รางวัลและกิจกรรมทุกวัน": "Rewards and activities every day",
@@ -423,7 +423,7 @@ const messages: Messages = {
   // components/sheet.tsx
   "ปิด": "Close",
   // components/site-footer.tsx
-  "ครบทุกสนาม จบในเว็บเดียว สล็อต คาสิโน กีฬา หวย การ์ด และยิงปลา บัญชีเดียวเล่นได้ทุกค่าย สมัครด้วยเบอร์มือถือ มีแอดมินดูแลตลอด 24 ชั่วโมง": "Every arena, one site. Slots, casino, sports, lottery, cards and fishing, with every provider on one account. Sign up with your mobile number, with admin support 24 hours a day.",
+  "ครบทุกสนาม จบในเว็บเดียว สล็อต คาสิโน กีฬา การ์ด และยิงปลา บัญชีเดียวเล่นได้ทุกค่าย สมัครด้วยเบอร์มือถือ มีแอดมินดูแลตลอด 24 ชั่วโมง": "Every arena, one site. Slots, casino, sports, cards and fishing, with every provider on one account. Sign up with your mobile number, with admin support 24 hours a day.",
   "สำหรับผู้มีอายุ 18 ปีขึ้นไปเท่านั้น เล่นอย่างมีสติ กำหนดงบก่อนเล่นทุกครั้ง และหยุดพักเมื่อรู้สึกว่าเล่นมากเกินไป": "For ages 18 and over only. Play responsibly: set a budget before every session, and take a break when you feel you're playing too much.",
   "ลดภาพเคลื่อนไหว": "Reduce motion",
   // components/wallet/wallet-screen.tsx
@@ -967,7 +967,6 @@ const messages: Messages = {
   "สล็อต": "Slots",
   "คาสิโน": "Casino",
   "กีฬา": "Sports",
-  "หวย": "Lottery",
   "การ์ด": "Cards",
   "โป๊กเกอร์": "Poker",
   "ยิงปลา": "Fishing",
@@ -997,7 +996,7 @@ const messages: Messages = {
   "บัญชีนี้ยังเข้าเล่นไม่ได้ในตอนนี้ กรุณาติดต่อแอดมิน": "This account can't play right now. Please contact an admin.",
   "เข้าเล่นไม่ได้ในตอนนี้ กรุณาลองใหม่อีกครั้ง": "Couldn't open it right now. Please try again.",
   "ยอดเครดิตไม่พอ ถ้ายังมีหน้าเล่นเปิดค้างอยู่ ให้ออกก่อนแล้วถอนอีกครั้ง": "Not enough credit. If a play screen is still open, leave it and withdraw again.",
-  "ทุกค่ายเล่นบนเว็บนี้ได้เลย ไม่ต้องดาวน์โหลดแอปหรือจำรหัสแยก สล็อต คาสิโน กีฬา หวย การ์ด โป๊กเกอร์ และยิงปลา รวมอยู่ในส่วน “รวมทุกค่าย” บนหน้าแรก": "Every provider plays right on this site, with no app to download and no extra passwords to remember. Slots, casino, sports, lottery, cards, poker and fishing are all in the “All providers” section of the home page.",
+  "ทุกค่ายเล่นบนเว็บนี้ได้เลย ไม่ต้องดาวน์โหลดแอปหรือจำรหัสแยก สล็อต คาสิโน กีฬา การ์ด โป๊กเกอร์ และยิงปลา รวมอยู่ในส่วน “รวมทุกค่าย” บนหน้าแรก": "Every provider plays right on this site, with no app to download and no extra passwords to remember. Slots, casino, sports, cards, poker and fishing are all in the “All providers” section of the home page.",
   "เลือกหมวดด้านบน หรือพิมพ์ชื่อค่ายหรือเกมในช่องค้นหา": "Pick a category at the top, or type a provider or game name in the search box",
   "กดค่ายที่ชอบ ถ้าค่ายมีหลายเกมให้เลือกเกมก่อน ระบบพาเข้าเล่นทันที": "Tap a provider (pick a game first if it lists several) and you're in right away",
   "เครดิตที่ฝากเข้าให้อัตโนมัติ 1 บาท = 1 เครดิต กดปุ่มกลับในหน้าเล่นเพื่อกลับมาที่เว็บ": "Deposits arrive as credit automatically, 1 baht = 1 credit. Use the home button on the play screen to come back to the site.",

@@ -1,6 +1,6 @@
 "use client";
 
-import { Cherry, ChevronRight, Dices, ExternalLink, Fish, Football, Loader2, Search, Spade, Ticket, Wrench, X, type LucideIcon } from "lucide-react";
+import { Cherry, ChevronRight, Dices, ExternalLink, Fish, Football, Loader2, Search, Spade, Wrench, X, type LucideIcon } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -8,11 +8,11 @@ import { useI18n } from "@/i18n/client";
 import { cx } from "@/lib/format";
 import { watchFrameBlocked } from "@/lib/frame-block";
 import { optimisable } from "@/lib/game-images";
-import { CATEGORIES, searchKey, type Category } from "@/lib/game-products";
+import { CATEGORIES, searchKey } from "@/lib/game-products";
 import { refreshMember, useAppState } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { launchGameAction, lobbyGamesAction, searchGamesAction } from "@/server/actions";
-import type { FoundGame, LobbyGame, LobbyProvider, ProviderShelf } from "@/server/lobby";
+import type { FoundGame, LobbyCategory, LobbyGame, LobbyProvider, ProviderShelf } from "@/server/lobby";
 import { GameIcon, type GameIconName } from "../game-icon";
 import { Picture } from "../picture";
 import { PokerChip } from "../poker-chip-icon";
@@ -25,28 +25,29 @@ import { Sheet } from "../sheet";
  * game's exit button leads back here. Games play with the member's main balance itself (seamless wallet).
  */
 
+/** Every tab but lottery, which the site does not offer (server/lobby.ts). */
+const LOBBY_TABS = CATEGORIES.filter((c): c is LobbyCategory => c !== "lotto");
+
 /**
  * Each tab's icon, and the hue its tiles are lit with (a provider or game without a picture shows it).
- * Casino is the roulette, cards the dealer showing her aces, poker the aces on a stack of chips, lotto the
- * 7-8-9 balls on a ticket.
+ * Casino is the roulette, cards the dealer showing her aces, poker the aces on a stack of chips.
  */
-const TABS: Record<Category, { label: string; icon: GameIconName; Glyph: LucideIcon; hue: number }> = {
+const TABS: Record<LobbyCategory, { label: string; icon: GameIconName; Glyph: LucideIcon; hue: number }> = {
   slot: { label: "สล็อต", icon: "slot-machine", Glyph: Cherry, hue: 85 },
   casino: { label: "คาสิโน", icon: "casino", Glyph: Dices, hue: 315 },
   sport: { label: "กีฬา", icon: "sport", Glyph: Football, hue: 150 },
-  lotto: { label: "หวย", icon: "lotto", Glyph: Ticket, hue: 95 },
   card: { label: "การ์ด", icon: "card", Glyph: Spade, hue: 330 },
   poker: { label: "โป๊กเกอร์", icon: "poker", Glyph: PokerChip, hue: 285 },
   fishing: { label: "ยิงปลา", icon: "fishing", Glyph: Fish, hue: 215 },
 };
 
 /** The line icon of a kind (lucide, one stroke weight everywhere), for its round button and its card. */
-function KindGlyph({ kind, className }: { kind: Category; className: string }) {
+function KindGlyph({ kind, className }: { kind: LobbyCategory; className: string }) {
   const { Glyph } = TABS[kind];
   return <Glyph aria-hidden strokeWidth={1.75} className={className} />;
 }
 
-const tint = (category: Category) => ({ "--h": TABS[category].hue }) as CSSProperties;
+const tint = (category: LobbyCategory) => ({ "--h": TABS[category].hue }) as CSSProperties;
 
 /** Matches the server's SEARCH_MIN: one letter would find nearly everything. */
 const SEARCH_MIN = 2;
@@ -295,9 +296,9 @@ export function GameLobby({ providers, picks, shelves }: { providers: LobbyProvi
   const { t } = useI18n();
   const launcher = useLauncher();
   // Only the kinds with a provider in them (AMB has no fishing provider of its own, for one), in the usual order.
-  const filled = CATEGORIES.filter((c) => providers.some((p) => p.category === c));
-  const tabs: readonly Category[] = filled.length > 0 ? filled : CATEGORIES;
-  const [tab, setTab] = useState<Category>(() => tabs[0] ?? "slot");
+  const filled = LOBBY_TABS.filter((c) => providers.some((p) => p.category === c));
+  const tabs: readonly LobbyCategory[] = filled.length > 0 ? filled : LOBBY_TABS;
+  const [tab, setTab] = useState<LobbyCategory>(() => tabs[0] ?? "slot");
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
   const [sheet, setSheet] = useState<{ provider: LobbyProvider; open: boolean } | null>(null);
@@ -324,7 +325,7 @@ export function GameLobby({ providers, picks, shelves }: { providers: LobbyProvi
     loadGames(p);
   };
 
-  const pick = (c: Category) => {
+  const pick = (c: LobbyCategory) => {
     setTab(c);
     setShowAll(false);
   };
@@ -351,7 +352,7 @@ export function GameLobby({ providers, picks, shelves }: { providers: LobbyProvi
           <p className="panel mx-4 px-5 py-9 text-center leading-relaxed text-pretty text-mist">{t("กำลังเตรียมห้องเล่น อีกสักครู่กลับมาใหม่นะ")}</p>
         ) : (
           <>
-            {/* The kinds of game, a row of round buttons that scrolls sideways */}
+            {/* The kinds of game, a row of round buttons filling the width */}
             <div role="tablist" aria-label={t("หมวดหมู่")} onKeyDown={onTabKey} className="cat-rail no-scrollbar">
               {tabs.map((c, i) => (
                 <button
@@ -473,7 +474,7 @@ function GameRow({
   provider?: LobbyProvider;
   games: FoundGame[];
   launcher: Launcher;
-  categoryOf: (productId: string) => Category;
+  categoryOf: (productId: string) => LobbyCategory;
   onSeeAll?: () => void;
 }) {
   const { t } = useI18n();
@@ -577,7 +578,7 @@ function ProviderCard({ provider: p, busy, onOpen }: { provider: LobbyProvider; 
   );
 }
 
-function GameTile({ game, productId, provider, category, launcher }: { game: LobbyGame; productId: string; provider?: string; category: Category; launcher: Launcher }) {
+function GameTile({ game, productId, provider, category, launcher }: { game: LobbyGame; productId: string; provider?: string; category: LobbyCategory; launcher: Launcher }) {
   const { t } = useI18n();
   const busy = launcher.busy === `${productId}:${game.code}`;
   const name = game.name !== game.code ? game.name : prettyCode(game.code);
@@ -655,7 +656,7 @@ function ProviderGames({ provider, games, launcher, onRetry }: { provider: Lobby
 type Found = { key: string; providers: LobbyProvider[]; games: FoundGame[]; error: string | null };
 
 /** What the lobby's search found, asked a moment after typing stops. */
-function SearchResults({ query, launcher, onChoose, categoryOf }: { query: string; launcher: Launcher; onChoose: (p: LobbyProvider) => void; categoryOf: ReadonlyMap<string, Category> }) {
+function SearchResults({ query, launcher, onChoose, categoryOf }: { query: string; launcher: Launcher; onChoose: (p: LobbyProvider) => void; categoryOf: ReadonlyMap<string, LobbyCategory> }) {
   const { t } = useI18n();
   const key = searchKey(query);
   const [found, setFound] = useState<Found | null>(null);

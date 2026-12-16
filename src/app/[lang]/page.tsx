@@ -42,7 +42,7 @@ export default async function HomePage() {
   const brand = site?.brand.name ?? SITE.name;
   return (
     <>
-      <h1 className="sr-only">{t("{name} ครบทุกสนาม สล็อต คาสิโน กีฬา หวย ยิงปลา จบในเว็บเดียว", { name: brand })}</h1>
+      <h1 className="sr-only">{t("{name} ครบทุกสนาม สล็อต คาสิโน กีฬา ยิงปลา จบในเว็บเดียว", { name: brand })}</h1>
       <JoinOpener />
       {/* The page opens like a game portal: staff's offers, the member's wallet, the news, the games */}
       <PromoCarousel banners={banners} />

@@ -54,7 +54,7 @@ export async function invitePreviewPage(
       : `${base}${own}`
     : `${base}/brand/share-arena.jpg`;
   const title = t("เพื่อนชวนคุณมาเล่น {brand}", { brand });
-  const description = t("ครบทุกสนาม จบในเว็บเดียว สล็อต คาสิโน กีฬา หวย สมัครด้วยเบอร์มือถือ เข้าเล่นได้ทันที");
+  const description = t("ครบทุกสนาม จบในเว็บเดียว สล็อต คาสิโน กีฬา สมัครด้วยเบอร์มือถือ เข้าเล่นได้ทันที");
   const meta = [
     ["og:type", "website"],
     ["og:site_name", brand],

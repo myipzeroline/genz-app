@@ -71,7 +71,7 @@ export function SiteFooter() {
         <BrandMark place="footer" />
       </p>
       <p className="mt-2 max-w-[36ch]">
-        {site?.brand.tagline ?? t("ครบทุกสนาม จบในเว็บเดียว สล็อต คาสิโน กีฬา หวย การ์ด และยิงปลา บัญชีเดียวเล่นได้ทุกค่าย สมัครด้วยเบอร์มือถือ มีแอดมินดูแลตลอด 24 ชั่วโมง")}
+        {site?.brand.tagline ?? t("ครบทุกสนาม จบในเว็บเดียว สล็อต คาสิโน กีฬา การ์ด และยิงปลา บัญชีเดียวเล่นได้ทุกค่าย สมัครด้วยเบอร์มือถือ มีแอดมินดูแลตลอด 24 ชั่วโมง")}
       </p>
 
       {/* How members pay: the gateway members deposit through, and every bank they can link */}

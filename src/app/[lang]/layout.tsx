@@ -65,12 +65,12 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(SITE.url),
     title: {
-      default: brand?.name ? (brand.tagline ? `${brand.name} | ${brand.tagline}` : brand.name) : t("{name} | สล็อต คาสิโน กีฬา หวย ครบทุกสนาม จบในเว็บเดียว", { name }),
+      default: brand?.name ? (brand.tagline ? `${brand.name} | ${brand.tagline}` : brand.name) : t("{name} | สล็อต คาสิโน กีฬา ครบทุกสนาม จบในเว็บเดียว", { name }),
       template: `%s | ${name}`,
     },
     description:
       brand?.description ??
-      t("{name} ครบทุกสนาม จบในเว็บเดียว สล็อต คาสิโน กีฬา หวย การ์ด โป๊กเกอร์ และยิงปลาจากหลายสิบค่าย บัญชีเดียวเล่นได้ทุกค่าย สมัครด้วยเบอร์มือถือ เครดิตเข้าอัตโนมัติ เช็คอินและหมุนกงล้อรับรางวัลทุกวัน สำหรับผู้มีอายุ 18 ปีขึ้นไป", { name }),
+      t("{name} ครบทุกสนาม จบในเว็บเดียว สล็อต คาสิโน กีฬา การ์ด โป๊กเกอร์ และยิงปลาจากหลายสิบค่าย บัญชีเดียวเล่นได้ทุกค่าย สมัครด้วยเบอร์มือถือ เครดิตเข้าอัตโนมัติ เช็คอินและหมุนกงล้อรับรางวัลทุกวัน สำหรับผู้มีอายุ 18 ปีขึ้นไป", { name }),
     applicationName: name,
     icons: { icon: icon ?? "/brand/icon.png", apple: icon ?? "/brand/apple-icon.png" },
     // Opened from the home screen (see the install bar), the site runs full screen like an app.
