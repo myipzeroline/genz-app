@@ -292,8 +292,9 @@ export async function launchGame(
   if (!user || user.role !== "member" || user.status !== "active") return { ok: false, error: "blocked" };
   if (await isBlocked({ phone: user.phone, bankCode: user.bank_code, bankAccount: user.bank_account, name: user.name, bankName: user.bank_name }))
     return { ok: false, error: "blocked" };
-  // Where the game's exit button leads: the home page (the lobby), in the member's language.
-  const home = `${SITE.url.replace(/\/+$/, "")}${lang === "th" ? "" : `/${lang}`}`;
+  // Where the game's exit button leads: a page that closes the site's game window (or, for a game opened in
+  // its own tab, goes to the home page in the member's language): app/api/game-exit.
+  const home = `${SITE.url.replace(/\/+$/, "")}/api/game-exit?lang=${lang}`;
   try {
     const url = await ambLogin({
       username: ambUsername(ambPrefix(), userId),

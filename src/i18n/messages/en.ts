@@ -203,6 +203,8 @@ const messages: Messages = {
   "ดาวน์โหลดแอป": "Download the app",
   "เล่นบนเว็บ": "Play on the web",
   // components/home/game-lobby.tsx (rows) and weekly-podium.tsx
+  "เปิดในแท็บใหม่": "Open in a new tab",
+  "ปิดเกม": "Close the game",
   "เกมแนะนำ": "Recommended",
   "ดูทั้งหมด": "See all",
   "ดูทั้งหมด {n} ค่าย": "See all {n} providers",
