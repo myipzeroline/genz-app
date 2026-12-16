@@ -571,7 +571,7 @@ function AccountSheet() {
           <div className="mt-5 border-t border-velvet-700 pt-4">
             <p className="text-sm text-mist">{t("ยอดเงินคงเหลือ")}</p>
             <p className="mt-1 text-[1.75rem] leading-none font-semibold tabular-nums text-cream">
-              {member.gameBalance === null && member.game ? "-" : `฿${formatMoney(totalBalance(member) / 100)}`}
+              {`฿${formatMoney(totalBalance(member) / 100)}`}
             </p>
           </div>
 

@@ -161,7 +161,7 @@ function Quest() {
   const { member } = useAppState();
   const { openAuth } = useUI();
 
-  const funded = !!member && !!member.bank && (member.siteBalance > 0 || (member.gameBalance ?? 0) > 0 || member.totalBets > 0);
+  const funded = !!member && !!member.bank && (member.siteBalance > 0 || member.totalBets > 0);
   const played = !!member && member.totalBets > 0;
   const done = [!!member, funded, played];
   const current = done.indexOf(false);

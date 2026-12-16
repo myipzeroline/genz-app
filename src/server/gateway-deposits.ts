@@ -198,7 +198,7 @@ export async function createGatewayDeposit(
   returnUrl: string | null,
   now = Date.now(),
 ): Promise<Ok | Fail> {
-  const locked = await withLock(`pm-gateway-deposit:${userId}`, async (): Promise<Ok | Fail> => {
+  const locked = await withLock(`genz-gateway-deposit:${userId}`, async (): Promise<Ok | Fail> => {
     const user = await q1<Payer & { status: string }>("SELECT phone, status, bank_code, bank_account, bank_name FROM users WHERE id = ? AND role = 'member'", userId);
     if (!user || user.status !== "active") return fail("บัญชีของคุณใช้งานไม่ได้ในตอนนี้ กรุณาติดต่อแอดมิน");
     const { phone, bank_code, bank_account, bank_name } = user;

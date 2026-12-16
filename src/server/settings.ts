@@ -9,7 +9,7 @@ import { DEFAULT_LOGIN_POPUP, type LoginPopup } from "@/server/rules/login-popup
 
 /**
  * The settings staff edit in the back office (/settings, /activities), read from the `settings`
- * table and merged over the same defaults the back office uses (../pussymobi-console/src/server/catalog.ts).
+ * table and merged over the same defaults the back office uses (../genz-console/src/server/catalog.ts).
  */
 
 export interface WalletSettings {
@@ -63,7 +63,7 @@ const DEFAULTS = {
     phone: "02-000-0000",
     announcement: "",
     announcementI18n: {},
-    // From the pussy888 days (an app to download); Kickoff's games open on the site, so these are no longer shown.
+    // From the pussy888 days (an app to download); AMB's games open on the site, so these are no longer shown.
     gameAndroidUrl: "",
     gameIosUrl: "",
   } as SiteSettings,

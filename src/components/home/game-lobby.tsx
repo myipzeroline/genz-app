@@ -8,7 +8,7 @@ import objGames from "@/assets/art/obj-games.webp";
 import { useI18n } from "@/i18n/client";
 import { cx } from "@/lib/format";
 import { optimisable } from "@/lib/game-images";
-import { CATEGORIES, searchKey, type Category } from "@/lib/kickoff-lobby";
+import { CATEGORIES, searchKey, type Category } from "@/lib/game-products";
 import { useAppState } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { launchGameAction, lobbyGamesAction, searchGamesAction } from "@/server/actions";
@@ -19,10 +19,10 @@ import { SectionHeading } from "../section-heading";
 import { Sheet } from "../sheet";
 
 /**
- * The game lobby: Kickoff's providers under seven category tabs across the top, three to a row. A provider
- * that lists its games opens them in a sheet; one that does not opens its own lobby straight away. Search
- * finds providers and games by name. Guests browse everything; opening a game asks them to sign in.
- * Games open in this tab, at the address Kickoff gives; the game's home button leads back here.
+ * The game lobby: AMB SuperAPI's providers under seven category tabs across the top, three to a row. A
+ * provider opens its games in a sheet. Search finds providers and games by name. Guests browse everything;
+ * opening a game asks them to sign in. Games open in this tab, at the address AMB gives; the game's exit
+ * button leads back here. Games play with the member's main balance itself (seamless wallet).
  */
 
 /**
@@ -98,11 +98,11 @@ function Wordmark({ name }: { name: string }) {
   );
 }
 
-type Launcher = { busy: string | null; start: (lobbyId: number, gameCode?: string) => void };
+type Launcher = { busy: string | null; start: (productId: string, gameCode: string) => void };
 
-/** Opens a game: guests are asked to sign in; members go to the address Kickoff gives, in this tab. */
+/** Opens a game: guests are asked to sign in; members go to the address AMB gives, in this tab. */
 function useLauncher(): Launcher {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { member } = useAppState();
   const { openAuth } = useUI();
   const [busy, setBusy] = useState<string | null>(null);
@@ -116,15 +116,15 @@ function useLauncher(): Launcher {
     return () => window.removeEventListener("pageshow", restored);
   }, []);
 
-  const start = (lobbyId: number, gameCode = "") => {
+  const start = (productId: string, gameCode: string) => {
     if (busy) return;
     if (!member) {
       toast(t("เข้าสู่ระบบก่อน แล้วเข้าเล่นได้เลย"));
       openAuth("login");
       return;
     }
-    setBusy(`${lobbyId}:${gameCode}`);
-    launchGameAction({ lobbyId, gameCode }).then(
+    setBusy(`${productId}:${gameCode}`);
+    launchGameAction({ productId, gameCode, lang: locale }).then(
       (r) => {
         // On the way to the game the spinner stays until the browser leaves.
         if (r.ok) return void window.location.assign(r.data.url);
@@ -146,10 +146,13 @@ export function GameLobby({ providers }: { providers: LobbyProvider[] }) {
   const tabsId = useId();
   const { t } = useI18n();
   const launcher = useLauncher();
-  const [tab, setTab] = useState<Category>(() => CATEGORIES.find((c) => providers.some((p) => p.category === c)) ?? "slot");
+  // Only the tabs with a provider in them (AMB has no fishing provider of its own, for one), in the usual order.
+  const filled = CATEGORIES.filter((c) => providers.some((p) => p.category === c));
+  const tabs: readonly Category[] = filled.length > 0 ? filled : CATEGORIES;
+  const [tab, setTab] = useState<Category>(() => tabs[0] ?? "slot");
   const [query, setQuery] = useState("");
   const [sheet, setSheet] = useState<{ provider: LobbyProvider; open: boolean } | null>(null);
-  const [games, setGames] = useState<Record<number, LobbyGame[] | "failed">>({});
+  const [games, setGames] = useState<Record<string, LobbyGame[] | "failed">>({});
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const searching = searchKey(query).length >= SEARCH_MIN;
@@ -166,19 +169,18 @@ export function GameLobby({ providers }: { providers: LobbyProvider[] }) {
 
   const choose = (p: LobbyProvider) => {
     if (p.maintenance) return;
-    if (!p.hasGames) return launcher.start(p.id);
     setSheet({ provider: p, open: true });
     loadGames(p);
   };
 
   // Left and right (or Home and End) move between the tabs, as in any tab list.
   const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const at = CATEGORIES.indexOf(tab);
-    const next = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: CATEGORIES.length - 1 }[e.key];
+    const at = tabs.indexOf(tab);
+    const next = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[e.key];
     if (next === undefined) return;
     e.preventDefault();
-    const i = (next + CATEGORIES.length) % CATEGORIES.length;
-    setTab(CATEGORIES[i]);
+    const i = (next + tabs.length) % tabs.length;
+    setTab(tabs[i]);
     tabRefs.current[i]?.focus();
   };
 
@@ -204,7 +206,7 @@ export function GameLobby({ providers }: { providers: LobbyProvider[] }) {
           ) : (
             <>
               <div role="tablist" aria-label={t("หมวดหมู่")} onKeyDown={onTabKey} className="lobby-tabs mt-3">
-                {CATEGORIES.map((c, i) => (
+                {tabs.map((c, i) => (
                   <button
                     key={c}
                     ref={(el) => {
@@ -315,7 +317,8 @@ function ProviderCard({ provider: p, busy, onOpen }: { provider: LobbyProvider; 
         {/* The tile's own art: what shows until (or unless) a picture covers it */}
         <Wordmark name={p.name} />
         {p.image ? (
-          <Picture src={p.image} cdnWidth={320} alt="" fill sizes={TILE_SIZES} className="object-cover" />
+          // An icon fills the tile; a wide logo is shown whole on the tile's own art.
+          <Picture src={p.image} cdnWidth={320} alt="" fill sizes={TILE_SIZES} className={p.imageFit === "contain" ? "object-contain p-2" : "object-cover"} />
         ) : p.cover ? (
           <RemoteImage src={p.cover} />
         ) : null}
@@ -339,12 +342,12 @@ function ProviderCard({ provider: p, busy, onOpen }: { provider: LobbyProvider; 
   );
 }
 
-function GameTile({ game, lobbyId, provider, category, launcher }: { game: LobbyGame; lobbyId: number; provider?: string; category: Category; launcher: Launcher }) {
+function GameTile({ game, productId, provider, category, launcher }: { game: LobbyGame; productId: string; provider?: string; category: Category; launcher: Launcher }) {
   const { t } = useI18n();
-  const busy = launcher.busy === `${lobbyId}:${game.code}`;
+  const busy = launcher.busy === `${productId}:${game.code}`;
   const name = game.name !== game.code ? game.name : prettyCode(game.code);
   return (
-    <button type="button" onClick={() => launcher.start(lobbyId, game.code)} aria-busy={busy || undefined} className="game-tile group">
+    <button type="button" onClick={() => launcher.start(productId, game.code)} aria-busy={busy || undefined} className="game-tile group">
       <span className="game-art aspect-square" style={tint(category)}>
         <span className="absolute inset-0 grid place-items-center">
           <GameIcon name={TABS[category].icon} size={40} className="size-10 opacity-90" />
@@ -400,7 +403,7 @@ function ProviderGames({ provider, games, launcher, onRetry }: { provider: Lobby
         <ul className="grid grid-cols-3 gap-x-2.5 gap-y-4">
           {matching.slice(0, shown).map((g) => (
             <li key={g.code}>
-              <GameTile game={g} lobbyId={provider.id} category={provider.category} launcher={launcher} />
+              <GameTile game={g} productId={provider.id} category={provider.category} launcher={launcher} />
             </li>
           ))}
         </ul>
@@ -417,7 +420,7 @@ function ProviderGames({ provider, games, launcher, onRetry }: { provider: Lobby
 type Found = { key: string; providers: LobbyProvider[]; games: FoundGame[]; error: string | null };
 
 /** What the lobby's search found, asked a moment after typing stops. */
-function SearchResults({ query, launcher, onChoose, categoryOf }: { query: string; launcher: Launcher; onChoose: (p: LobbyProvider) => void; categoryOf: ReadonlyMap<number, Category> }) {
+function SearchResults({ query, launcher, onChoose, categoryOf }: { query: string; launcher: Launcher; onChoose: (p: LobbyProvider) => void; categoryOf: ReadonlyMap<string, Category> }) {
   const { t } = useI18n();
   const key = searchKey(query);
   const [found, setFound] = useState<Found | null>(null);
@@ -471,8 +474,8 @@ function SearchResults({ query, launcher, onChoose, categoryOf }: { query: strin
               <p className="mb-3 font-display text-lg leading-tight text-cream">{t("เกม")}</p>
               <ul className="grid grid-cols-3 gap-x-2.5 gap-y-4">
                 {ready.games.map((g) => (
-                  <li key={`${g.lobbyId}:${g.code}`}>
-                    <GameTile game={g} lobbyId={g.lobbyId} provider={g.provider} category={categoryOf.get(g.lobbyId) ?? "slot"} launcher={launcher} />
+                  <li key={`${g.productId}:${g.code}`}>
+                    <GameTile game={g} productId={g.productId} provider={g.provider} category={categoryOf.get(g.productId) ?? "slot"} launcher={launcher} />
                   </li>
                 ))}
               </ul>

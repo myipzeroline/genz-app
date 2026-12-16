@@ -947,7 +947,7 @@ const messages: Messages = {
   "ดูคำถามทั้งหมดในศูนย์ช่วยเหลือ": "See all questions in the help center",
   "ฝาก ถอน บัญชี และรางวัล มีคำตอบครบ": "Deposits, withdrawals, your account and rewards, all answered",
   "เทิร์นคืออะไร คิดยังไง": "What's turnover, and how is it worked out?",
-  // the game lobby (Kickoff)
+  // the game lobby (AMB SuperAPI)
   "รวมทุกค่าย": "All providers",
   "{providers} ค่าย · {games} เกม": "{providers} providers · {games} games",
   "กำลังเตรียมห้องเล่น อีกสักครู่กลับมาใหม่นะ": "The lobby is being set up. Check back in a moment.",

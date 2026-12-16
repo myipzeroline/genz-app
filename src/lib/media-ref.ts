@@ -1,4 +1,4 @@
-/* A copy of the back office's src/domain/media-ref.ts (../pussymobi-console): change both together. */
+/* A copy of the back office's src/domain/media-ref.ts (../genz-console): change both together. */
 /**
  * Where an image lives, as stored in the database. Pure; the same file in the back office and the
  * member site (src/lib/media-ref.ts there).

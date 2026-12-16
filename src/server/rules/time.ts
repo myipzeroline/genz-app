@@ -1,4 +1,4 @@
-/* A copy of the back office's rules (../pussymobi-console/src/core/rules/time.ts): change both together. */
+/* A copy of the back office's rules (../genz-console/src/core/rules/time.ts): change both together. */
 /** Asia/Bangkok time helpers. Bangkok is UTC+7 with no daylight saving. */
 
 export const BKK_OFFSET_MS = 7 * 60 * 60 * 1000;

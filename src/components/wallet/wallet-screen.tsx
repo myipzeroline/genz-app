@@ -299,18 +299,10 @@ export function WalletScreen({ promotions }: { promotions: Promotion[] }) {
 
 function BalanceCard({ member }: { member: Member }) {
   const { t } = useI18n();
-  const unknown = member.gameBalance === null && member.game !== null;
   return (
     <section aria-label={t("ยอดเงิน")} className="rounded-3xl border border-gold-700 bg-[linear-gradient(160deg,var(--color-ruby-800),var(--color-velvet-900))] p-4">
       <p className="text-sm text-mist">{t("ยอดเงินคงเหลือ")}</p>
-      <p className="mt-1 text-[2rem] leading-none font-semibold text-cream tabular-nums">{unknown ? "-" : `฿${baht(totalBalance(member))}`}</p>
-      {unknown ? (
-        <p className="mt-1.5 text-sm text-mist">{t("โหลดยอดเครดิตไม่ได้ชั่วคราว ลองใหม่อีกครั้ง")}</p>
-      ) : null}
-      {/* Only whole baht move into the game: satang left from a deposit stay in the wallet, not "on their way" */}
-      {member.siteBalance >= 100 ? (
-        <p className="mt-1 text-xs text-gold-300">{t("กำลังเติมเครดิต ฿{amount}", { amount: baht(member.siteBalance - (member.siteBalance % 100)) })}</p>
-      ) : null}
+      <p className="mt-1 text-[2rem] leading-none font-semibold text-cream tabular-nums">{`฿${baht(totalBalance(member))}`}</p>
       {/* Points, cashback and referral earnings live on the Rewards tab; the turnover still owed, on Withdraw */}
     </section>
   );
@@ -1034,8 +1026,8 @@ function WithdrawCard({ member }: { member: Member }) {
   const [amount, setAmount] = useState("");
   const wallet = site?.wallet;
   const value = Number(amount);
-  // What the member holds right now (the game's part unknown: no check, the server has the last word).
-  const available = member.gameBalance === null && member.game !== null ? null : totalBalance(member);
+  // What the member holds right now (the server has the last word).
+  const available: number | null = totalBalance(member);
   const timesLeft = wallet ? Math.max(0, wallet.withdrawPerDay - member.withdrawalsToday) : 1;
   const amountError =
     amount === "" || !wallet

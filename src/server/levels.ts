@@ -3,7 +3,7 @@ import { q1 } from "@/server/db";
 import { memberLevelOf, type LevelSettings, type LevelTier } from "@/server/rules/activities";
 
 /**
- * VIP levels (back office: /activities). A member's level follows their lifetime Kickoff wagers and
+ * VIP levels (back office: /activities). A member's level follows their lifetime game wagers and
  * never goes down; the back office records each level reached (member_levels) and pays its bonus.
  */
 
@@ -18,7 +18,7 @@ export async function reachedLevel(userId: number): Promise<number> {
   }
 }
 
-/** All wagers ever, from Kickoff's reports (satang). */
+/** All wagers ever, summed from the games' transactions (satang). */
 export async function lifetimeBets(userId: number): Promise<number> {
   return Number((await q1<{ s: number | string | null }>("SELECT SUM(bets) AS s FROM game_daily_stats WHERE user_id = ?", userId))?.s ?? 0);
 }

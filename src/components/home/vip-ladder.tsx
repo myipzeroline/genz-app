@@ -13,7 +13,7 @@ import { useActivityRules } from "./activity-rules";
 const baht = (satang: number) => formatMoney(satang / 100, 0);
 
 /**
- * VIP levels as staff set them up (back office: /activities). Lifetime Kickoff wagers lift a member
+ * VIP levels as staff set them up (back office: /activities). Lifetime game wagers lift a member
  * through the tiers; each tier has its weekly cashback rate, daily withdrawal limit and a bonus paid
  * once on reaching it. Hidden while levels are switched off.
  */

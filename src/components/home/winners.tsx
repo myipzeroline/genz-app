@@ -8,7 +8,7 @@ import { SectionHeading } from "../section-heading";
 const MEDALS = ["medal-1", "medal-2", "medal-3"] as const;
 const PEDESTAL = ["h-20", "h-14", "h-10"];
 
-/** The members who won most in Kickoff over the last 7 days, from its reports. Shown once there are three. */
+/** The members who won most in the games over the last 7 days, from the daily game figures. Shown once there are three. */
 export async function Winners({ winners }: { winners: Win[] }) {
   const { t } = await getI18n();
   if (winners.length < 3) return null;

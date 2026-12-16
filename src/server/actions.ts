@@ -3,12 +3,12 @@
 import { cookies } from "next/headers";
 import { authLog, changePassword, checkLogin, createSession, REF_COOKIE, registerMember, revokeSession } from "@/server/auth";
 import { checkIn, claimMission, redeemItem, spinWheel } from "@/server/activities";
-import { cancelDeposit, claimReward, confirmDeposit, createDeposit, intoGame, redeemVoucher, requestWithdrawal, setBankAccount, attachSlip } from "@/server/finance";
-import { ensureGameAccount, gameLoginOf, repairGameAccount } from "@/server/game-accounts";
-import { launchUrl } from "@/server/kickoff";
+import { cancelDeposit, claimReward, confirmDeposit, createDeposit, redeemVoucher, requestWithdrawal, setBankAccount, attachSlip } from "@/server/finance";
+import { launchGame } from "@/server/games";
+import { isProductId } from "@/lib/game-products";
 import { getLobby, getProviderGames, searchLobby, type FoundGame, type LobbyGame, type LobbyProvider } from "@/server/lobby";
 import { BLOCKED_MESSAGE, memberBlocked } from "@/server/blocklist";
-import { forgetLive, memberHistory, memberState, reviewWait, type HistoryRow, type MemberState } from "@/server/member";
+import { memberHistory, memberState, reviewWait, type HistoryRow, type MemberState } from "@/server/member";
 import { limitLocal, limitShared } from "@/server/ratelimit";
 import { clientInfo } from "@/server/request";
 import { clearSessionCookie, currentMemberId, sessionToken, setSessionCookie } from "@/server/session";
@@ -43,9 +43,9 @@ const PHONE = /^0[689]\d{8}$/;
 
 const minutes = (ms: number) => Math.max(1, Math.ceil(ms / 60_000));
 
-/** The member's state after an action, with the game balance read fresh. */
+/** The member's state after an action. */
 async function fresh(userId: number) {
-  return memberState(userId, { fresh: true });
+  return memberState(userId);
 }
 
 async function member(): Promise<number | null> {
@@ -54,12 +54,10 @@ async function member(): Promise<number | null> {
 
 /* ---------- sign-up, sign-in, sign-out ---------- */
 
-/** Sign in on this device and make sure there is a game account (a Kickoff hiccup must not block signing in). */
+/** Sign in on this device (games need nothing more: AMB makes the player on the member's first game). */
 async function signIn(userId: number, ip: string | null, userAgent: string | null) {
   const session = await createSession(userId, { ip, userAgent });
   await setSessionCookie(session.token, session.expiresAt);
-  const account = await ensureGameAccount(userId).catch(() => ({ ok: false as const }));
-  if (account.ok) await intoGame(userId, ip);
 }
 
 export async function registerAction(input: { phone: string; password: string; referral?: string }): Promise<Result> {
@@ -156,10 +154,9 @@ export async function changePasswordAction(input: { current: string; next: strin
 /* ---------- the game lobby ---------- */
 
 /** One provider's games, for the lobby's game sheet (guests browse too). */
-export async function lobbyGamesAction(lobbyId: number): Promise<Result<{ games: LobbyGame[] }>> {
-  const id = Number(lobbyId);
-  if (!Number.isInteger(id) || id <= 0) return no("ไม่พบค่ายนี้");
-  return { ok: true, data: { games: await getProviderGames(id) } };
+export async function lobbyGamesAction(productId: string): Promise<Result<{ games: LobbyGame[] }>> {
+  if (!isProductId(productId)) return no("ไม่พบค่ายนี้");
+  return { ok: true, data: { games: await getProviderGames(productId) } };
 }
 
 /** Providers and games matching what was typed in the lobby's search (guests too). */
@@ -170,49 +167,31 @@ export async function searchGamesAction(text: string): Promise<Result<{ provider
 }
 
 /**
- * Open a game. Money waiting in the website wallet goes into the game first; then the member's Kickoff
- * player signs in to Kickoff's lobby and Kickoff answers with the game's address, which the browser
- * opens. Only providers members can see, not under maintenance, and only games they list.
+ * Open a game: AMB SuperAPI answers with the game's address, which the browser opens. The game plays with
+ * the member's main balance itself (seamless wallet), so nothing moves first. Only providers members can
+ * see, and only games they list.
  */
-export async function launchGameAction(input: { lobbyId: number; gameCode?: string }): Promise<Result<{ url: string }>> {
+export async function launchGameAction(input: { productId: string; gameCode: string; lang?: string }): Promise<Result<{ url: string }>> {
   const userId = await member();
   if (!userId) return signInFirst;
   if (!limitLocal(`launch:${userId}`, 20, 60_000).ok) return no("กดเข้าเล่นถี่เกินไป รอสักครู่แล้วลองใหม่");
-  const lobbyId = Number(input?.lobbyId);
+  const productId = String(input?.productId ?? "");
   const code = String(input?.gameCode ?? "")
     .trim()
-    .slice(0, 80);
-  const provider = (await getLobby()).find((p) => p.id === lobbyId);
+    .slice(0, 120);
+  if (!isProductId(productId) || !code) return no("ไม่พบเกมนี้");
+  const provider = (await getLobby()).find((p) => p.id === productId);
   if (!provider) return no("ไม่พบค่ายนี้");
-  if (provider.maintenance) return no("ค่ายนี้ปิดปรับปรุงชั่วคราว ลองค่ายอื่นก่อนนะ");
-  if (provider.hasGames && !(await getProviderGames(lobbyId)).some((g) => g.code === code)) return no("ไม่พบเกมนี้");
+  if (!(await getProviderGames(productId)).some((g) => g.code === code)) return no("ไม่พบเกมนี้");
   const user = await q1<{ status: string }>("SELECT status FROM users WHERE id = ?", userId);
   if (user?.status !== "active") return no("บัญชีนี้ยังเข้าเล่นไม่ได้ในตอนนี้ กรุณาติดต่อแอดมิน");
   if (await memberBlocked(userId)) return no(BLOCKED_MESSAGE);
-  const account = await ensureGameAccount(userId);
-  if (!account.ok) return no("เข้าเล่นไม่ได้ในตอนนี้ กรุณาลองใหม่อีกครั้ง");
   const client = await clientInfo();
-  // Money waiting in the website wallet goes in first; a hiccup there still opens the game.
-  await intoGame(userId, client.ip);
-  forgetLive(account.account.username);
-  const args = {
-    lobbyId,
-    gameCode: provider.hasGames ? code : "",
-    mobile: /Mobi|Android|iPhone|iPad/i.test(client.userAgent ?? ""),
-    ip: client.ip ?? "127.0.0.1",
-    homePage: SITE.url,
-  };
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const login = await gameLoginOf(userId);
-    if (!login) break;
-    try {
-      return { ok: true, data: { url: await launchUrl(login, args) } };
-    } catch (error) {
-      console.error("[launch]", error instanceof Error ? error.message : error);
-      // Kickoff refusing the player: its registration may never have finished. Repaired once.
-      if (attempt > 0 || !(await repairGameAccount(userId).catch(() => false))) break;
-    }
-  }
+  const lang = isLocale(input?.lang) ? input.lang : "th";
+  const r = await launchGame(userId, productId, code, /Mobi|Android|iPhone|iPad/i.test(client.userAgent ?? ""), lang);
+  if (r.ok) return { ok: true, data: { url: r.url } };
+  if (r.error === "blocked") return no("บัญชีนี้ยังเข้าเล่นไม่ได้ในตอนนี้ กรุณาติดต่อแอดมิน");
+  if (r.error === "notFound") return no("ไม่พบเกมนี้");
   return no("เข้าเล่นไม่ได้ในตอนนี้ กรุณาลองใหม่อีกครั้ง");
 }
 
@@ -318,8 +297,6 @@ export async function withdrawAction(input: { amount: number }): Promise<Result>
   if (!limit.ok) return no("ส่งคำขอถี่เกินไป ลองใหม่ในอีก {n} นาที", { n: minutes(limit.retryAfterMs) });
   const client = await clientInfo();
   const r = await requestWithdrawal(userId, Math.round(Number(input?.amount) * 100), client.ip);
-  const account = await q1<{ username: string }>("SELECT username FROM game_accounts WHERE user_id = ?", userId);
-  if (account) forgetLive(account.username);
   if (!r.ok) return r;
   return { ok: true, message: "ส่งคำขอถอน ฿{amount} แล้ว รอเจ้าหน้าที่โอนเข้าบัญชีของคุณ", vars: { amount: Number(input.amount).toLocaleString("en-US") }, member: await fresh(userId) };
 }
@@ -330,7 +307,6 @@ export async function claimAction(from: "cashback" | "affiliate"): Promise<Resul
   if (from !== "cashback" && from !== "affiliate") return no("ไม่พบรายการนี้");
   const r = await claimReward(userId, from);
   if (!r.ok) return r;
-  await intoGame(userId, (await clientInfo()).ip);
   return {
     ok: true,
     message: from === "cashback" ? "รับยอดเงินคืน ฿{amount} เป็นเครดิตแล้ว" : "รับค่าแนะนำ ฿{amount} เป็นเครดิตแล้ว",
@@ -346,7 +322,6 @@ export async function voucherAction(code: string): Promise<Result> {
   if (!limit.ok) return no("กรอกคูปองบ่อยเกินไป ลองใหม่ในอีก {n} นาที", { n: minutes(limit.retryAfterMs) });
   const r = await redeemVoucher(userId, String(code ?? "").slice(0, 30));
   if (!r.ok) return r;
-  await intoGame(userId, (await clientInfo()).ip);
   return { ok: true, message: "ใช้คูปองแล้ว รับเครดิต ฿{amount}", vars: { amount: (r.amount / 100).toLocaleString("en-US", { maximumFractionDigits: 2 }) }, member: await fresh(userId) };
 }
 
@@ -364,7 +339,6 @@ export async function spinAction(): Promise<Result<{ slot: number; prize: number
   if (!limitLocal(`spin:${userId}`, 10, 10_000).ok) return no("หมุนถี่เกินไป รอสักครู่");
   const r = await spinWheel(userId);
   if (!r.ok) return r;
-  if (r.prize > 0) await intoGame(userId, (await clientInfo()).ip);
   return { ok: true, data: { slot: r.slot, prize: r.prize, spinsLeft: r.spinsLeft }, member: await fresh(userId) };
 }
 
@@ -392,6 +366,5 @@ export async function redeemAction(itemId: string): Promise<Result<{ credit: num
   if (!limitLocal(`redeem:${userId}`, 10, 10_000).ok) return no("ลองบ่อยเกินไป รอสักครู่");
   const r = await redeemItem(userId, String(itemId ?? ""));
   if (!r.ok) return r;
-  await intoGame(userId, (await clientInfo()).ip);
   return { ok: true, data: { credit: r.credit }, member: await fresh(userId) };
 }

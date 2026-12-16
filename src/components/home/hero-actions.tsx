@@ -50,7 +50,6 @@ export function HeroActions() {
 function WalletCard({ member }: { member: Member }) {
   const { t, href } = useI18n();
   const tier = useTier(member);
-  const unknown = member.gameBalance === null && member.game !== null;
 
   return (
     <section aria-label={t("กระเป๋าเงิน")} className="mx-4 mt-3 rounded-3xl border border-velvet-700 bg-[linear-gradient(160deg,var(--color-velvet-850),var(--color-velvet-900))] p-4">
@@ -58,11 +57,8 @@ function WalletCard({ member }: { member: Member }) {
         <div>
           <p className="text-sm text-mist">{t("ยอดเงินคงเหลือ")}</p>
           <p className="mt-1.5 text-[1.875rem] leading-none font-semibold text-cream tabular-nums">
-            {unknown ? "-" : <RollingNumber value={totalBalance(member) / 100} prefix="฿" />}
+            <RollingNumber value={totalBalance(member) / 100} prefix="฿" />
           </p>
-          {unknown ? (
-            <p className="mt-1.5 text-xs text-dust">{t("กำลังโหลดยอดเครดิต")}</p>
-          ) : null}
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1.5">
           {tier ? (

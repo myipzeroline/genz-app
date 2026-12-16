@@ -1,4 +1,4 @@
-/* A copy of the back office's bank list (../pussymobi-console/src/domain/banks.ts): change both together. */
+/* A copy of the back office's bank list (../genz-console/src/domain/banks.ts): change both together. */
 /** Bank codes as the back office stores them; names below. */
 export interface Bank {
   code: string;

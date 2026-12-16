@@ -13,7 +13,7 @@ export async function limitShared(bucket: string, max: number, windowMs: number,
 }
 
 type Local = Map<string, { start: number; hits: number }>;
-const local = ((globalThis as unknown as { __pussymobiRate?: Local }).__pussymobiRate ??= new Map());
+const local = ((globalThis as unknown as { __genzRate?: Local }).__genzRate ??= new Map());
 
 /** In-process counter for frequent, low-stakes paths (taps on the wheel, polling). */
 export function limitLocal(bucket: string, max: number, windowMs: number, now = Date.now()): Limit {

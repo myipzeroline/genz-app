@@ -1,4 +1,4 @@
-/* A copy of the back office's rules (../pussymobi-console/src/domain/points.ts): change both together. */
+/* A copy of the back office's rules (../genz-console/src/domain/points.ts): change both together. */
 /**
  * Loyalty points. Members earn them for money coming in: approved deposits and credit staff add
  * through the back office. The rule is "deposit ฿X, get N points", counted per deposit and rounded

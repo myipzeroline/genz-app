@@ -5,10 +5,10 @@ import { useEffect, useId, useState } from "react";
 import { toast } from "sonner";
 import objCoins from "@/assets/art/obj-coins.webp";
 import objGifts from "@/assets/art/obj-gifts.webp";
-import builtInLogo from "@/assets/brand/kick789-logo.webp";
 import { useI18n } from "@/i18n/client";
 import { cardBlob, drawInviteCard, pageFonts } from "@/lib/invite-card";
 import { imageSrc } from "@/lib/media-ref";
+import { SITE } from "@/lib/site";
 import { useSiteInfo } from "@/lib/site-info";
 import { Sheet } from "../sheet";
 
@@ -65,6 +65,7 @@ function InviteCardSheet({
   const [card, setCard] = useState<Card | null>(null);
   const [failed, setFailed] = useState(false);
   const brandLogo = imageSrc(site?.brand.logo, 1200);
+  const brandName = site?.brand.name || SITE.name;
   const host = link.replace(/^https?:\/\//, "").split("/")[0];
 
   // Drawn once the sheet opens (the QR library loads then), in the page's language and fonts.
@@ -75,6 +76,7 @@ function InviteCardSheet({
       const canvas = await drawInviteCard({
         format: "story",
         logo,
+        brand: brandName,
         art: { left: objGifts.src, right: objCoins.src },
         headline: t("มาเล่นด้วยกัน!"),
         sub: t("สแกน QR เพื่อสมัคร แล้วเข้าเล่นได้ทันที"),
@@ -86,11 +88,8 @@ function InviteCardSheet({
       });
       return cardBlob(canvas);
     };
-    // Staff's own logo when they set one; the built-in one if it can't be drawn (another server's picture).
-    (brandLogo
-      ? make(brandLogo).catch(() => make(builtInLogo.src))
-      : make(builtInLogo.src)
-    )
+    // Staff's own logo when they set one; the site's name set as a wordmark otherwise (or if it can't be drawn).
+    (brandLogo ? make(brandLogo).catch(() => make("")) : make(""))
       .then((blob) => {
         if (gone) return;
         setCard({
@@ -102,7 +101,7 @@ function InviteCardSheet({
     return () => {
       gone = true;
     };
-  }, [open, card, brandLogo, code, host, link, t]);
+  }, [open, card, brandLogo, brandName, code, host, link, t]);
 
   useEffect(
     () => () => (card ? URL.revokeObjectURL(card.url) : undefined),

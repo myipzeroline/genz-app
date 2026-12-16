@@ -94,5 +94,5 @@ export function sessionEndTold() {
   if (state.ended) set({ ...state, ended: null });
 }
 
-/** Everything the member holds, in satang: the game credit's worth plus what waits in the website wallet. */
-export const totalBalance = (m: Member) => (m.gameBalance ?? 0) + m.siteBalance;
+/** Everything the member holds, in satang: the main balance, which the games play with directly (AMB seamless). */
+export const totalBalance = (m: Member) => m.siteBalance;

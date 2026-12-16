@@ -1,10 +1,6 @@
 import "server-only";
 import { randomInt } from "node:crypto";
 import { json, q, q1, run, tolerateMissingColumn, touchMember, tx } from "@/server/db";
-import { GAME_STEP } from "@/server/kickoff";
-import { pullFromGame, pushToGame, type PullOutcome } from "@/server/game-wallet";
-import { ensureGameAccount } from "@/server/game-accounts";
-import { syncMember } from "@/server/game-stats";
 import { normalizeAccount } from "@/server/rules/blocklist";
 import { BLOCKED_MESSAGE, isBlocked, memberBlocked } from "@/server/blocklist";
 import { BANKS, memberBanks } from "@/server/rules/banks";
@@ -19,10 +15,10 @@ import { isComeback } from "@/lib/comeback";
  * Money in and out for members. Errors come back as a Thai message (the member site's source
  * language, translated on the screen) with its values.
  *
- * Bank-transfer deposits are approved by staff in the back office, which then pushes the credit into
- * the game; deposits through a payment gateway are in gateway-deposits.ts and credited by the back office's scheduler.
- * A withdrawal takes the credit out of the game first (Kickoff may refuse while the member is in a
- * game), then records the request; staff pay it from the back office.
+ * Bank-transfer deposits are approved by staff in the back office; deposits through a payment gateway are in
+ * gateway-deposits.ts and credited by the back office's scheduler. Either way the money lands in the main
+ * balance, which the games play with directly (AMB SuperAPI's seamless wallet). A withdrawal takes it from
+ * the main balance and records the request; staff pay it from the back office.
  */
 
 export type Fail = { ok: false; message: string; vars?: Record<string, string | number> };
@@ -212,18 +208,14 @@ export async function requestWithdrawal(userId: number, amount: number, ip: stri
   type User = { status: string; balance: number; turnover_required: number; bank_code: string | null; bank_account: string | null; bank_name: string | null; phone: string | null; name: string };
   const read = () =>
     q1<User>("SELECT status, balance, turnover_required, bank_code, bank_account, bank_name, phone, name FROM users WHERE id = ? AND role = 'member'", userId);
-  let user = await read();
+  const user = await read();
   if (!user || user.status !== "active") return fail("บัญชีของคุณใช้งานไม่ได้ในตอนนี้ กรุณาติดต่อแอดมิน");
   if (!user.bank_code || !user.bank_account || !user.bank_name) return fail("กรุณาเพิ่มบัญชีธนาคารก่อนถอนเงิน");
   if (await isBlocked({ phone: user.phone, bankCode: user.bank_code, bankAccount: user.bank_account, name: user.name, bankName: user.bank_name })) {
     return fail("บัญชีนี้ถูกระงับการถอนเงิน กรุณาติดต่อเจ้าหน้าที่");
   }
-  if (Number(user.turnover_required) > 0) {
-    // Read today's play from Kickoff first: the requirement may already be met.
-    await syncMember(userId, now).catch(() => undefined);
-    user = (await read())!;
-    if (Number(user.turnover_required) > 0) return fail("ต้องทำยอดเล่นอีก ฿{amount} จากโบนัสโปรโมชั่นก่อนถอน", { amount: baht(Number(user.turnover_required)) });
-  }
+  // Stakes count down the requirement the moment a game takes them (src/server/games.ts).
+  if (Number(user.turnover_required) > 0) return fail("ต้องทำยอดเล่นอีก ฿{amount} จากโบนัสโปรโมชั่นก่อนถอน", { amount: baht(Number(user.turnover_required)) });
 
   // The member's VIP level may cap what goes out per day (0 = no cap beyond the wallet settings).
   const level = await levelOf(userId, activities.levels);
@@ -262,23 +254,10 @@ export async function requestWithdrawal(userId: number, amount: number, ip: stri
     if (amount > left) return capFail(Math.max(0, left));
   }
 
-  const site = Number(user.balance);
+  if (Number(user.balance) < amount) return fail("ยอดเงินไม่พอ");
   try {
-    if (site >= amount) return { ok: true, id: await tx(record) };
-    // The rest comes out of the game, in whole baht.
-    const need = Math.ceil((amount - site) / GAME_STEP) * GAME_STEP;
-    let id = 0;
-    const outcome: PullOutcome = await pullFromGame(userId, need, { reason: "withdraw", ip }, async () => {
-      id = await record();
-    });
-    if (outcome.status === "done") return { ok: true, id };
-    if (outcome.status === "unknown") return fail("ระบบของค่ายยังไม่ตอบกลับ เครดิตของคุณไม่หาย ลองถอนใหม่อีกครั้งในอีกสักครู่");
-    if (outcome.reason === "insufficient") return fail("ยอดเครดิตไม่พอ ถ้ายังมีหน้าเล่นเปิดค้างอยู่ ให้ออกก่อนแล้วถอนอีกครั้ง");
-    if (outcome.reason === "none") return fail("บัญชีเล่นของคุณยังไม่พร้อม กรุณาติดต่อแอดมิน");
-    return fail("ดึงเครดิตกลับมาไม่สำเร็จ กรุณาติดต่อแอดมิน");
+    return { ok: true, id: await tx(record) };
   } catch (error) {
-    // Credit already taken out of the game for this request goes straight back in.
-    if (site < amount) await intoGame(userId, ip);
     if (error instanceof Refusal) return error.result;
     if (error instanceof InsufficientFundsError) return fail("ยอดเงินไม่พอ");
     throw error;
@@ -291,9 +270,9 @@ class Refusal extends Error {
   }
 }
 
-/* ---------- rewards into the main wallet (and on into the game) ---------- */
+/* ---------- rewards into the main wallet ---------- */
 
-/** Cashback or referral earnings to the main wallet; the caller pushes it into the game. */
+/** Cashback or referral earnings to the main wallet (playable at once). */
 export async function claimReward(userId: number, from: "cashback" | "affiliate", now = Date.now()): Promise<{ ok: true; amount: number } | Fail> {
   const col = from === "cashback" ? "cashback_balance" : "affiliate_balance";
   const type = from === "cashback" ? "cashback_claim" : "aff_transfer";
@@ -326,21 +305,4 @@ export async function redeemVoucher(userId: number, rawCode: string, now = Date.
     await move(userId, "balance", Number(v.value), "voucher", { ref: code, note: `คูปอง ${code}`, now });
     return { ok: true as const, amount: Number(v.value) };
   });
-}
-
-/**
- * Money that reached the website wallet goes on into the game straight away. Makes the game account
- * first when the member has none (an earlier Kickoff hiccup). Never throws: whatever is not moved
- * now, the back office's sweep moves later.
- */
-export async function intoGame(userId: number, ip: string | null): Promise<"done" | "later" | "none"> {
-  try {
-    const account = await ensureGameAccount(userId);
-    if (!account.ok) return "later";
-    const r = await pushToGame(userId, { reason: "reward", ip });
-    return r.status === "done" ? "done" : r.status === "none" ? "none" : "later";
-  } catch (error) {
-    console.error("[game] push failed", error instanceof Error ? error.message : error);
-    return "later";
-  }
 }

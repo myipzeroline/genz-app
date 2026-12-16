@@ -16,7 +16,7 @@ self.addEventListener("push", (event) => {
     data = { body: event.data ? event.data.text() : "" };
   }
   const title =
-    typeof data.title === "string" && data.title ? data.title : "Kick789";
+    typeof data.title === "string" && data.title ? data.title : "Genz";
   event.waitUntil(
     self.registration.showNotification(title, {
       body: typeof data.body === "string" ? data.body : "",

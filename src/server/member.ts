@@ -1,6 +1,5 @@
 import "server-only";
 import { q, q1, tolerateMissingColumn, tolerateMissingTable } from "@/server/db";
-import { isKickoffError, playerInfo } from "@/server/kickoff";
 import { checkinDay, checkinMissing, checkinSince, liveMissions, tournamentWeek } from "@/server/rules/activities";
 import { maskAccount } from "@/server/rules/banks";
 import { dayKey, dayStartMs } from "@/server/rules/time";
@@ -9,17 +8,14 @@ import { pointsOf } from "@/server/points";
 import { levelOf } from "@/server/levels";
 import { depositOptions, gatewayLogoOf, type DepositOptions } from "@/server/gateway-deposits";
 import { memberNumbersQuery } from "@/server/member-numbers";
-import { singleFlight } from "@/server/memo";
 
 /** What the member's screens show, in satang unless named otherwise. Sent to the browser as JSON. */
 export interface MemberState {
   id: number;
   phone: string;
   name: string;
-  /** website wallet: money on its way into the game (normally 0) */
+  /** the main balance: what the member deposits into, withdraws from and plays games with (AMB seamless) */
   siteBalance: number;
-  /** the member's Kickoff credit (1 credit = ฿1); null when Kickoff could not be asked (or there is no account yet) */
-  gameBalance: number | null;
   cashback: number;
   affiliate: number;
   turnoverRequired: number;
@@ -28,12 +24,10 @@ export interface MemberState {
   invited: number;
   /** referral commission credited this calendar month */
   commissionMonth: number;
-  /** all bets ever, from Kickoff's reports */
+  /** all bets ever (settled), summed from the games' transactions */
   totalBets: number;
   /** VIP level: index into SiteInfo.levels.tiers; null while levels are switched off */
   level: number | null;
-  /** the member has a Kickoff player (its name and password never leave the server) */
-  game: { active: boolean } | null;
   bank: { code: string; account: string; name: string } | null;
   checkin: { claimedToday: boolean; day: number; streak: number; missing: number };
   wheel: { spinsToday: number };
@@ -69,56 +63,6 @@ export interface MemberState {
   /** when the member's last deposit was credited (null: never), for the promotions for members coming back */
   lastDepositAt: number | null;
 }
-
-/** `good`: the last balance Kickoff gave, which stands in for a while when it cannot answer. */
-type Live = { at: number; value: { balance: number } | null; good?: { at: number; balance: number } };
-const live = ((globalThis as unknown as { __pussymobiLive?: Map<string, Live> }).__pussymobiLive ??= new Map());
-
-const askingKickoff = singleFlight<Live["value"]>();
-
-/** A balance read gives up after this; the member's screens show everything else meanwhile. */
-const READ_TIMEOUT_MS = 5_000;
-/** After Kickoff did not answer at all, balances are not asked for this long: pages stay quick and Kickoff gets a rest. */
-const QUIET_MS = 15_000;
-/** A balance Kickoff gave this recently is shown while it cannot answer. */
-const STANDS_IN_MS = 60_000;
-let kickoffQuietUntil = 0;
-
-const lastGood = (hit: Live | undefined, now: number) => (hit?.good && now - hit.good.at < STANDS_IN_MS ? { balance: hit.good.balance } : null);
-
-/**
- * The game balance, cached a few seconds so quick page changes do not each ask Kickoff; requests arriving
- * while Kickoff is being asked for the same account wait for that answer instead of asking again. While
- * Kickoff does not answer, the balance it gave in the last minute stands in (never right after a money
- * move: `fresh` asks Kickoff whatever happened before, and shows nothing rather than an old balance).
- */
-export async function liveGame(username: string, fresh = false) {
-  const hit = live.get(username);
-  const now = Date.now();
-  if (!fresh && hit && now - hit.at < 5_000) return hit.value;
-  if (!fresh && now < kickoffQuietUntil) return lastGood(hit, now);
-  // A read after a money move never shares an ordinary read's answer (which may be the stand-in).
-  return askingKickoff(fresh ? `${username}|fresh` : username, async () => {
-    let value: Live["value"];
-    let good = live.get(username)?.good;
-    try {
-      const u = await playerInfo(username, { timeoutMs: READ_TIMEOUT_MS });
-      value = u ? { balance: u.balance } : null;
-      good = u ? { at: Date.now(), balance: u.balance } : undefined;
-    } catch (error) {
-      // No answer at all (a refusal is an answer): give Kickoff a rest before anyone asks again.
-      if (isKickoffError(error) && (error.kind === "timeout" || error.kind === "network" || (error.kind === "http" && (error.status ?? 0) >= 500))) {
-        kickoffQuietUntil = Date.now() + QUIET_MS;
-      }
-      value = fresh ? null : lastGood(live.get(username), Date.now());
-    }
-    live.set(username, { at: Date.now(), value, good });
-    if (live.size > 20_000) live.clear();
-    return value;
-  });
-}
-
-export const forgetLive = (username: string) => void live.delete(username);
 
 type PendingRow = {
   id: number;
@@ -163,7 +107,7 @@ export async function reviewWait(userId: number) {
   return { withdrawalsPending: Number(withdrawals?.n ?? 0), depositStatus: deposit?.status ?? null };
 }
 
-export async function memberState(userId: number, { fresh = false }: { fresh?: boolean } = {}): Promise<MemberState | null> {
+export async function memberState(userId: number): Promise<MemberState | null> {
   const u = await q1<{
     id: number;
     phone: string | null;
@@ -201,8 +145,7 @@ export async function memberState(userId: number, { fresh = false }: { fresh?: b
     shopSince: checkinSince(now, activities.shop.withinDays || 1),
   });
   const missionsOn = liveMissions(activities).length > 0;
-  const [account, points, counted, lastCheckin, pending, options, turnoverFrom, reviewed, missionsClaimed] = await Promise.all([
-    q1<{ username: string; status: string }>("SELECT username, status FROM game_accounts WHERE user_id = ?", userId),
+  const [points, counted, lastCheckin, pending, options, turnoverFrom, reviewed, missionsClaimed] = await Promise.all([
     pointsOf(userId),
     q1<Record<string, unknown>>(numbers.sql, ...numbers.params).then(numbers.read),
     q1<{ day_key: string; streak_day: number }>("SELECT day_key, streak_day FROM member_checkins WHERE user_id = ? ORDER BY day_key DESC LIMIT 1", userId),
@@ -232,8 +175,7 @@ export async function memberState(userId: number, { fresh = false }: { fresh?: b
       ? tolerateMissingTable(() => q<{ mission_id: string }>("SELECT mission_id FROM member_missions WHERE user_id = ? AND day_key = ?", userId, today), [])
       : Promise.resolve([]),
   ]);
-  const [game, level, pendingLogo, pendingAuto] = await Promise.all([
-    account ? liveGame(account.username, fresh) : Promise.resolve(null),
+  const [level, pendingLogo, pendingAuto] = await Promise.all([
     levelOf(userId, activities.levels, counted.bets),
     pending?.method === "gateway" && pending.gateway_id ? gatewayLogoOf(Number(pending.gateway_id)) : Promise.resolve(null),
     pending && pending.method !== "gateway" ? autoMatched(pending.bank_account_id) : Promise.resolve(false),
@@ -251,7 +193,6 @@ export async function memberState(userId: number, { fresh = false }: { fresh?: b
     phone: u.phone ?? "",
     name: u.name,
     siteBalance: Number(u.balance),
-    gameBalance: game ? game.balance : null,
     cashback: Number(u.cashback_balance),
     affiliate: Number(u.affiliate_balance),
     turnoverRequired: Number(u.turnover_required),
@@ -261,7 +202,6 @@ export async function memberState(userId: number, { fresh = false }: { fresh?: b
     commissionMonth: counted.commission,
     totalBets: counted.bets,
     level: level?.index ?? null,
-    game: account ? { active: account.status === "active" } : null,
     bank: u.bank_code && u.bank_account && u.bank_name ? { code: u.bank_code, account: maskAccount(u.bank_account), name: u.bank_name } : null,
     checkin: {
       claimedToday: streak.claimed,

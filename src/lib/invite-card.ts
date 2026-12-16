@@ -9,8 +9,10 @@ export type InviteFormat = "story" | "link";
 
 export interface InviteCardInput {
   format: InviteFormat;
-  /** the logo and the two art pieces in the corners */
+  /** the logo ("" when staff uploaded none: the site's name is set in its place) and the two art pieces in the corners */
   logo: string;
+  /** the site's name, set as a wordmark where there is no logo */
+  brand?: string;
   art: { left: string; right: string };
   headline: string;
   sub: string;
@@ -239,18 +241,29 @@ export async function drawInviteCard(
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("canvas");
   const [logo, left, right] = await Promise.all([
-    loadImage(input.logo),
+    input.logo ? loadImage(input.logo) : Promise.resolve(null),
     loadImage(input.art.left),
     loadImage(input.art.right),
     fontsReady(input),
   ]);
   ctx.textBaseline = "alphabetic";
   const { display, sans } = input.fonts;
+  /** The logo in its box, or the site's name set in gold across it. */
+  const mark = (x: number, y: number, bw: number, bh: number) => {
+    if (logo) return place(ctx, logo, x, y, bw, bh);
+    const name = (input.brand ?? "").toUpperCase();
+    if (!name) return;
+    ctx.save();
+    ctx.textAlign = "center";
+    const size = fit(ctx, name, 800, Math.round(bh * 0.8), display, bw);
+    goldText(ctx, name, x + bw / 2, y + bh / 2 + size * 0.36, size);
+    ctx.restore();
+  };
 
   if (input.format === "story") {
     // The wordmark is wide: it spans the card, under the floodlights
     stage(ctx, w, h, w / 2, 300);
-    place(ctx, logo, 60, 215, 960, 170);
+    mark(60, 215, 960, 170);
     ctx.textAlign = "center";
 
     const headSize = fit(ctx, input.headline, 700, 92, display, 940);
@@ -313,7 +326,7 @@ export async function drawInviteCard(
 
   // link: the logo on the left, the invitation and a sign-up button on the right
   stage(ctx, w, h, 330, 300);
-  place(ctx, logo, 36, 150, 600, 256);
+  mark(36, 150, 600, 256);
   place(ctx, right, w - 250, h - 236, 240, 240);
   ctx.textAlign = "left";
   const x = 668;

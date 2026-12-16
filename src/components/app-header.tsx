@@ -46,7 +46,7 @@ export function AppHeader() {
               </>
             ) : (
               <span className="font-semibold tabular-nums">
-                {member.gameBalance === null && member.game ? t("บัญชี") : `฿${formatMoney(totalBalance(member) / 100, 0)}`}
+                {`฿${formatMoney(totalBalance(member) / 100, 0)}`}
               </span>
             )}
           </button>

@@ -1,4 +1,4 @@
-/* A copy of the back office's rules (../pussymobi-console/src/domain/blocklist.ts): change both together. */
+/* A copy of the back office's rules (../genz-console/src/domain/blocklist.ts): change both together. */
 /**
  * Blocking members: a bank account (at one bank or any), a phone number, or a first name and
  * surname. Whoever matches cannot register, sign in, or withdraw. Values are compared the way people

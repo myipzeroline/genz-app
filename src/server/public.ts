@@ -218,7 +218,7 @@ export interface Win {
   amount: number;
 }
 
-/** The members who won most in Kickoff over the last week (the leaderboard). Phones are masked; nothing is made up. */
+/** The members who won most in the games over the last week (the leaderboard). Phones are masked; nothing is made up. */
 export async function getRecentWins(): Promise<{ winners: Win[] }> {
   "use cache";
   cacheTag("wins");
@@ -353,7 +353,7 @@ export interface TournamentBoard {
 
 /**
  * This week's standings in the tournament (null while it is switched off), from the daily stats copied from
- * Kickoff's reports. Cached for minutes: the stats themselves move every 10 minutes.
+ * the daily game figures. Cached for minutes: the figures themselves move every 5 minutes.
  */
 export async function getTournamentBoard(): Promise<TournamentBoard | null> {
   "use cache";
