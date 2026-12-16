@@ -1041,12 +1041,37 @@
     background: var(--color-velvet-900);
   }
 
-  .game-player-frame {
+  .game-player-stage {
+    position: relative;
     flex: 1;
-    width: 100%;
     min-height: 0;
+  }
+
+  .game-player-wait {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 0.75rem;
+  }
+
+  /* The frame stays hidden until the game's page has loaded, so the loader shows instead of the blank page
+     a browser paints first (white, since the game's page has the light scheme and this site the dark one) */
+  .game-player-frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     border: 0;
-    background: #000;
+    background: transparent;
+    color-scheme: light;
+    opacity: 0;
+    transition: opacity 240ms var(--ease-out-quart);
+  }
+
+  .game-player-frame[data-loaded="true"] {
+    opacity: 1;
   }
 
   /* ---------- Sign-in popup: staff's announcements, a picture or words or both, one after another ---------- */

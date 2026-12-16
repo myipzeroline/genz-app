@@ -171,6 +171,7 @@ function GamePlayer({ playing, onClose }: { playing: Playing; onClose: () => voi
   const { t } = useI18n();
   const ref = useRef<HTMLDialogElement>(null);
   const done = useRef(false);
+  const [loaded, setLoaded] = useState(false);
   const closeRef = useRef(onClose);
   useEffect(() => {
     closeRef.current = onClose;
@@ -237,13 +238,24 @@ function GamePlayer({ playing, onClose }: { playing: Playing; onClose: () => voi
           <X className="size-5" aria-hidden />
         </button>
       </div>
-      <iframe
-        src={playing.url}
-        title={playing.name || t("เกม")}
-        allow="fullscreen; autoplay; encrypted-media; clipboard-write; web-share"
-        allowFullScreen
-        className="game-player-frame"
-      />
+      <div className="game-player-stage">
+        {/* While the game loads: the frame stays hidden (globals.css) and this shows in its place */}
+        {loaded ? null : (
+          <div className="game-player-wait" aria-hidden>
+            <Loader2 className="size-8 animate-spin text-gold-300" />
+            <p className="text-sm text-mist">{t("กำลังเข้าเล่น")}</p>
+          </div>
+        )}
+        <iframe
+          src={playing.url}
+          title={playing.name || t("เกม")}
+          allow="fullscreen; autoplay; encrypted-media; clipboard-write; web-share"
+          allowFullScreen
+          onLoad={() => setLoaded(true)}
+          data-loaded={loaded}
+          className="game-player-frame"
+        />
+      </div>
     </dialog>
   );
 }
