@@ -2,10 +2,11 @@
 
 import { Cherry, ChevronRight, Dices, ExternalLink, Fish, Football, Loader2, Search, Spade, Ticket, Wrench, X, type LucideIcon } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useI18n } from "@/i18n/client";
 import { cx } from "@/lib/format";
+import { watchFrameBlocked } from "@/lib/frame-block";
 import { optimisable } from "@/lib/game-images";
 import { CATEGORIES, searchKey, type Category } from "@/lib/game-products";
 import { refreshMember, useAppState } from "@/lib/store";
@@ -166,12 +167,14 @@ function useLauncher(): Launcher {
  * The game window: the game full screen over the page, under a slim bar with its name, "open in a new tab"
  * (for a provider that will not play inside another site) and the close button. The phone's back button,
  * Escape and the game's own exit button (app/api/game-exit) all close it; the page underneath never left.
+ * Where the site's security policy refuses the frame (lib/frame-block), the game takes the whole page.
  */
 function GamePlayer({ playing, onClose }: { playing: Playing; onClose: () => void }) {
   const { t } = useI18n();
   const ref = useRef<HTMLDialogElement>(null);
   const done = useRef(false);
   const [loaded, setLoaded] = useState(false);
+  const [blocked, setBlocked] = useState(false);
   const closeRef = useRef(onClose);
   useEffect(() => {
     closeRef.current = onClose;
@@ -202,6 +205,23 @@ function GamePlayer({ playing, onClose }: { playing: Playing; onClose: () => voi
       dialog?.close();
     };
   }, []);
+
+  // A layout effect: listening has to start before the browser reports the refused frame.
+  useLayoutEffect(
+    () =>
+      watchFrameBlocked(playing.url, () => {
+        setBlocked(true);
+        // Coming back with the back button can restore this page as it was left: close the window then.
+        window.addEventListener("pageshow", (event) => {
+          if (!event.persisted || done.current) return;
+          done.current = true;
+          closeRef.current();
+        });
+        // Replaces the window's own history entry, so one press of back returns to the lobby.
+        window.location.replace(playing.url);
+      }),
+    [playing.url],
+  );
 
   // Leave through the history entry the window added, so it does not linger behind the page.
   function requestClose() {
@@ -240,7 +260,7 @@ function GamePlayer({ playing, onClose }: { playing: Playing; onClose: () => voi
       </div>
       <div className="game-player-stage">
         {/* While the game loads: the frame stays hidden (globals.css) and this shows in its place */}
-        {loaded ? null : (
+        {loaded && !blocked ? null : (
           <div className="game-player-wait" aria-hidden>
             <Loader2 className="size-8 animate-spin text-gold-300" />
             <p className="text-sm text-mist">{t("กำลังเข้าเล่น")}</p>
@@ -252,7 +272,7 @@ function GamePlayer({ playing, onClose }: { playing: Playing; onClose: () => voi
           allow="fullscreen; autoplay; encrypted-media; clipboard-write; web-share"
           allowFullScreen
           onLoad={() => setLoaded(true)}
-          data-loaded={loaded}
+          data-loaded={loaded && !blocked}
           className="game-player-frame"
         />
       </div>
