@@ -19,7 +19,7 @@ const SIZES = {
 
 /**
  * The site's logo: the one staff uploaded on the back office's branding page, else the built-in mark;
- * the name staff set stands beside it unless they hid it. `eager` loads the header's at once (it is in
+ * the name staff set (else, beside the built-in mark, the built-in one) stands beside it unless they hid it. `eager` loads the header's at once (it is in
  * the first view of every page).
  */
 export function BrandMark({ place, eager }: { place: keyof typeof SIZES; eager?: boolean }) {
@@ -27,7 +27,8 @@ export function BrandMark({ place, eager }: { place: keyof typeof SIZES; eager?:
   const uploaded = imageSrc(brand?.logo, 480);
   const size = SIZES[place];
 
-  const name = brand?.hideName ? null : brand?.name;
+  // Beside the built-in mark, which names nothing, the built-in name stands in until staff write one.
+  const name = brand?.hideName ? null : (brand?.name ?? (uploaded ? null : SITE.name));
 
   return (
     <span className="inline-flex min-w-0 items-center gap-2">
@@ -36,7 +37,7 @@ export function BrandMark({ place, eager }: { place: keyof typeof SIZES; eager?:
         // eslint-disable-next-line @next/next/no-img-element
         <img src={uploaded} alt={name ? "" : (brand?.name ?? "")} className={`${size.uploaded} w-auto max-w-44 object-contain`} />
       ) : (
-        <Image src={logo} alt={name ? "" : brand?.name || SITE.name} sizes={`${size.width}px`} preload={eager} draggable={false} className={cx("block shrink-0", size.builtIn)} />
+        <Image src={logo} alt={name ? "" : (brand?.name ?? SITE.name)} sizes={`${size.width}px`} preload={eager} draggable={false} className={cx("block shrink-0", size.builtIn)} />
       )}
       {name ? <span className="truncate">{name}</span> : null}
     </span>

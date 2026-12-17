@@ -52,7 +52,7 @@ export async function invitePreviewPage(
     ? own.startsWith("http")
       ? own
       : `${base}${own}`
-    : `${base}/brand/share-arena.jpg`;
+    : `${base}/brand/share.jpg`;
   const title = t("เพื่อนชวนคุณมาเล่น {brand}", { brand });
   const description = t("ครบทุกสนาม จบในเว็บเดียว สล็อต คาสิโน กีฬา สมัครด้วยเบอร์มือถือ เข้าเล่นได้ทันที");
   const meta = [
