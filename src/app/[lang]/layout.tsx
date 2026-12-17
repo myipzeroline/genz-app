@@ -13,6 +13,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { I18nProvider } from "@/i18n/client";
 import { LOCALES, LOCALE_INFO } from "@/i18n/config";
 import { getI18n, getMessages } from "@/i18n/server";
+import { InAppGate } from "@/components/in-app-gate";
 import { INSTALL_INIT_SCRIPT } from "@/lib/install-script";
 import { MEMBER_INIT_SCRIPT } from "@/lib/member-hint";
 import { MOTION_INIT_SCRIPT } from "@/lib/motion-script";
@@ -108,6 +109,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
       </head>
       <body>
         <I18nProvider locale={locale} messages={messages}>
+          <InAppGate>
           <SiteInfoProvider value={siteInfo}>
           <Providers>
             <a href="#main" className="skip-link">
@@ -129,6 +131,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
             <LoginPopup />
           </Providers>
           </SiteInfoProvider>
+          </InAppGate>
         </I18nProvider>
       </body>
     </html>

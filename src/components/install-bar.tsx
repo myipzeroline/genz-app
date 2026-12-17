@@ -1,6 +1,6 @@
 "use client";
 
-import { Ellipsis, EllipsisVertical, ExternalLink, Share, SquarePlus, X } from "lucide-react";
+import { Ellipsis, EllipsisVertical, Share, SquarePlus, X } from "lucide-react";
 import Image from "next/image";
 import { useId, useState, type ReactNode } from "react";
 import { useI18n } from "@/i18n/client";
@@ -10,12 +10,12 @@ import { Sheet } from "./sheet";
 /**
  * "Add a shortcut" bar above the header, so players can keep the site on their phone's home screen
  * like an app. Whether it shows is decided before paint (lib/install-script.ts). The button uses
- * Chrome's own install prompt when the browser offers one; Safari and in-app browsers (LINE,
- * Facebook…) cannot be asked, so they get the steps instead.
+ * Chrome's own install prompt when the browser offers one; Safari cannot be asked, so it gets the
+ * steps instead.
  */
 
 type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
-type Guide = "ios" | "android" | "inapp";
+type Guide = "ios" | "android";
 
 // Chrome offers its prompt once the page qualifies, often before anyone taps: keep it for the button.
 let offered: InstallPrompt | null = null;
@@ -36,19 +36,8 @@ function hideBar(forMs: number) {
   delete document.documentElement.dataset.install;
 }
 
-const inLine = (ua: string) => /\bLine\//i.test(ua);
-
 function guideFor(ua: string): Guide {
-  if (inLine(ua) || /FBAN|FBAV|FB_IAB|Instagram|Messenger|TikTok|musical_ly|BytedanceWebview/i.test(ua)) return "inapp";
-  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "ios";
-  return "android";
-}
-
-/** LINE opens a link carrying openExternalBrowser=1 in the phone's own browser. */
-function externalUrl() {
-  const url = new URL(window.location.href);
-  url.searchParams.set("openExternalBrowser", "1");
-  return url.toString();
+  return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "ios" : "android";
 }
 
 export function InstallBar() {
@@ -117,17 +106,11 @@ function GuideSteps({ guide, onDone }: { guide: Guide; onDone: () => void }) {
           rich("เลือก “เพิ่มไปยังหน้าจอโฮม” {add}", { add: glyph(<SquarePlus className="size-4" aria-hidden />) }),
           t("กด “เพิ่ม” เป็นอันเสร็จ"),
         ]
-      : guide === "android"
-        ? [
-            rich("กดเมนู {menu} มุมขวาบนของ Chrome", { menu: glyph(<EllipsisVertical className="size-4" aria-hidden />) }),
-            t("เลือก “เพิ่มลงในหน้าจอหลัก” หรือ “ติดตั้งแอป”"),
-            t("กด “เพิ่ม” หรือ “ติดตั้ง”"),
-          ]
-        : [
-            rich("แอปนี้เพิ่มปุ่มลัดไม่ได้ กดเมนู {more} มุมขวาบน", { more: glyph(<Ellipsis className="size-4" aria-hidden />) }),
-            t("เลือก “เปิดในเบราว์เซอร์”"),
-            t("แล้วกด “เพิ่มปุ่มลัด” อีกครั้ง"),
-          ];
+      : [
+          rich("กดเมนู {menu} มุมขวาบนของ Chrome", { menu: glyph(<EllipsisVertical className="size-4" aria-hidden />) }),
+          t("เลือก “เพิ่มลงในหน้าจอหลัก” หรือ “ติดตั้งแอป”"),
+          t("กด “เพิ่ม” หรือ “ติดตั้ง”"),
+        ];
 
   return (
     <div className="text-[0.9375rem]">
@@ -144,16 +127,9 @@ function GuideSteps({ guide, onDone }: { guide: Guide; onDone: () => void }) {
       <p className="mt-5 rounded-2xl border border-velvet-700 bg-velvet-950 px-4 py-3 text-sm leading-relaxed text-pretty text-mist">
         {t("ไอคอนจะอยู่บนหน้าจอมือถือ กดเข้าเว็บได้ทันทีเหมือนแอป")}
       </p>
-      {guide === "inapp" && typeof navigator !== "undefined" && inLine(navigator.userAgent) ? (
-        <a href={externalUrl()} className="btn btn-gold mt-6 w-full">
-          <ExternalLink className="size-5" aria-hidden />
-          {t("เปิดในเบราว์เซอร์")}
-        </a>
-      ) : (
-        <button type="button" onClick={onDone} className="btn btn-outline mt-6 w-full">
-          {t("เข้าใจแล้ว")}
-        </button>
-      )}
+      <button type="button" onClick={onDone} className="btn btn-outline mt-6 w-full">
+        {t("เข้าใจแล้ว")}
+      </button>
     </div>
   );
 }

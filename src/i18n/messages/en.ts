@@ -203,8 +203,6 @@ const messages: Messages = {
   "ดาวน์โหลดแอป": "Download the app",
   "เล่นบนเว็บ": "Play on the web",
   // components/home/game-lobby.tsx (rows) and weekly-podium.tsx
-  "เปิดในแท็บใหม่": "Open in a new tab",
-  "ปิดเกม": "Close the game",
   "เกมแนะนำ": "Recommended",
   "ดูทั้งหมด": "See all",
   "ดูทั้งหมด {n} ค่าย": "See all {n} providers",
@@ -405,11 +403,13 @@ const messages: Messages = {
   "กดเมนู {menu} มุมขวาบนของ Chrome": "Tap the menu {menu} at the top right of Chrome",
   "เลือก “เพิ่มลงในหน้าจอหลัก” หรือ “ติดตั้งแอป”": "Choose “Add to Home screen” or “Install app”",
   "กด “เพิ่ม” หรือ “ติดตั้ง”": "Tap “Add” or “Install”",
-  "แอปนี้เพิ่มปุ่มลัดไม่ได้ กดเมนู {more} มุมขวาบน": "This app can't add shortcuts. Tap its menu {more} at the top right",
-  "เลือก “เปิดในเบราว์เซอร์”": "Choose “Open in browser”",
-  "แล้วกด “เพิ่มปุ่มลัด” อีกครั้ง": "Then tap “Add shortcut” again",
   "ไอคอนจะอยู่บนหน้าจอมือถือ กดเข้าเว็บได้ทันทีเหมือนแอป": "The icon sits on your home screen and opens the site like an app",
   "เปิดในเบราว์เซอร์": "Open in browser",
+  // components/in-app-gate.tsx
+  "เปิดในเบราว์เซอร์เพื่อเข้าเล่น": "Open in your browser to play",
+  "เบราว์เซอร์ในแอปนี้เข้าเล่นได้ไม่สมบูรณ์ กรุณาเปิดด้วย {browser}": "This app's browser can't run the games properly. Please open the site in {browser}",
+  "ถ้าไม่เปิด ให้กดเมนู ⋯ หรือปุ่มเข็มทิศของแอป แล้วเลือก “เปิดในเบราว์เซอร์”": "If nothing opens, tap the app's ⋯ menu or compass button and choose “Open in browser”",
+  "คัดลอกลิงก์": "Copy link",
   // components/language-switcher.tsx
   "ภาษาไทย": "Thai",
   "ภาษาอังกฤษ": "English",

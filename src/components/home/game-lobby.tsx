@@ -1,12 +1,11 @@
 "use client";
 
-import { Cherry, ChevronRight, Dices, ExternalLink, Fish, Football, Loader2, Search, Spade, Wrench, X, type LucideIcon } from "lucide-react";
+import { Cherry, ChevronRight, Dices, Fish, Football, Loader2, Search, Spade, Wrench, X, type LucideIcon } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useI18n } from "@/i18n/client";
 import { cx } from "@/lib/format";
-import { watchFrameBlocked } from "@/lib/frame-block";
 import { optimisable } from "@/lib/game-images";
 import { CATEGORIES, searchKey } from "@/lib/game-products";
 import { refreshMember, useAppState } from "@/lib/store";
@@ -105,180 +104,80 @@ function Wordmark({ name }: { name: string }) {
   );
 }
 
-/** A game being played in the site's game window: the address AMB gave and the game's name. */
-type Playing = { url: string; name: string };
-
 type Launcher = {
   busy: string | null;
-  start: (productId: string, gameCode: string, name?: string) => void;
-  playing: Playing | null;
-  stop: () => void;
+  start: (productId: string, gameCode: string) => void;
 };
 
 /**
- * Opens a game: guests are asked to sign in; members play it in the site's game window over the page, so
- * closing the game brings them back where they were, with no back button to press.
+ * Opens a game: guests are asked to sign in; members play it in a tab of its own. The tab is opened on
+ * the tap itself and given the address once it arrives (a browser blocks a tab opened any later). With
+ * no tab to be had (blocked, or the site running as an app from the home screen) the game takes this page.
  */
 function useLauncher(): Launcher {
   const { t, locale } = useI18n();
   const { member } = useAppState();
   const { openAuth } = useUI();
   const [busy, setBusy] = useState<string | null>(null);
-  const [playing, setPlaying] = useState<Playing | null>(null);
+  const played = useRef(false);
 
-  // Back from a game through the browser's back button: the page comes back as it was left, spinner and all.
   useEffect(() => {
+    // Back from a game through the browser's back button: the page comes back as it was left, spinner and all.
     const restored = (e: PageTransitionEvent) => {
       if (e.persisted) setBusy(null);
     };
+    // Back from the game's tab: show what is left of the balance (seamless wallet).
+    const returned = () => {
+      if (played.current && document.visibilityState === "visible") void refreshMember();
+    };
     window.addEventListener("pageshow", restored);
-    return () => window.removeEventListener("pageshow", restored);
+    document.addEventListener("visibilitychange", returned);
+    return () => {
+      window.removeEventListener("pageshow", restored);
+      document.removeEventListener("visibilitychange", returned);
+    };
   }, []);
 
-  const start = (productId: string, gameCode: string, name = "") => {
-    if (busy || playing) return;
+  const start = (productId: string, gameCode: string) => {
+    if (busy) return;
     if (!member) {
       toast(t("เข้าสู่ระบบก่อน แล้วเข้าเล่นได้เลย"));
       openAuth("login");
       return;
     }
     setBusy(`${productId}:${gameCode}`);
+    const app = window.matchMedia("(display-mode: standalone)").matches;
+    const tab = app ? null : window.open("", "_blank");
+    if (tab) {
+      tab.opener = null;
+      tab.document.body.style.cssText = "background:#100b20;color:#fff;font:16px sans-serif;text-align:center;padding-top:40vh";
+      tab.document.body.textContent = t("กำลังเข้าเล่น");
+    }
+    const failed = (message: string) => {
+      tab?.close();
+      toast.error(message);
+    };
     launchGameAction({ productId, gameCode, lang: locale }).then(
       (r) => {
         setBusy(null);
-        if (r.ok) return void setPlaying({ url: r.data.url, name });
-        if (r.login) openAuth("login");
-        else toast.error(t(r.message, r.vars));
+        if (r.ok) {
+          played.current = true;
+          if (tab && !tab.closed) tab.location.replace(r.data.url);
+          else window.location.assign(r.data.url);
+          return;
+        }
+        if (r.login) {
+          tab?.close();
+          openAuth("login");
+        } else failed(t(r.message, r.vars));
       },
       () => {
         setBusy(null);
-        toast.error(t("เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง"));
+        failed(t("เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง"));
       },
     );
   };
-  const stop = () => {
-    setPlaying(null);
-    // The game played with the member's own balance (seamless wallet): show what is left now.
-    void refreshMember();
-  };
-  return { busy, start, playing, stop };
-}
-
-/**
- * The game window: the game full screen over the page, under a slim bar with its name, "open in a new tab"
- * (for a provider that will not play inside another site) and the close button. The phone's back button,
- * Escape and the game's own exit button (app/api/game-exit) all close it; the page underneath never left.
- * Where the site's security policy refuses the frame (lib/frame-block), the game takes the whole page.
- */
-function GamePlayer({ playing, onClose }: { playing: Playing; onClose: () => void }) {
-  const { t } = useI18n();
-  const ref = useRef<HTMLDialogElement>(null);
-  const done = useRef(false);
-  const [loaded, setLoaded] = useState(false);
-  const [blocked, setBlocked] = useState(false);
-  const closeRef = useRef(onClose);
-  useEffect(() => {
-    closeRef.current = onClose;
-  }, [onClose]);
-
-  useEffect(() => {
-    const dialog = ref.current;
-    const root = document.documentElement;
-    if (dialog && !dialog.open) dialog.showModal();
-    root.dataset.popup = "open";
-    // A history entry of its own, so the phone's back button closes the game instead of leaving the site.
-    window.history.pushState({ genzGame: true }, "");
-    const finish = () => {
-      if (done.current) return;
-      done.current = true;
-      closeRef.current();
-    };
-    const onPop = () => finish();
-    const onMessage = (event: MessageEvent) => {
-      if (event.origin === window.location.origin && (event.data as { type?: string } | null)?.type === "genz:close-game") requestClose();
-    };
-    window.addEventListener("popstate", onPop);
-    window.addEventListener("message", onMessage);
-    return () => {
-      window.removeEventListener("popstate", onPop);
-      window.removeEventListener("message", onMessage);
-      delete root.dataset.popup;
-      dialog?.close();
-    };
-  }, []);
-
-  // A layout effect: listening has to start before the browser reports the refused frame.
-  useLayoutEffect(
-    () =>
-      watchFrameBlocked(playing.url, () => {
-        setBlocked(true);
-        // Coming back with the back button can restore this page as it was left: close the window then.
-        window.addEventListener("pageshow", (event) => {
-          if (!event.persisted || done.current) return;
-          done.current = true;
-          closeRef.current();
-        });
-        // Replaces the window's own history entry, so one press of back returns to the lobby.
-        window.location.replace(playing.url);
-      }),
-    [playing.url],
-  );
-
-  // Leave through the history entry the window added, so it does not linger behind the page.
-  function requestClose() {
-    if ((window.history.state as { genzGame?: boolean } | null)?.genzGame) window.history.back();
-    else if (!done.current) {
-      done.current = true;
-      closeRef.current();
-    }
-  }
-
-  return (
-    <dialog
-      ref={ref}
-      className="game-player"
-      aria-label={playing.name || t("เกม")}
-      onCancel={(event) => {
-        event.preventDefault();
-        requestClose();
-      }}
-    >
-      <div className="game-player-bar">
-        <p className="min-w-0 flex-1 truncate font-display text-[0.9375rem] text-cream">{playing.name}</p>
-        <a
-          href={playing.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() => requestClose()}
-          className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold text-mist hover:text-cream"
-        >
-          <ExternalLink className="size-4" aria-hidden />
-          {t("เปิดในแท็บใหม่")}
-        </a>
-        <button type="button" onClick={requestClose} aria-label={t("ปิดเกม")} className="grid size-11 shrink-0 place-items-center rounded-full bg-velvet-800 text-cream hover:bg-velvet-700">
-          <X className="size-5" aria-hidden />
-        </button>
-      </div>
-      <div className="game-player-stage">
-        {/* While the game loads: the frame stays hidden (globals.css) and this shows in its place */}
-        {loaded && !blocked ? null : (
-          <div className="game-player-wait" aria-hidden>
-            <Loader2 className="size-8 animate-spin text-gold-300" />
-            <p className="text-sm text-mist">{t("กำลังเข้าเล่น")}</p>
-          </div>
-        )}
-        <iframe
-          src={playing.url}
-          title={playing.name || t("เกม")}
-          allow="fullscreen; autoplay; encrypted-media; clipboard-write; web-share"
-          allowFullScreen
-          onLoad={() => setLoaded(true)}
-          data-loaded={loaded && !blocked}
-          className="game-player-frame"
-        />
-      </div>
-    </dialog>
-  );
+  return { busy, start };
 }
 
 /** Providers shown at first under a category; the rest open with "see all". */
@@ -432,8 +331,6 @@ export function GameLobby({ providers, picks, shelves }: { providers: LobbyProvi
         />
       ))}
 
-      {launcher.playing ? <GamePlayer key={launcher.playing.url} playing={launcher.playing} onClose={launcher.stop} /> : null}
-
       <Sheet open={!!sheet?.open} onClose={() => setSheet((s) => (s ? { ...s, open: false } : s))} title={sheet?.provider.name ?? ""} titleId={`${titleId}-sheet`} full>
         {sheet ? (
           <ProviderGames
@@ -583,7 +480,7 @@ function GameTile({ game, productId, provider, category, launcher }: { game: Lob
   const busy = launcher.busy === `${productId}:${game.code}`;
   const name = game.name !== game.code ? game.name : prettyCode(game.code);
   return (
-    <button type="button" onClick={() => launcher.start(productId, game.code, name)} aria-busy={busy || undefined} className="game-tile group">
+    <button type="button" onClick={() => launcher.start(productId, game.code)} aria-busy={busy || undefined} className="game-tile group">
       <span className="game-art aspect-square" style={tint(category)}>
         <span className="absolute inset-0 grid place-items-center">
           <GameIcon name={TABS[category].icon} size={40} className="size-10 opacity-90" />

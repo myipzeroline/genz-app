@@ -18,6 +18,8 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/r/[co
     const html = await invitePreviewPage(clean, request.headers.get("accept-language"));
     return new NextResponse(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=600" } });
   }
+  // The code stays in the address too: a visitor sent on to another browser leaves the cookie behind.
+  if (user) home.searchParams.set("ref", clean);
   const res = NextResponse.redirect(home);
   if (user) {
     await run("INSERT INTO ref_clicks (user_id, at) VALUES (?, ?)", user.id, Date.now()).catch(() => undefined);

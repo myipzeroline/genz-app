@@ -1,5 +1,6 @@
 "use client";
 
+import { isInApp } from "@/lib/in-app";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useI18n } from "@/i18n/client";
@@ -20,10 +21,6 @@ export type PushState =
 
 const OWNER = "pm-push-owner";
 
-const inApp = (ua: string) =>
-  /\bLine\/|FBAN|FBAV|FB_IAB|Instagram|Messenger|TikTok|musical_ly|BytedanceWebview/i.test(
-    ua,
-  );
 const ios = (ua: string) =>
   /iPhone|iPad|iPod/.test(ua) ||
   (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
@@ -80,7 +77,7 @@ async function readState(
 ): Promise<PushState> {
   const ua = navigator.userAgent;
   if (!key) return "unsupported";
-  if (inApp(ua)) return "inapp";
+  if (isInApp(ua)) return "inapp";
   if (!supported()) return ios(ua) && !standalone() ? "install" : "unsupported";
   if (Notification.permission === "denied") return "denied";
   const sub = await existing();
