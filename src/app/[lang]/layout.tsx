@@ -22,7 +22,7 @@ import { SiteInfoProvider } from "@/lib/site-info";
 import { getSiteInfo } from "@/server/public";
 import { getThemeId, THEME_BAR } from "@/server/theme";
 import "../globals.css";
-import { imageSrc, isCdnUrl } from "@/lib/media-ref";
+import { imageSrc } from "@/lib/media-ref";
 
 const anuphan = Anuphan({
   subsets: ["thai", "latin"],
@@ -62,9 +62,6 @@ export async function generateMetadata(): Promise<Metadata> {
   const brand = (await getSiteInfo(locale))?.brand;
   const name = brand?.name ?? SITE.name;
   const icon = imageSrc(brand?.icon, 256);
-  // The browser tab needs no upload of its own: staff's icon, else their logo, padded square so a wide one is not squashed.
-  const tab = brand?.icon ?? brand?.logo;
-  const favicon = tab && isCdnUrl(tab) ? tab.replace("/image/upload/", "/image/upload/c_pad,b_transparent,w_256,h_256,f_png/") : imageSrc(tab);
   const share = imageSrc(brand?.share, 1200);
   return {
     metadataBase: new URL(SITE.url),
@@ -76,7 +73,7 @@ export async function generateMetadata(): Promise<Metadata> {
       brand?.description ??
       t("{name} ครบทุกสนาม จบในเว็บเดียว สล็อต คาสิโน กีฬา การ์ด โป๊กเกอร์ และยิงปลาจากหลายสิบค่าย บัญชีเดียวเล่นได้ทุกค่าย สมัครด้วยเบอร์มือถือ เครดิตเข้าอัตโนมัติ เช็คอินและหมุนกงล้อรับรางวัลทุกวัน สำหรับผู้มีอายุ 18 ปีขึ้นไป", { name }),
     applicationName: name,
-    icons: { icon: favicon ?? "/brand/icon.png", apple: icon ?? "/brand/apple-icon.png" },
+    icons: { icon: icon ?? "/brand/icon.png", apple: icon ?? "/brand/apple-icon.png" },
     // Opened from the home screen (see the install bar), the site runs full screen like an app.
     appleWebApp: { capable: true, title: name, statusBarStyle: "black" },
     openGraph: {
