@@ -9,7 +9,7 @@ import sad from "@/assets/host/sad.webp";
 import wow from "@/assets/host/wow.webp";
 import { cx } from "@/lib/format";
 
-/** The host's expressions: head and shoulders, standing on the bottom of a square. */
+/** The host's expressions: each fills a square. */
 const FACES = { happy, hello, wow, love, joy, sad } satisfies Record<string, StaticImageData>;
 
 export type MascotMood = keyof typeof FACES;
@@ -27,7 +27,7 @@ type MascotProps = {
 };
 
 /**
- * The Kick789 host, in the red-and-gold uniform and gold headset, whose face reacts to what just happened
+ * The host, a gold chip with a face, whose expression reacts to what just happened
  * (a spin, a win, an error). Purely decorative. Anything the host reacts to must also be said in text.
  */
 export function Mascot({ mood, size, moods = [], tipKey = null, preload, className }: MascotProps) {

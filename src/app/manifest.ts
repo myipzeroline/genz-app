@@ -4,7 +4,7 @@ import { getSiteInfo } from "@/server/public";
 
 /**
  * What phones need to keep the site on the home screen as an app (the install bar asks for it):
- * the name under the icon follows the branding page, the icons are the logo's fox (public/brand, made from the owner's logo).
+ * the name under the icon follows the branding page, the icons are the neutral built-in mark (public/brand).
  */
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const brand = (await getSiteInfo("th"))?.brand;

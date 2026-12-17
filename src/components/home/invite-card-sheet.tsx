@@ -5,7 +5,7 @@ import { useEffect, useId, useState } from "react";
 import { toast } from "sonner";
 import objCoins from "@/assets/art/obj-coins.webp";
 import objGifts from "@/assets/art/obj-gifts.webp";
-import builtInLogo from "@/assets/brand/genz789-logo.webp";
+import builtInLogo from "@/assets/brand/default-logo.webp";
 import { useI18n } from "@/i18n/client";
 import { cardBlob, drawInviteCard, pageFonts } from "@/lib/invite-card";
 import { imageSrc } from "@/lib/media-ref";
@@ -65,8 +65,8 @@ function InviteCardSheet({
   const titleId = useId();
   const [card, setCard] = useState<Card | null>(null);
   const [failed, setFailed] = useState(false);
-  // Staff's uploaded logo, else the built-in Genz789 logo (same-origin, so the canvas can be saved)
-  const brandLogo = imageSrc(site?.brand.logo, 1200) ?? builtInLogo.src;
+  // Staff's uploaded logo; else their name set as a wordmark ("" here); else the built-in mark (same-origin, so the canvas can be saved)
+  const brandLogo = imageSrc(site?.brand.logo, 1200) ?? (site?.brand.name ? "" : builtInLogo.src);
   const brandName = site?.brand.name || SITE.name;
   const host = link.replace(/^https?:\/\//, "").split("/")[0];
 

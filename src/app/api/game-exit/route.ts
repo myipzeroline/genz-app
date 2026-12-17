@@ -1,3 +1,4 @@
+import { SITE } from "@/lib/site";
 import { isLocale, localizePath } from "@/i18n/config";
 
 /**
@@ -9,10 +10,10 @@ import { isLocale, localizePath } from "@/i18n/config";
 export function GET(request: Request) {
   const lang = new URL(request.url).searchParams.get("lang");
   const home = localizePath(isLocale(lang) ? lang : "th", "/");
-  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>Genz789</title></head>
+  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>${SITE.name}</title></head>
 <body style="background:#100b20">
 <script>(function(){var home=${JSON.stringify(home)};try{if(window.parent&&window.parent!==window){window.parent.postMessage({type:"genz:close-game"},location.origin);return;}}catch(e){}location.replace(home);})();</script>
-<noscript><a href="${home}">Genz789</a></noscript>
+<noscript><a href="${home}">${SITE.name}</a></noscript>
 </body></html>`;
   return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
 }
