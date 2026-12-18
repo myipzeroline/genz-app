@@ -1,5 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { betLimitKind, loginBetLimit, readBetLimit, type LoginBetLimit } from "@/lib/bet-limits";
 import { ambUsername, userIdOf } from "@/lib/game-products";
 import {
   SC,
@@ -271,9 +272,30 @@ const LANGUAGE: Record<string, string> = { th: "th", en: "en", lo: "en", km: "en
 
 export type LaunchError = "off" | "notFound" | "blocked" | "failed";
 
+const NO_BET_LIMIT: LoginBetLimit = { betLimit: [] };
+
+/**
+ * The bet limit a provider's games open with, as staff set it on the back office's games page
+ * (src/lib/bet-limits.ts). Until the back office has added the columns (its migration 29) none can have
+ * been set: the provider's own limits.
+ */
+async function betLimitOf(productId: string): Promise<LoginBetLimit> {
+  try {
+    const row = await q1<{ grp: string; bet_limit: unknown; bet_limit_custom: unknown }>(
+      "SELECT grp, bet_limit, bet_limit_custom FROM game_products WHERE product_id = ?",
+      productId,
+    );
+    return row ? loginBetLimit(productId, betLimitKind(productId, row.grp), readBetLimit(row.bet_limit, row.bet_limit_custom)) : NO_BET_LIMIT;
+  } catch (error) {
+    if (notMigrated(error)) return NO_BET_LIMIT;
+    throw error;
+  }
+}
+
 /**
  * A game URL for a member, or why there is none: the provider must be offered and switched on, the game in
- * its list, and the member active and not blocked. AMB makes the player on their first game.
+ * its list, and the member active and not blocked. AMB makes the player on their first game. The game opens
+ * with the provider's bet limit as staff set it (none set: the provider's own).
  */
 export async function launchGame(
   userId: number,
@@ -283,10 +305,11 @@ export async function launchGame(
   lang: string,
 ): Promise<{ ok: true; url: string } | { ok: false; error: LaunchError }> {
   if (!ambReady()) return { ok: false, error: "off" };
-  const [product, game, user] = await Promise.all([
+  const [product, game, user, betLimit] = await Promise.all([
     q1<{ enabled: number; available: number }>("SELECT enabled, available FROM game_products WHERE product_id = ?", productId),
     q1<{ code: string }>("SELECT code FROM game_catalog WHERE product_id = ? AND code = ?", productId, gameCode),
     q1<UserRow>("SELECT id, role, status, balance, phone, name, bank_code, bank_account, bank_name FROM users WHERE id = ?", userId),
+    betLimitOf(productId),
   ]);
   if (!product || Number(product.enabled) !== 1 || Number(product.available) !== 1 || !game) return { ok: false, error: "notFound" };
   if (!user || user.role !== "member" || user.status !== "active") return { ok: false, error: "blocked" };
@@ -304,10 +327,13 @@ export async function launchGame(
       sessionToken: randomUUID(),
       language: LANGUAGE[lang] ?? "th",
       callbackUrl: /^https?:\/\//.test(home) ? home : undefined,
+      ...betLimit,
     });
     return { ok: true, url };
   } catch (error) {
-    console.error("[games] launch failed:", productId, error instanceof Error ? error.message : error);
+    // A limit outside what the provider accepts fails every login to it: say so, for whoever reads the log.
+    const limited = betLimit.limit !== undefined || betLimit.betLimit.length > 0 ? "(with the bet limit set on the games page)" : "";
+    console.error("[games] launch failed:", productId, limited, error instanceof Error ? error.message : error);
     return { ok: false, error: "failed" };
   }
 }
