@@ -81,7 +81,11 @@ type PendingRow = {
 const autoMatched = (accountId: number | null | undefined) =>
   accountId
     ? tolerateMissingColumn(
-        async () => !!(await q1("SELECT 1 FROM bank_accounts WHERE id = ? AND notify_source IS NOT NULL AND notify_mid IS NOT NULL AND archived_at IS NULL", accountId)),
+        async () => {
+          // All columns: auto_credit (the back office's on/off switch, its migration 29) may not be there yet.
+          const row = await q1<{ auto_credit?: number }>("SELECT * FROM bank_accounts WHERE id = ? AND notify_source IS NOT NULL AND notify_mid IS NOT NULL AND archived_at IS NULL", accountId);
+          return !!row && Number(row.auto_credit ?? 1) === 1;
+        },
         false,
       )
     : Promise.resolve(false);
