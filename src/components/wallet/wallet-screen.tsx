@@ -848,39 +848,43 @@ function PendingDeposit({
 
   const bank = deposit.bank;
   const amountText = (deposit.amount / 100).toFixed(2);
-  const needSlip = !!site?.wallet.slipRequired && !deposit.hasSlip;
-  // Upload the slip, then tell the staff: the way for accounts staff check by hand, and the fallback for automatic ones.
+  const slipRequired = !!site?.wallet.slipRequired;
+  const needSlip = slipRequired && !deposit.hasSlip;
+  // Tell the staff, with a slip first when the back office asks for one: the way for accounts staff check
+  // by hand, and the fallback for automatic ones.
   const slipSection = (
     <>
-        <div className="flex flex-col gap-2">
-          <label htmlFor={inputId} className="btn btn-outline min-h-11 w-full cursor-pointer text-sm">
-            <ImageUp className="size-4" aria-hidden />
-            {deposit.hasSlip ? t("เปลี่ยนรูปสลิป") : file ? file.name : t("เลือกรูปสลิปการโอน")}
-          </label>
-          <input id={inputId} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-          {file ? (
-            <button
-              type="button"
-              disabled={busy !== null}
-              onClick={() => {
-                const form = new FormData();
-                form.set("depositId", String(deposit.id));
-                form.set("slip", file);
-                void run("slip", () => uploadSlipAction(form), () => setFile(null));
-              }}
-              className="btn btn-gold min-h-11 w-full text-sm"
-            >
-              {busy === "slip" ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <ImageUp className="size-4" aria-hidden />}
-              {t("อัปโหลดสลิป")}
-            </button>
-          ) : null}
-          {deposit.hasSlip ? (
-            <p className="flex items-center gap-1.5 text-sm text-jade">
-              <Check className="size-4" aria-hidden />
-              {t("แนบสลิปแล้ว")}
-            </p>
-          ) : null}
-        </div>
+        {slipRequired ? (
+          <div className="flex flex-col gap-2">
+            <label htmlFor={inputId} className="btn btn-outline min-h-11 w-full cursor-pointer text-sm">
+              <ImageUp className="size-4" aria-hidden />
+              {deposit.hasSlip ? t("เปลี่ยนรูปสลิป") : file ? file.name : t("เลือกรูปสลิปการโอน")}
+            </label>
+            <input id={inputId} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            {file ? (
+              <button
+                type="button"
+                disabled={busy !== null}
+                onClick={() => {
+                  const form = new FormData();
+                  form.set("depositId", String(deposit.id));
+                  form.set("slip", file);
+                  void run("slip", () => uploadSlipAction(form), () => setFile(null));
+                }}
+                className="btn btn-gold min-h-11 w-full text-sm"
+              >
+                {busy === "slip" ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <ImageUp className="size-4" aria-hidden />}
+                {t("อัปโหลดสลิป")}
+              </button>
+            ) : null}
+            {deposit.hasSlip ? (
+              <p className="flex items-center gap-1.5 text-sm text-jade">
+                <Check className="size-4" aria-hidden />
+                {t("แนบสลิปแล้ว")}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
 
         <button
           type="button"
@@ -939,7 +943,7 @@ function PendingDeposit({
             slipSection
           ) : (
             <button type="button" onClick={() => setHelp(true)} className="btn btn-ghost min-h-11 w-full text-sm">
-              {t("โอนแล้วแต่เครดิตไม่เข้า? แนบสลิปให้เจ้าหน้าที่ตรวจ")}
+              {slipRequired ? t("โอนแล้วแต่เครดิตไม่เข้า? แนบสลิปให้เจ้าหน้าที่ตรวจ") : t("โอนแล้วแต่เครดิตไม่เข้า? แจ้งเจ้าหน้าที่ตรวจ")}
             </button>
           )}
         </>

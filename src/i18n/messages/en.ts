@@ -452,6 +452,7 @@ const messages: Messages = {
   "โอนยอดนี้ให้ตรงทุกสตางค์ ระบบเติมเครดิตให้อัตโนมัติ ไม่ต้องแนบสลิป": "Transfer exactly this amount, satang included. Credit is added automatically, no slip needed.",
   "รอเงินเข้า เครดิตจะเข้าเองภายในไม่กี่วินาทีหลังโอน": "Waiting for your transfer. Credit arrives by itself a few seconds after it.",
   "โอนแล้วแต่เครดิตไม่เข้า? แนบสลิปให้เจ้าหน้าที่ตรวจ": "Transferred but no credit? Send the slip to our staff",
+  "โอนแล้วแต่เครดิตไม่เข้า? แจ้งเจ้าหน้าที่ตรวจ": "Sent but not credited? Ask staff to check",
   "ตอนนี้ฝากยอดนี้ไม่ได้ ลองเปลี่ยนยอด หรือรอสักครู่แล้วลองใหม่": "This amount can't be deposited right now. Try a different amount, or wait a moment and try again.",
   "สร้างรายการฝากใหม่": "Create a new deposit",
   "โอนยอดนี้ให้ตรงทุกสตางค์ เพื่อให้ตรวจสอบได้เร็ว": "Transfer this exact amount, down to the satang, so we can match it quickly",
