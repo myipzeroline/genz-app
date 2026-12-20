@@ -53,7 +53,7 @@ export function ReferralCard() {
         {t("ชวนเพื่อน รับค่าคอม")}
       </SectionHeading>
 
-      <div className="mt-4 overflow-hidden rounded-3xl border border-velvet-700 bg-[radial-gradient(90%_70%_at_100%_0%,oklch(0.34_0.12_350/0.7),transparent_65%),var(--color-velvet-900)] p-4">
+      <div className="mt-4 overflow-hidden rounded-3xl border border-velvet-700 bg-[radial-gradient(90%_70%_at_100%_0%,oklch(0.34_calc(0.12*var(--accent-c))_var(--accent-h)/0.7),transparent_65%),var(--color-velvet-900)] p-4">
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="gold-type font-display text-[1.625rem] leading-tight font-bold">

@@ -108,7 +108,7 @@ function Offer({
       <p className="text-mist">
         {t("ไม่ได้เจอกัน {days} วัน คิดถึงนะ ฝากวันนี้รับโบนัสต้อนรับกลับ", { days })}
       </p>
-      <div className="mt-4 rounded-md border border-gold-700 bg-[radial-gradient(90%_80%_at_50%_0%,oklch(0.34_0.12_350/0.6),transparent_70%),var(--color-velvet-950)] px-4 py-4 text-center">
+      <div className="mt-4 rounded-md border border-gold-700 bg-[radial-gradient(90%_80%_at_50%_0%,oklch(0.34_calc(0.12*var(--accent-c))_var(--accent-h)/0.6),transparent_70%),var(--color-velvet-950)] px-4 py-4 text-center">
         <p className="text-sm font-semibold text-gold-200">{offer.title}</p>
         <p className="gold-type mt-1 font-display text-[2.25rem] leading-none font-bold tabular-nums">
           {t("โบนัส {pct}%", { pct: offer.bonusPercent })}
