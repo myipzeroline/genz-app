@@ -6,6 +6,8 @@ import { BLOCKED_MESSAGE, isBlocked, memberBlocked } from "@/server/blocklist";
 import { BANKS, memberBanks } from "@/server/rules/banks";
 import { dayKey, dayStartMs } from "@/server/rules/time";
 import { getSettings } from "@/server/settings";
+import { memberGroupOf, receivingAccounts, takenToday, type ReceivingAccount } from "@/server/deposit-accounts";
+import { capApplies, groupsMatter, isFull, readDepositRules, skipReason, type DepositRules } from "@/server/rules/deposit-accounts";
 import { InsufficientFundsError, move } from "@/server/wallet";
 import { levelOf, withdrawnSince } from "@/server/levels";
 import { numberRequest } from "@/server/request-refs";
@@ -105,9 +107,12 @@ export async function promotionProblem(userId: number, promotionId: number, amou
  * From the back office's migration 19 the amount is held (match_slot = 1) and MariaDB refuses a second held
  * deposit asking for the same amount on the same account; the back office lets it go a while after the
  * deposit closes, so a late notification still finds this deposit and nobody else's.
+ *
+ * The account is the one staff's rules give this member now (server/rules/deposit-accounts.ts): in staff's
+ * order, the first in use, shown at this hour, open to the member's group, and with room today for the amount.
  */
 export async function createDeposit(userId: number, baseAmount: number, promotionId: number | null, now = Date.now()): Promise<{ ok: true; id: number } | Fail> {
-  const { wallet: w } = await getSettings();
+  const { wallet: w, activities, depositRules } = await getSettings();
   if (!Number.isInteger(baseAmount) || baseAmount % 100 !== 0) return fail("กรอกจำนวนเงินเป็นบาทเต็ม");
   if (baseAmount < w.depositMin) return fail("ฝากขั้นต่ำ {amount} บาท", { amount: baht(w.depositMin) });
   if (baseAmount > w.depositMax) return fail("ฝากได้สูงสุด {amount} บาทต่อครั้ง", { amount: baht(w.depositMax) });
@@ -123,16 +128,21 @@ export async function createDeposit(userId: number, baseAmount: number, promotio
     const problem = await promotionProblem(userId, promotionId, baseAmount);
     if (problem) return problem;
   }
-  const bank = await q1<{ id: number; bank_code: string; account_no: string; account_name: string }>(
-    "SELECT id, bank_code, account_no, account_name FROM bank_accounts WHERE kind = 'deposit' AND active = 1 AND archived_at IS NULL ORDER BY sort, id LIMIT 1",
-  );
-  if (!bank) return fail("ตอนนี้ฝากแบบโอนผ่านบัญชีธนาคารไม่ได้ชั่วคราว กรุณาติดต่อแอดมิน");
+  const rules = readDepositRules(depositRules);
+  const accounts = await receivingAccounts();
+  // The member's group matters only when some account is kept from some group.
+  const group = groupsMatter(accounts) ? await memberGroupOf(userId, rules, activities.levels, now) : null;
+  const open = accounts.filter((a) => skipReason(a, group, now, rules, 0) === null);
+  if (open.length === 0) return fail("ตอนนี้ฝากแบบโอนผ่านบัญชีธนาคารไม่ได้ชั่วคราว กรุณาติดต่อแอดมิน");
   const held = await tolerateMissingColumn(async () => (await q("SELECT match_slot FROM deposits LIMIT 0"), true), false);
   // 1 to 99 satang first, then up to ฿9.99 when those are all taken. Only whole baht move into the game:
   // the satang stay in the website wallet, where the next withdrawal takes from first.
   const tail = (wide: boolean) => randomInt(1, wide ? 1000 : 100);
-  return tx(async () => {
+  const record = async () => {
     await run("UPDATE deposits SET status = 'expired', note = 'สร้างรายการใหม่แทน' WHERE user_id = ? AND status = 'awaiting'", userId);
+    const bank = await withRoom(open, rules, baseAmount, now);
+    // Rolled back: the member's open deposit stays open.
+    if (!bank) throw new Refusal(fail("ยอดนี้ฝากผ่านบัญชีธนาคารไม่ได้ในตอนนี้ ลองลดยอดลง หรือติดต่อแอดมิน"));
     for (let tries = 0; tries < 60; tries++) {
       const amount = baseAmount + tail(tries >= 20);
       const taken = await q1(
@@ -152,7 +162,7 @@ export async function createDeposit(userId: number, baseAmount: number, promotio
             userId,
             amount,
             promotionId,
-            json.str({ bank: bank.bank_code, account: bank.account_no, name: bank.account_name }),
+            json.str({ bank: bank.bankCode, account: bank.accountNo, name: bank.accountName }),
             bank.id,
             now,
             now + w.depositWindowMin * 60_000,
@@ -167,7 +177,29 @@ export async function createDeposit(userId: number, baseAmount: number, promotio
       return { ok: true as const, id };
     }
     return fail("ตอนนี้ฝากยอดนี้ไม่ได้ ลองเปลี่ยนยอด หรือรอสักครู่แล้วลองใหม่");
-  });
+  };
+  try {
+    return await tx(record);
+  } catch (error) {
+    if (error instanceof Refusal) return error.result;
+    throw error;
+  }
+}
+
+/**
+ * The first of `open` (in staff's order) with room today for `amount`, the whole baht asked for; the few
+ * satang that make the amount unique are not counted. An account with a cap is locked while its day is
+ * counted, so two members depositing at once cannot both take its last room. Call inside the deposit's
+ * transaction, after the member's own open deposit has been closed: it no longer counts.
+ */
+async function withRoom(open: ReceivingAccount[], rules: DepositRules, amount: number, now: number): Promise<ReceivingAccount | null> {
+  for (const a of open) {
+    if (!capApplies(a, rules)) return a;
+    await q1("SELECT id FROM bank_accounts WHERE id = ? FOR UPDATE", a.id);
+    const used = (await takenToday([a.id], now)).get(a.id) ?? 0;
+    if (!isFull(a, rules, used, amount)) return a;
+  }
+  return null;
 }
 
 /** Attach (or replace) the transfer slip of a deposit that is not reviewed yet. */

@@ -8,6 +8,9 @@ import { BLOCKED_MESSAGE, memberBlocked } from "@/server/blocklist";
 import { gatewayById, gatewaysForMember, type Gateway } from "@/server/payments/gateways";
 import { providerOf, type CreateOutcome, type Payin, type Provider } from "@/server/payments/providers";
 import { imageSrc } from "@/lib/media-ref";
+import { getSettings } from "@/server/settings";
+import { memberGroupOf, receivingAccounts, takenToday } from "@/server/deposit-accounts";
+import { groupsMatter, pickAccount, readDepositRules } from "@/server/rules/deposit-accounts";
 
 /**
  * Deposits through a payment gateway (QR). The member pays on the gateway's own page from their own
@@ -71,17 +74,28 @@ export type DepositOptions = {
   bank: { code: string } | null;
 };
 
-/** How this member can deposit: through a gateway and/or by bank transfer. */
-/** The bank that takes transfers now: the same for every member, so read once per 10 seconds per process. */
-const depositBank = shortLived(10_000, () =>
-  q1<{ bank_code: string }>("SELECT bank_code FROM bank_accounts WHERE kind = 'deposit' AND active = 1 AND archived_at IS NULL ORDER BY sort, id LIMIT 1"),
-);
+/** The deposit accounts in use and what the capped ones took today: the same for every member, so read once per 10 seconds per process. */
+const accountsNow = shortLived(10_000, async () => {
+  const list = await receivingAccounts();
+  return { list, taken: await takenToday(list.filter((a) => a.rules.dailyCap !== null).map((a) => a.id), Date.now()) };
+});
 
-export async function depositOptions(phone: string | null): Promise<DepositOptions> {
-  const [found, bank] = await Promise.all([gatewayFor(phone), depositBank()]);
+/** The bank of the account this member would be given now (server/rules/deposit-accounts.ts); null: none. */
+async function depositBankFor(userId: number): Promise<{ code: string } | null> {
+  const [{ list, taken }, { depositRules, activities }] = await Promise.all([accountsNow(), getSettings()]);
+  const rules = readDepositRules(depositRules);
+  const now = Date.now();
+  const group = groupsMatter(list) ? await memberGroupOf(userId, rules, activities.levels, now) : null;
+  const account = pickAccount(list, group, now, rules, (id) => taken.get(id) ?? 0);
+  return account ? { code: account.bankCode } : null;
+}
+
+/** How this member can deposit: through a gateway and/or by bank transfer. */
+export async function depositOptions(userId: number, phone: string | null): Promise<DepositOptions> {
+  const [found, bank] = await Promise.all([gatewayFor(phone), depositBankFor(userId)]);
   return {
     gateway: found ? { ...limitsOf(found.gw, found.provider), logo: gatewayLogoSrc(found.provider, found.gw.logo) } : null,
-    bank: bank ? { code: bank.bank_code } : null,
+    bank,
   };
 }
 

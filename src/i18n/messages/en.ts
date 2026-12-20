@@ -594,6 +594,7 @@ const messages: Messages = {
   "ฝากขั้นต่ำ {amount} บาท": "Min. deposit {amount} baht",
   "ฝากได้สูงสุด {amount} บาทต่อครั้ง": "Max. deposit {amount} baht at a time",
   "ตอนนี้ฝากแบบโอนผ่านบัญชีธนาคารไม่ได้ชั่วคราว กรุณาติดต่อแอดมิน": "Bank transfer deposits are unavailable right now. Please contact admin.",
+  "ยอดนี้ฝากผ่านบัญชีธนาคารไม่ได้ในตอนนี้ ลองลดยอดลง หรือติดต่อแอดมิน": "This amount can't be deposited by bank transfer right now. Try a smaller amount or contact admin.",
   "รายการนี้ดำเนินการไปแล้ว": "This has already been processed",
   "ไม่พบรายการฝาก": "Deposit not found",
   "รายการหมดเวลา กรุณาสร้างรายการฝากใหม่": "This deposit expired. Please create a new one.",
