@@ -6,6 +6,7 @@ import { DEFAULT_POINT_RULE, type PointRule } from "@/server/rules/points";
 import { DEFAULT_BANK_LIST, type BankListSetting } from "@/server/rules/banks";
 import { DEFAULT_TICKER, type TickerSettings } from "@/server/rules/ticker";
 import { DEFAULT_LOGIN_POPUP, type LoginPopup } from "@/server/rules/login-popup";
+import { DEFAULT_DEPOSIT_RULES, type DepositRules } from "@/server/rules/deposit-accounts";
 
 /**
  * The settings staff edit in the back office (/settings, /activities), read from the `settings`
@@ -76,6 +77,8 @@ const DEFAULTS = {
   ticker: DEFAULT_TICKER as TickerSettings,
   /** the announcements signed-in members see in a popup (the back office's popup page) */
   loginPopup: DEFAULT_LOGIN_POPUP as LoginPopup,
+  /** member groups for the deposit accounts and the daily-cap switch (the back office's bank accounts page) */
+  depositRules: DEFAULT_DEPOSIT_RULES as DepositRules,
 };
 
 export type Settings = typeof DEFAULTS;

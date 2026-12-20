@@ -154,7 +154,7 @@ export async function memberState(userId: number): Promise<MemberState | null> {
     q1<Record<string, unknown>>(numbers.sql, ...numbers.params).then(numbers.read),
     q1<{ day_key: string; streak_day: number }>("SELECT day_key, streak_day FROM member_checkins WHERE user_id = ? ORDER BY day_key DESC LIMIT 1", userId),
     pendingOf(userId),
-    depositOptions(u.phone),
+    depositOptions(userId, u.phone),
     Number(u.turnover_required) > 0
       ? q<{ type: string; note: string | null; amount: number; created_at: number }>(
           "SELECT type, note, amount, created_at FROM transactions WHERE user_id = ? AND wallet = 'balance' AND type IN ('bonus','game','level_bonus') AND amount > 0 ORDER BY id DESC LIMIT 3",
