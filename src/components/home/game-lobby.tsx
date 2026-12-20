@@ -150,7 +150,9 @@ function useLauncher(): Launcher {
     const tab = app ? null : window.open("", "_blank");
     if (tab) {
       tab.opener = null;
-      tab.document.body.style.cssText = "background:#100b20;color:#fff;font:16px sans-serif;text-align:center;padding-top:40vh";
+      // The page's own ground (the theme's darkest velvet), read here: the new tab has none of our styles.
+      const ground = getComputedStyle(document.documentElement).backgroundColor || "#100b20";
+      tab.document.body.style.cssText = `background:${ground};color:#fff;font:16px sans-serif;text-align:center;padding-top:40vh`;
       tab.document.body.textContent = t("กำลังเข้าเล่น");
     }
     const failed = (message: string) => {
