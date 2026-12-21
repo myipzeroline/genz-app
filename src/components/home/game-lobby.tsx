@@ -283,7 +283,7 @@ export function GameLobby({ providers, picks, shelves }: { providers: LobbyProvi
               <div key={tab} style={tint(tab)} className="kind-card mt-3 flex min-h-[6.5rem] items-center justify-between gap-3 overflow-hidden py-4 pr-3 pl-5">
                 <div className="min-w-0">
                   <p className="font-display text-[1.75rem] leading-tight text-cream [&:lang(km)]:leading-[1.45] [&:lang(lo)]:leading-[1.45]">{t(TABS[tab].label)}</p>
-                  <p className="mt-1 text-sm text-mist tabular-nums">{t("{providers} ค่าย · {games} เกม", { providers: list.length, games: tabGames.toLocaleString("en-US") })}</p>
+                  <p className="mt-1 text-sm text-mist tabular-nums">{t("{providers} ค่าย · {games} เกมส์", { providers: list.length, games: tabGames.toLocaleString("en-US") })}</p>
                 </div>
                 <span className="kind-seal" aria-hidden>
                   <KindGlyph kind={tab} className="size-11" />
@@ -320,7 +320,7 @@ export function GameLobby({ providers, picks, shelves }: { providers: LobbyProvi
       </section>
 
       {/* Rows of games that scroll sideways: a mix from the first providers, then each of them on its own */}
-      {picks.length > 0 ? <GameRow title={t("เกมแนะนำ")} icon="fire" games={picks} launcher={launcher} categoryOf={(id) => byId.get(id)?.category ?? "slot"} /> : null}
+      {picks.length > 0 ? <GameRow title={t("เกมส์แนะนำ")} icon="fire" games={picks} launcher={launcher} categoryOf={(id) => byId.get(id)?.category ?? "slot"} /> : null}
       {shelves.map((shelf) => (
         <GameRow
           key={shelf.provider.id}
@@ -413,7 +413,7 @@ function SearchField({ value, onChange, placeholder }: { value: string; onChange
   const { t } = useI18n();
   return (
     <label className="relative block">
-      <span className="sr-only">{placeholder ?? t("ค้นหาเกมหรือค่าย")}</span>
+      <span className="sr-only">{placeholder ?? t("ค้นหาเกมส์หรือค่าย")}</span>
       <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-gold-400" aria-hidden />
       <input
         type="search"
@@ -423,7 +423,7 @@ function SearchField({ value, onChange, placeholder }: { value: string; onChange
         maxLength={60}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder ?? t("ค้นหาเกมหรือค่าย")}
+        placeholder={placeholder ?? t("ค้นหาเกมส์หรือค่าย")}
         className="lobby-search field-input field-game pr-12 pl-12"
       />
       {value ? (
@@ -471,7 +471,7 @@ function ProviderCard({ provider: p, busy, onOpen }: { provider: LobbyProvider; 
       </span>
       <span className="mt-2 block truncate text-[0.8125rem] leading-tight font-semibold text-cream">{p.name}</span>
       <span className="mt-1 block truncate text-xs leading-tight text-dust tabular-nums">
-        {p.hasGames ? t("{n} เกม", { n: p.games.toLocaleString("en-US") }) : t("เข้าเล่นได้ทันที")}
+        {p.hasGames ? t("{n} เกมส์", { n: p.games.toLocaleString("en-US") }) : t("เข้าเล่นได้ทันที")}
       </span>
     </button>
   );
@@ -508,7 +508,7 @@ function ProviderGames({ provider, games, launcher, onRetry }: { provider: Lobby
   if (games === "failed") {
     return (
       <div className="py-10 text-center">
-        <p className="text-mist">{t("โหลดรายชื่อเกมไม่สำเร็จ")}</p>
+        <p className="text-mist">{t("โหลดรายชื่อเกมส์ไม่สำเร็จ")}</p>
         <button type="button" onClick={onRetry} className="btn btn-outline mt-4">
           {t("ลองใหม่")}
         </button>
@@ -517,7 +517,7 @@ function ProviderGames({ provider, games, launcher, onRetry }: { provider: Lobby
   }
   if (!games) {
     return (
-      <div className="grid grid-cols-3 gap-x-2.5 gap-y-4" aria-busy="true" aria-label={t("กำลังโหลดเกม")}>
+      <div className="grid grid-cols-3 gap-x-2.5 gap-y-4" aria-busy="true" aria-label={t("กำลังโหลดเกมส์")}>
         {Array.from({ length: 9 }, (_, i) => (
           <span key={i} className="aspect-square animate-pulse rounded-md bg-velvet-800" />
         ))}
@@ -528,12 +528,12 @@ function ProviderGames({ provider, games, launcher, onRetry }: { provider: Lobby
   const matching = key ? games.filter((g) => searchKey(`${g.name} ${g.code}`).includes(key)) : games;
   return (
     <div>
-      <SearchField value={filter} onChange={(v) => (setFilter(v), setShown(PAGE))} placeholder={t("ค้นหาเกมในค่ายนี้")} />
+      <SearchField value={filter} onChange={(v) => (setFilter(v), setShown(PAGE))} placeholder={t("ค้นหาเกมส์ในค่ายนี้")} />
       <p className="mt-3 mb-3 text-xs text-dust tabular-nums" aria-live="polite">
-        {key ? t("พบ {n} เกม", { n: matching.length.toLocaleString("en-US") }) : t("{n} เกม", { n: games.length.toLocaleString("en-US") })}
+        {key ? t("พบ {n} เกมส์", { n: matching.length.toLocaleString("en-US") }) : t("{n} เกมส์", { n: games.length.toLocaleString("en-US") })}
       </p>
       {matching.length === 0 ? (
-        <p className="py-8 text-center text-mist">{t("ไม่พบเกมที่ค้นหา")}</p>
+        <p className="py-8 text-center text-mist">{t("ไม่พบเกมส์ที่ค้นหา")}</p>
       ) : (
         <ul className="grid grid-cols-3 gap-x-2.5 gap-y-4">
           {matching.slice(0, shown).map((g) => (
@@ -545,7 +545,7 @@ function ProviderGames({ provider, games, launcher, onRetry }: { provider: Lobby
       )}
       {matching.length > shown ? (
         <button type="button" onClick={() => setShown((n) => n + PAGE)} className="btn btn-outline mt-5 w-full">
-          {t("ดูเพิ่มอีก {n} เกม", { n: Math.min(PAGE, matching.length - shown) })}
+          {t("ดูเพิ่มอีก {n} เกมส์", { n: Math.min(PAGE, matching.length - shown) })}
         </button>
       ) : null}
     </div>
@@ -589,7 +589,7 @@ function SearchResults({ query, launcher, onChoose, categoryOf }: { query: strin
       ) : ready.error ? (
         <p className="py-10 text-center text-coral">{ready.error}</p>
       ) : ready.providers.length === 0 && ready.games.length === 0 ? (
-        <p className="py-10 text-center text-pretty text-mist">{t("ไม่พบเกมหรือค่ายที่ตรงกับ “{q}”", { q: query.trim() })}</p>
+        <p className="py-10 text-center text-pretty text-mist">{t("ไม่พบเกมส์หรือค่ายที่ตรงกับ “{q}”", { q: query.trim() })}</p>
       ) : (
         <>
           {ready.providers.length > 0 ? (
@@ -606,7 +606,7 @@ function SearchResults({ query, launcher, onChoose, categoryOf }: { query: strin
           ) : null}
           {ready.games.length > 0 ? (
             <>
-              <p className="mb-3 font-display text-lg leading-tight text-cream">{t("เกม")}</p>
+              <p className="mb-3 font-display text-lg leading-tight text-cream">{t("เกมส์")}</p>
               <ul className="grid grid-cols-3 gap-x-2.5 gap-y-4">
                 {ready.games.map((g) => (
                   <li key={`${g.productId}:${g.code}`}>

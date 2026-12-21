@@ -32,7 +32,7 @@ export function TransferGames() {
       <div className="flex items-baseline justify-between gap-3">
         <h2 id={titleId} className="flex items-center gap-2 font-display text-[1.3125rem] leading-tight text-cream [&:lang(km)]:leading-[1.45]">
           <Sparkles className="size-5 shrink-0 self-center text-gold-400" aria-hidden />
-          {t("เกมแอปยอดฮิต")}
+          {t("เกมส์แอปยอดฮิต")}
         </h2>
         <span className="shrink-0 text-sm text-mist">{t("โยกเงินเข้าเล่นได้ทันที")}</span>
       </div>

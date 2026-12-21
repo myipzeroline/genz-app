@@ -121,8 +121,8 @@ function OpenAccount({ game, rate, onOpened }: { game: TransferGameId; rate: num
     <div className="flex flex-col gap-3">
       <ul className="flex list-disc flex-col gap-1.5 rounded-2xl bg-velvet-950 py-3 pr-4 pl-8 text-sm text-mist marker:text-gold-400">
         <li>{t("เปิดบัญชีฟรีในปุ่มเดียว ได้ยูสเซอร์และรหัสผ่านสำหรับเข้าแอป {game} ทันที", { game: name })}</li>
-        <li>{t("โยกเงินจากกระเป๋าหลักเข้าเกม และโยกกลับได้ตลอดเวลา")}</li>
-        <li>{t("฿{rate} = 1 เครดิตในเกม", { rate })}</li>
+        <li>{t("โยกเงินจากกระเป๋าหลักเข้าเกมส์ และโยกกลับได้ตลอดเวลา")}</li>
+        <li>{t("฿{rate} = 1 เครดิตในเกมส์", { rate })}</li>
       </ul>
       <button type="button" disabled={busy} onClick={create} className="btn btn-lg btn-ruby w-full">
         {busy ? <LoaderCircle className="size-5 animate-spin" aria-hidden /> : <KeyRound className="size-5" aria-hidden />}
@@ -317,10 +317,10 @@ function GameAccount({
       {member && member.transfer.inFlight > 0 ? (
         <p role="status" className="-mt-2 flex items-center gap-2 text-sm text-mist">
           <LoaderCircle className="size-4 shrink-0 animate-spin text-gold-400" aria-hidden />
-          {t("฿{amount} กำลังโยกเข้าเกม รอตรวจผลสักครู่", { amount: baht(member.transfer.inFlight) })}
+          {t("฿{amount} กำลังโยกเข้าเกมส์ รอตรวจผลสักครู่", { amount: baht(member.transfer.inFlight) })}
         </p>
       ) : null}
-      {balance?.ok && balance.inGame ? <p className="-mt-2 text-sm text-coral">{t("คุณกำลังเล่นอยู่ใน {game} ออกจากเกมก่อนโยกเงินออก", { game: name })}</p> : null}
+      {balance?.ok && balance.inGame ? <p className="-mt-2 text-sm text-coral">{t("คุณกำลังเล่นอยู่ใน {game} ออกจากเกมส์ก่อนโยกเงินออก", { game: name })}</p> : null}
 
       {/* Moving money */}
       <form
@@ -346,7 +346,7 @@ function GameAccount({
               className="game-tab flex min-h-12 items-center justify-center gap-2 rounded-md font-display text-base font-semibold"
             >
               {d === "in" ? <ArrowDownToLine className="size-4" aria-hidden /> : <ArrowUpFromLine className="size-4" aria-hidden />}
-              {d === "in" ? t("โยกเข้าเกม") : t("โยกออกจากเกม")}
+              {d === "in" ? t("โยกเข้าเกมส์") : t("โยกออกจากเกมส์")}
             </button>
           ))}
         </div>
@@ -393,7 +393,7 @@ function GameAccount({
       {links && (links.android || links.ios) ? (
         <div className="grid grid-cols-2 gap-2">
           {links.android ? (
-            <a href={links.android} target="_blank" rel="noopener noreferrer" className={cx("btn btn-outline min-h-11 text-sm", !links.ios && "col-span-2")}>
+            <a href={links.android} target="_blank" rel="noopener noreferrer" className={cx("btn btn-outline min-h-11 text-sm", (!links.ios || links.ios === links.android) && "col-span-2")}>
               <Download className="size-4" aria-hidden />
               {links.ios && links.ios !== links.android ? t("ดาวน์โหลดแอป Android") : t("ดาวน์โหลดแอป")}
             </a>
@@ -408,12 +408,12 @@ function GameAccount({
       ) : null}
 
       <ul className="flex flex-col gap-1 text-xs text-dust">
-        <li>{t("฿{rate} = 1 เครดิตในเกม เครดิตใน {game} ใช้เล่นในแอป {game} เท่านั้น", { game: name, rate })}</li>
+        <li>{t("฿{rate} = 1 เครดิตในเกมส์ เครดิตใน {game} ใช้เล่นในแอป {game} เท่านั้น", { game: name, rate })}</li>
         <li>{t("ถอนเงิน: โยกเครดิตออกมาที่กระเป๋าหลักก่อน แล้วถอนจากกระเป๋าหลัก")}</li>
         {counted ? (
           <li>{t("ยอดเล่นใน {game} นับเป็นเทิร์นโบนัสและยอดสะสมด้วย อัปเดตทุก 5 นาที", { game: name })}</li>
         ) : member && member.turnoverRequired > 0 ? (
-          <li className="text-coral">{t("ยอดเล่นใน {game} ไม่นับเป็นเทิร์นโบนัส เทิร์นที่ค้างอยู่ต้องทำในค่ายเกมบนเว็บ", { game: name })}</li>
+          <li className="text-coral">{t("ยอดเล่นใน {game} ไม่นับเป็นเทิร์นโบนัส เทิร์นที่ค้างอยู่ต้องทำในค่ายเกมส์บนเว็บ", { game: name })}</li>
         ) : null}
       </ul>
     </div>

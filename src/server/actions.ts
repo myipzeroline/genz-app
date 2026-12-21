@@ -182,10 +182,10 @@ export async function launchGameAction(input: { productId: string; gameCode: str
   const code = String(input?.gameCode ?? "")
     .trim()
     .slice(0, 120);
-  if (!isProductId(productId) || !code) return no("ไม่พบเกมนี้");
+  if (!isProductId(productId) || !code) return no("ไม่พบเกมส์นี้");
   const provider = (await getLobby()).find((p) => p.id === productId);
   if (!provider) return no("ไม่พบค่ายนี้");
-  if (!(await getProviderGames(productId)).some((g) => g.code === code)) return no("ไม่พบเกมนี้");
+  if (!(await getProviderGames(productId)).some((g) => g.code === code)) return no("ไม่พบเกมส์นี้");
   const user = await q1<{ status: string }>("SELECT status FROM users WHERE id = ?", userId);
   if (user?.status !== "active") return no("บัญชีนี้ยังเข้าเล่นไม่ได้ในตอนนี้ กรุณาติดต่อแอดมิน");
   if (await memberBlocked(userId)) return no(BLOCKED_MESSAGE);
@@ -194,7 +194,7 @@ export async function launchGameAction(input: { productId: string; gameCode: str
   const r = await launchGame(userId, productId, code, /Mobi|Android|iPhone|iPad/i.test(client.userAgent ?? ""), lang);
   if (r.ok) return { ok: true, data: { url: r.url } };
   if (r.error === "blocked") return no("บัญชีนี้ยังเข้าเล่นไม่ได้ในตอนนี้ กรุณาติดต่อแอดมิน");
-  if (r.error === "notFound") return no("ไม่พบเกมนี้");
+  if (r.error === "notFound") return no("ไม่พบเกมส์นี้");
   return no("เข้าเล่นไม่ได้ในตอนนี้ กรุณาลองใหม่อีกครั้ง");
 }
 
@@ -384,7 +384,7 @@ const MOVE_REFUSAL: Record<MoveError, string> = {
   balance: "ยอดเงินในกระเป๋าหลักไม่พอ",
   busy: "มีรายการโยกเงินกำลังทำอยู่ รอสักครู่แล้วลองใหม่",
   open: "มีรายการโยกเงินกำลังทำอยู่ รอสักครู่แล้วลองใหม่",
-  inGame: "ออกจากเกมใน {game} ก่อน แล้วค่อยโยกเงินออก",
+  inGame: "ออกจากเกมส์ใน {game} ก่อน แล้วค่อยโยกเงินออก",
   insufficient: "เครดิตใน {game} ไม่พอ",
   agent: "{game} ไม่พร้อมรับเงินในตอนนี้ กรุณาติดต่อแอดมิน",
   api: "ทำรายการกับ {game} ไม่สำเร็จ ลองใหม่อีกครั้ง",
@@ -394,7 +394,7 @@ const MOVE_REFUSAL: Record<MoveError, string> = {
 async function transferMember(product: unknown): Promise<{ userId: number; product: TransferProduct } | { ok: false; message: string; login?: boolean }> {
   const userId = await member();
   if (!userId) return signInFirst;
-  if (!isTransferGameId(product)) return no("ไม่พบเกมนี้");
+  if (!isTransferGameId(product)) return no("ไม่พบเกมส์นี้");
   return { userId, product };
 }
 
