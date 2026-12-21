@@ -40,6 +40,7 @@ import { LanguageSheet } from "./language-switcher";
 import { Sheet } from "./sheet";
 import { useTier } from "@/lib/levels";
 import { TierBadge } from "./tier-badge";
+import { TransferSheet } from "./transfer-sheet";
 
 export function GlobalSheets() {
   return (
@@ -48,6 +49,7 @@ export function GlobalSheets() {
       <ContactSheet />
       <AccountSheet />
       <LanguageSheet />
+      <TransferSheet />
       <SessionEndNotice />
     </>
   );

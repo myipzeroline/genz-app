@@ -1,4 +1,6 @@
 import "server-only";
+import { TRANSFER_GAME_IDS, type TransferGameId } from "@/lib/transfer-games";
+import { transferReady } from "@/server/transfer-api";
 import { q, q1, tolerateMissingColumn, tolerateMissingTable } from "@/server/db";
 import { checkinDay, checkinMissing, checkinSince, liveMissions, tournamentWeek } from "@/server/rules/activities";
 import { maskAccount } from "@/server/rules/banks";
@@ -62,7 +64,18 @@ export interface MemberState {
   tournament: { bets: number };
   /** when the member's last deposit was credited (null: never), for the promotions for members coming back */
   lastDepositAt: number | null;
+  /**
+   * Pussy888 and 918Kiss (their own wallets): each product the site offers, with the member's account when
+   * there is one (the credit in it is read live, transferBalancesAction), and money taken from the main
+   * balance for a game that the game has not confirmed yet.
+   */
+  transfer: TransferState;
 }
+
+export type TransferState = {
+  games: { product: TransferGameId; ready: boolean; account: { username: string; status: "active" | "disabled" } | null }[];
+  inFlight: number;
+};
 
 type PendingRow = {
   id: number;
@@ -149,7 +162,7 @@ export async function memberState(userId: number): Promise<MemberState | null> {
     shopSince: checkinSince(now, activities.shop.withinDays || 1),
   });
   const missionsOn = liveMissions(activities).length > 0;
-  const [points, counted, lastCheckin, pending, options, turnoverFrom, reviewed, missionsClaimed] = await Promise.all([
+  const [points, counted, lastCheckin, pending, options, turnoverFrom, reviewed, missionsClaimed, transfer] = await Promise.all([
     pointsOf(userId),
     q1<Record<string, unknown>>(numbers.sql, ...numbers.params).then(numbers.read),
     q1<{ day_key: string; streak_day: number }>("SELECT day_key, streak_day FROM member_checkins WHERE user_id = ? ORDER BY day_key DESC LIMIT 1", userId),
@@ -178,6 +191,7 @@ export async function memberState(userId: number): Promise<MemberState | null> {
     missionsOn
       ? tolerateMissingTable(() => q<{ mission_id: string }>("SELECT mission_id FROM member_missions WHERE user_id = ? AND day_key = ?", userId, today), [])
       : Promise.resolve([]),
+    transferStateOf(userId),
   ]);
   const [level, pendingLogo, pendingAuto] = await Promise.all([
     levelOf(userId, activities.levels, counted.bets),
@@ -237,6 +251,27 @@ export async function memberState(userId: number): Promise<MemberState | null> {
     missions: { deposited: counted.depositedToday, bets: counted.betsToday, claimed: missionsClaimed.map((r) => r.mission_id) },
     tournament: { bets: counted.betsWeek },
     lastDepositAt: counted.lastDeposit > 0 ? counted.lastDeposit : null,
+    transfer,
+  };
+}
+
+/** The member's Pussy888 and 918Kiss accounts and money on its way to them (none before the back office's migration 33). */
+async function transferStateOf(userId: number): Promise<TransferState> {
+  type Account = { product: string; username: string; status: "active" | "disabled" };
+  const [accounts, inFlight] = await tolerateMissingTable(
+    () =>
+      Promise.all([
+        q<Account>("SELECT product, username, status FROM transfer_accounts WHERE user_id = ?", userId),
+        q1<{ s: number | string | null }>("SELECT SUM(amount) AS s FROM transfer_moves WHERE user_id = ? AND status IN ('pending','unknown') AND amount > 0", userId),
+      ]),
+    [[], undefined] as [Account[], { s: number | string | null } | undefined],
+  );
+  return {
+    games: TRANSFER_GAME_IDS.map((product) => {
+      const a = accounts.find((x) => x.product === product);
+      return { product, ready: transferReady(product), account: a ? { username: a.username, status: a.status } : null };
+    }),
+    inFlight: Number(inFlight?.s ?? 0),
   };
 }
 
@@ -248,6 +283,18 @@ export interface HistoryRow {
   amount: number;
   status: string;
   note: string | null;
+}
+
+type TxHistoryRow = { id: number; type: string; amount: number; wallet: string; created_at: number; note: string | null; product: string | null };
+
+/**
+ * A ledger row's kind as the history labels it: `wallet:type` off the main balance; a move to or from
+ * Pussy888 or 918Kiss as `game_in:<game>` (in), `game_back:<game>` (a move in that failed, given back) or
+ * `game_out:<game>` (out).
+ */
+function historyType(t: TxHistoryRow): string {
+  if ((t.type === "game_in" || t.type === "game_out") && t.product) return `${t.type === "game_in" && Number(t.amount) > 0 ? "game_back" : t.type}:${t.product}`;
+  return t.wallet === "balance" ? t.type : `${t.wallet}:${t.type}`;
 }
 
 /** Deposits, withdrawals and other wallet moves, newest first (the wallet page's history). A bonus is its own `bonus` row. */
@@ -263,17 +310,33 @@ export async function memberHistory(userId: number, limit = 30): Promise<History
       userId,
       limit,
     ),
-    q<{ id: number; type: string; amount: number; wallet: string; created_at: number; note: string | null }>(
-      `SELECT id, type, amount, wallet, created_at, note FROM transactions
-       WHERE user_id = ? AND type NOT IN ('deposit','withdraw','withdraw_refund','game_in','game_out') ORDER BY id DESC LIMIT ?`,
-      userId,
-      limit,
+    // Money moved to and from Pussy888 and 918Kiss shows with its game (from the move the ledger row points at).
+    tolerateMissingTable(
+      () =>
+        q<TxHistoryRow>(
+          `SELECT t.id, t.type, t.amount, t.wallet, t.created_at, t.note, m.product FROM transactions t
+           LEFT JOIN transfer_moves m ON t.type IN ('game_in','game_out') AND m.order_id = t.ref
+           WHERE t.user_id = ? AND t.type NOT IN ('deposit','withdraw','withdraw_refund') ORDER BY t.id DESC LIMIT ?`,
+          userId,
+          limit,
+        ),
+      null,
+    ).then(
+      (rows) =>
+        // Before the back office's migration made transfer_moves: the ledger alone, without game moves.
+        rows ??
+        q<TxHistoryRow>(
+          `SELECT id, type, amount, wallet, created_at, note, NULL AS product FROM transactions
+           WHERE user_id = ? AND type NOT IN ('deposit','withdraw','withdraw_refund','game_in','game_out') ORDER BY id DESC LIMIT ?`,
+          userId,
+          limit,
+        ),
     ),
   ]);
   const rows: HistoryRow[] = [
     ...deposits.map((d) => ({ id: `d${d.id}`, at: Number(d.created_at), kind: "deposit" as const, type: "deposit", amount: Number(d.amount), status: d.status, note: d.note })),
     ...withdrawals.map((w) => ({ id: `w${w.id}`, at: Number(w.created_at), kind: "withdraw" as const, type: "withdraw", amount: -Number(w.amount), status: w.status, note: w.note })),
-    ...tx.map((t) => ({ id: `t${t.id}`, at: Number(t.created_at), kind: "tx" as const, type: t.wallet === "balance" ? t.type : `${t.wallet}:${t.type}`, amount: Number(t.amount), status: "done", note: null })),
+    ...tx.map((t) => ({ id: `t${t.id}`, at: Number(t.created_at), kind: "tx" as const, type: historyType(t), amount: Number(t.amount), status: "done", note: null })),
   ];
   return rows.sort((a, b) => b.at - a.at).slice(0, limit);
 }

@@ -752,6 +752,26 @@
     pointer-events: none;
   }
 
+  /* Pussy888 and 918Kiss on the home page: the game's logo standing in a pool of its own light (--h from the
+     card, the logo's colour), hemmed in that colour like the lobby's kind card. */
+  .app-game-card {
+    --h: 62;
+    position: relative;
+    isolation: isolate;
+    border-radius: 0.875rem;
+    background:
+      radial-gradient(75% 55% at 50% 32%, oklch(0.62 0.17 var(--h) / 0.5), transparent 72%),
+      linear-gradient(180deg, var(--color-velvet-800), var(--color-velvet-950));
+    box-shadow:
+      inset 0 0 0 1px oklch(0.82 0.13 var(--h) / 0.55),
+      0 0.75rem 1.5rem oklch(0.04 0.03 var(--velvet-h) / 0.5);
+    transition: transform 140ms var(--ease-out-quart);
+  }
+
+  .app-game-card:active {
+    transform: scale(0.98);
+  }
+
   /*
    * The sign-up card's edge: a short beam of cyan and gold light (the logo's two colours) travels round it, slowly, so the one
    * place that asks for something catches the eye. Drawn in the border's width only (mask), behind the

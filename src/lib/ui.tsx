@@ -1,8 +1,9 @@
 "use client";
 
 import { createContext, use, useMemo, useState, type ReactNode } from "react";
+import type { TransferGameId } from "@/lib/transfer-games";
 
-export type SheetName = "auth" | "contact" | "account" | "language";
+export type SheetName = "auth" | "contact" | "account" | "language" | "transfer";
 export type AuthMode = "login" | "register";
 
 type UIContextValue = {
@@ -17,6 +18,13 @@ type UIContextValue = {
   openContact: () => void;
   openAccount: () => void;
   openLanguage: () => void;
+  /** Pussy888 or 918Kiss: the member's account there, and moving money in and out */
+  transferGame: TransferGameId;
+  /** which way the sheet opens: money into the game, or back out of it (from the withdraw screen) */
+  transferDirection: "in" | "out";
+  /** increments every time the sheet opens, so it starts fresh (balance read again, password hidden) */
+  transferSession: number;
+  openTransfer: (game: TransferGameId, direction?: "in" | "out") => void;
   closeSheet: () => void;
 };
 
@@ -27,6 +35,9 @@ export function UIProvider({ children }: { children: ReactNode }) {
   const [authMode, setAuthMode] = useState<AuthMode>("login");
   const [authSession, setAuthSession] = useState(0);
   const [authPhone, setAuthPhone] = useState("");
+  const [transferGame, setTransferGame] = useState<TransferGameId>("pussy888");
+  const [transferDirection, setTransferDirection] = useState<"in" | "out">("in");
+  const [transferSession, setTransferSession] = useState(0);
 
   const value = useMemo<UIContextValue>(
     () => ({
@@ -44,9 +55,18 @@ export function UIProvider({ children }: { children: ReactNode }) {
       openContact: () => setSheet("contact"),
       openAccount: () => setSheet("account"),
       openLanguage: () => setSheet("language"),
+      transferGame,
+      transferDirection,
+      transferSession,
+      openTransfer: (game, direction = "in") => {
+        setTransferGame(game);
+        setTransferDirection(direction);
+        setTransferSession((n) => n + 1);
+        setSheet("transfer");
+      },
       closeSheet: () => setSheet(null),
     }),
-    [sheet, authMode, authSession, authPhone],
+    [sheet, authMode, authSession, authPhone, transferGame, transferDirection, transferSession],
   );
 
   return <UIContext value={value}>{children}</UIContext>;

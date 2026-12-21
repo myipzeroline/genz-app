@@ -19,6 +19,9 @@ import { cancelGatewayDeposit, createGatewayDeposit, depositStatus } from "@/ser
 import { isLocale } from "@/i18n/config";
 import { cleanSubscription, dropDevice, pushPublicKey, saveDevice } from "@/server/push";
 import { SITE } from "@/lib/site";
+import { isTransferGameId, MIN_MOVE_BAHT, parseMoveBaht, readTransferGames } from "@/lib/transfer-games";
+import { PRODUCT_NAME, type TransferProduct } from "@/server/transfer-api";
+import { balancesOf, ensureAccount, moveIn, moveOut, passwordOf, setPassword, type MoveError } from "@/server/transfer-games";
 
 /**
  * Everything the member site's screens do. Messages are Thai source text with their values; the
@@ -367,4 +370,135 @@ export async function redeemAction(itemId: string): Promise<Result<{ credit: num
   const r = await redeemItem(userId, String(itemId ?? ""));
   if (!r.ok) return r;
   return { ok: true, data: { credit: r.credit }, member: await fresh(userId) };
+}
+
+/* ---------- Pussy888 and 918Kiss (their own wallets) ---------- */
+
+/** Why a move did not happen, in the member's words; `{game}` is the product's name. */
+const MOVE_REFUSAL: Record<MoveError, string> = {
+  off: "{game} ยังไม่เปิดให้บริการ",
+  none: "ยังไม่มีบัญชี {game} กดเปิดบัญชีก่อน",
+  disabled: "บัญชี {game} ของคุณถูกระงับ กรุณาติดต่อแอดมิน",
+  member: "บัญชีของคุณใช้งานไม่ได้ในตอนนี้ กรุณาติดต่อแอดมิน",
+  amount: "โยกได้ครั้งละ ฿{min} ขึ้นไป เป็นบาทเต็ม",
+  balance: "ยอดเงินในกระเป๋าหลักไม่พอ",
+  busy: "มีรายการโยกเงินกำลังทำอยู่ รอสักครู่แล้วลองใหม่",
+  open: "มีรายการโยกเงินกำลังทำอยู่ รอสักครู่แล้วลองใหม่",
+  inGame: "ออกจากเกมใน {game} ก่อน แล้วค่อยโยกเงินออก",
+  insufficient: "เครดิตใน {game} ไม่พอ",
+  agent: "{game} ไม่พร้อมรับเงินในตอนนี้ กรุณาติดต่อแอดมิน",
+  api: "ทำรายการกับ {game} ไม่สำเร็จ ลองใหม่อีกครั้ง",
+};
+
+/** The member and the product asked for, or the refusal to send back. */
+async function transferMember(product: unknown): Promise<{ userId: number; product: TransferProduct } | { ok: false; message: string; login?: boolean }> {
+  const userId = await member();
+  if (!userId) return signInFirst;
+  if (!isTransferGameId(product)) return no("ไม่พบเกมนี้");
+  return { userId, product };
+}
+
+/** Whether staff show the game on the site (off: no new accounts and no money in; credit can still come out). */
+async function transferShown(product: TransferProduct): Promise<boolean> {
+  return readTransferGames((await getSettings()).transferGames)[product].shown;
+}
+
+/** Open the member's account on Pussy888 or 918Kiss (the game makes the username; the password is made here). */
+export async function transferOpenAction(product: string): Promise<Result<{ username: string; password: string | null }>> {
+  const who = await transferMember(product);
+  if ("ok" in who) return who;
+  if (!limitLocal(`transfer-open:${who.userId}`, 5, 10 * 60_000).ok) return no("ทำรายการถี่เกินไป รอสักครู่แล้วลองใหม่");
+  const game = PRODUCT_NAME[who.product];
+  if (!(await transferShown(who.product))) return no(MOVE_REFUSAL.off, { game });
+  const r = await ensureAccount(who.userId, who.product);
+  if (!r.ok) {
+    if (r.error === "off") return no(MOVE_REFUSAL.off, { game });
+    if (r.error === "member") return no(MOVE_REFUSAL.member);
+    if (r.error === "busy") return no(MOVE_REFUSAL.busy);
+    console.error(`[transfer] open ${who.product} for ${who.userId}:`, r.message ?? r.error);
+    return no("เปิดบัญชี {game} ไม่สำเร็จ ลองใหม่อีกครั้ง", { game });
+  }
+  // A new account shows its password once, so the member can sign in to the app straight away.
+  const password = r.created ? await passwordOf(who.userId, who.product) : null;
+  return {
+    ok: true,
+    message: r.created ? "เปิดบัญชี {game} แล้ว" : "คุณมีบัญชี {game} แล้ว",
+    vars: { game },
+    data: { username: r.account.username, password },
+    member: await fresh(who.userId),
+  };
+}
+
+/** The password the member signs in to the game's app with. */
+export async function transferPasswordAction(product: string): Promise<Result<{ password: string }>> {
+  const who = await transferMember(product);
+  if ("ok" in who) return who;
+  if (!limitLocal(`transfer-pw:${who.userId}`, 20, 10 * 60_000).ok) return no("ทำรายการถี่เกินไป รอสักครู่แล้วลองใหม่");
+  const password = await passwordOf(who.userId, who.product);
+  if (!password) return no("ดูรหัสผ่านไม่ได้ในตอนนี้ กดตั้งรหัสใหม่ หรือติดต่อแอดมิน");
+  return { ok: true, data: { password } };
+}
+
+/** A new made-up password for the game's app (when the member lost it or someone saw it). */
+export async function transferResetPasswordAction(product: string): Promise<Result<{ password: string }>> {
+  const who = await transferMember(product);
+  if ("ok" in who) return who;
+  if (!limitLocal(`transfer-reset:${who.userId}`, 3, 10 * 60_000).ok) return no("ตั้งรหัสใหม่ถี่เกินไป รอสักครู่แล้วลองใหม่");
+  const r = await setPassword(who.userId, who.product);
+  const game = PRODUCT_NAME[who.product];
+  if (!r.ok) {
+    if (r.error === "none") return no(MOVE_REFUSAL.none, { game });
+    console.error(`[transfer] reset ${who.product} for ${who.userId}:`, r.message ?? r.error);
+    return no("ตั้งรหัสใหม่ไม่สำเร็จ ลองใหม่อีกครั้ง");
+  }
+  return { ok: true, message: "ตั้งรหัสผ่าน {game} ใหม่แล้ว", vars: { game }, data: { password: r.password } };
+}
+
+export type TransferBalance = { product: TransferProduct; ok: boolean; balance: number; credits: number; inGame: boolean };
+
+/** The credit in each of the member's game accounts, read live from the games. */
+export async function transferBalancesAction(): Promise<Result<{ games: TransferBalance[] }>> {
+  const userId = await member();
+  if (!userId) return signInFirst;
+  if (!limitLocal(`transfer-balance:${userId}`, 30, 60_000).ok) return no("ทำรายการถี่เกินไป รอสักครู่แล้วลองใหม่");
+  const games = (await balancesOf(userId)).map((b) => ({
+    product: b.product,
+    ok: b.ok,
+    balance: b.ok ? b.balance : 0,
+    credits: b.ok ? b.credits : 0,
+    inGame: b.ok ? b.inGame : false,
+  }));
+  return { ok: true, data: { games } };
+}
+
+/**
+ * Move money between the main balance and Pussy888 or 918Kiss: "in" takes it from the main balance, "out"
+ * brings credit back to it (a number of baht, or "all"). One move at a time; a move the game has not
+ * answered yet is settled by the back office and the balance follows.
+ */
+export async function transferMoveAction(input: { product: string; direction: "in" | "out"; amount: number | "all" }): Promise<Result<{ status: "done" | "unknown"; amount: number }>> {
+  const who = await transferMember(input?.product);
+  if ("ok" in who) return who;
+  if (input.direction !== "in" && input.direction !== "out") return no("ไม่พบรายการนี้");
+  const limit = await limitShared(`transfer-move:${who.userId}`, 20, 10 * 60_000);
+  if (!limit.ok) return no("โยกเงินถี่เกินไป ลองใหม่ในอีก {n} นาที", { n: minutes(limit.retryAfterMs) });
+  const game = PRODUCT_NAME[who.product];
+  if (input.direction === "in" && !(await transferShown(who.product))) return no(MOVE_REFUSAL.off, { game });
+  const amount = input.direction === "out" && input.amount === "all" ? "all" : parseMoveBaht(input.amount);
+  if (amount === null) return no(MOVE_REFUSAL.amount, { min: MIN_MOVE_BAHT });
+  const client = await clientInfo();
+  const opts = { reason: "member" as const, ip: client.ip };
+  const r = input.direction === "in" ? await moveIn(who.userId, who.product, amount as number, opts) : await moveOut(who.userId, who.product, amount, opts);
+  if (!r.ok) {
+    if (r.error === "api" || r.error === "agent") console.error(`[transfer] ${input.direction} ${who.product} for ${who.userId}:`, r.error, r.message ?? "");
+    return no(MOVE_REFUSAL[r.error], { game, min: MIN_MOVE_BAHT });
+  }
+  const shown = (r.amount / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
+  const message =
+    r.status === "unknown"
+      ? "ส่งคำสั่งแล้ว กำลังตรวจผลกับ {game} ยอดจะอัปเดตภายในไม่กี่นาที"
+      : input.direction === "in"
+        ? "โยก ฿{amount} เข้า {game} แล้ว"
+        : "โยก ฿{amount} จาก {game} เข้ากระเป๋าหลักแล้ว";
+  return { ok: true, message, vars: { game, amount: shown }, data: { status: r.status, amount: r.amount }, member: await fresh(who.userId) };
 }

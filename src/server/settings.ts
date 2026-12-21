@@ -7,6 +7,7 @@ import { DEFAULT_BANK_LIST, type BankListSetting } from "@/server/rules/banks";
 import { DEFAULT_TICKER, type TickerSettings } from "@/server/rules/ticker";
 import { DEFAULT_LOGIN_POPUP, type LoginPopup } from "@/server/rules/login-popup";
 import { DEFAULT_DEPOSIT_RULES, type DepositRules } from "@/server/rules/deposit-accounts";
+import { DEFAULT_TRANSFER_GAMES, type TransferGamesSetting } from "@/lib/transfer-games";
 
 /**
  * The settings staff edit in the back office (/settings, /activities), read from the `settings`
@@ -79,6 +80,8 @@ const DEFAULTS = {
   loginPopup: DEFAULT_LOGIN_POPUP as LoginPopup,
   /** member groups for the deposit accounts and the daily-cap switch (the back office's bank accounts page) */
   depositRules: DEFAULT_DEPOSIT_RULES as DepositRules,
+  /** where members download the Pussy888 and 918Kiss apps (the back office's Pussy888 / 918Kiss page) */
+  transferGames: DEFAULT_TRANSFER_GAMES as TransferGamesSetting,
 };
 
 export type Settings = typeof DEFAULTS;

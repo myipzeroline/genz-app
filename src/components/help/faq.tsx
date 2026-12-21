@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownToLine, ArrowUpFromLine, Gamepad2, Gift, History, KeyRound, MessageCircle, Sparkles, UserPlus, type LucideIcon } from "lucide-react";
+import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Gamepad2, Gift, History, KeyRound, MessageCircle, Sparkles, UserPlus, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { GameIconName } from "@/components/game-icon";
 import { useI18n } from "@/i18n/client";
@@ -9,6 +9,7 @@ import { formatMoney } from "@/lib/format";
 import { lineChatUrl, useSiteInfo } from "@/lib/site-info";
 import { SITE } from "@/lib/site";
 import { useAppState } from "@/lib/store";
+import { MIN_MOVE_BAHT, TRANSFER_GAME_IDS, TRANSFER_GAME_NAME } from "@/lib/transfer-games";
 import { useUI } from "@/lib/ui";
 
 /*
@@ -57,8 +58,12 @@ export function useHelpItems(): HelpItem[] {
   const site = useSiteInfo();
   const { member } = useAppState();
   const { t, rich, href } = useI18n();
-  const { openAuth } = useUI();
+  const { openAuth, openTransfer } = useUI();
   const lineId = site?.lineId || SITE.lineId;
+  // Pussy888 and 918Kiss, when staff show them: played in their own apps, with money moved in.
+  const appGames = TRANSFER_GAME_IDS.filter((id) => site?.transferGames[id]?.live);
+  const appNames = appGames.map((id) => TRANSFER_GAME_NAME[id]).join(" / ");
+  const countedNames = appGames.filter((id) => site?.transferGames[id]?.counted).map((id) => TRANSFER_GAME_NAME[id]).join(" / ");
 
   /** A sentence with its numbers in gold, and the same sentence as text for the search. */
   const texts: string[] = [];
@@ -98,11 +103,32 @@ export function useHelpItems(): HelpItem[] {
             say("เครดิตที่ฝากเข้าให้อัตโนมัติ 1 บาท = 1 เครดิต กดปุ่มกลับในหน้าเล่นเพื่อกลับมาที่เว็บ"),
           ],
         },
+        ...(appGames.length > 0 ? [{ kind: "p" as const, node: say("ยกเว้น {games} ที่เล่นผ่านแอปของเกมเอง กดการ์ดเกมบนหน้าแรกเพื่อเปิดบัญชีและโยกเงิน", { games: appNames }) }] : []),
       ],
       actions: [
         { label: t("ไปที่รวมทุกค่าย"), Icon: Gamepad2, href: href("/#games") },
       ],
     })),
+    ...(appGames.length > 0
+      ? [
+          item("app-games", "start", "เล่น Pussy888 / 918Kiss ยังไง", () => ({
+            blocks: [
+              { kind: "p", node: say("{games} เล่นผ่านแอปของเกม มีเครดิตแยกจากกระเป๋าหลักของเว็บ จึงต้องโยกเงินเข้าก่อนเล่น", { games: appNames }) },
+              {
+                kind: "steps",
+                items: [
+                  say("กดการ์ดเกมบนหน้าแรก แล้วกด “เปิดบัญชี” ได้ยูสเซอร์และรหัสผ่านสำหรับเข้าแอปทันที"),
+                  say("ดาวน์โหลดแอปจากปุ่มในหน้าต่างเดียวกัน แล้วเข้าสู่ระบบในแอปด้วยยูสเซอร์และรหัสผ่านนั้น"),
+                  say("โยกเงินจากกระเป๋าหลักเข้าเกม ครั้งละ ฿{min} ขึ้นไป เครดิตเข้าแอปทันที", { min: MIN_MOVE_BAHT }),
+                  say("จะถอนเงิน ออกจากเกมในแอปก่อน แล้วโยกเครดิตกลับมาที่กระเป๋าหลัก จากนั้นถอนได้ตามปกติ"),
+                ],
+              },
+              ...(countedNames ? [{ kind: "p" as const, node: say("ยอดเล่นใน {games} นับเป็นเทิร์นโบนัส ยอดสะสม VIP และคืนยอดเสียเหมือนค่ายอื่น", { games: countedNames }) }] : []),
+            ],
+            actions: appGames.map((id) => ({ label: TRANSFER_GAME_NAME[id], Icon: ArrowLeftRight, onClick: () => openTransfer(id) })),
+          })),
+        ]
+      : []),
     item("one-device", "start", "เข้าเว็บพร้อมกันหลายเครื่องได้ไหม", () => ({
       blocks: [
         {
@@ -191,7 +217,12 @@ export function useHelpItems(): HelpItem[] {
       actions: [line],
     })),
     item("game-login", "account", "ต้องมียูสหรือรหัสแยกแต่ละค่ายไหม", () => ({
-      blocks: [{ kind: "p", node: say("ไม่ต้อง เข้าสู่ระบบเว็บด้วยเบอร์มือถือแล้วกดเข้าเล่นได้ทุกค่าย ระบบจัดการบัญชีเล่นให้เองทั้งหมด") }],
+      blocks: [
+        { kind: "p", node: say("ไม่ต้อง เข้าสู่ระบบเว็บด้วยเบอร์มือถือแล้วกดเข้าเล่นได้ทุกค่าย ระบบจัดการบัญชีเล่นให้เองทั้งหมด") },
+        ...(appGames.length > 0
+          ? [{ kind: "p" as const, node: say("ยกเว้น {games} ที่เข้าแอปด้วยยูสเซอร์และรหัสผ่านที่ได้ตอนเปิดบัญชีในเว็บนี้ ดูรหัสหรือตั้งรหัสใหม่ได้ทุกเมื่อในหน้าต่างของเกม", { games: appNames }) }]
+          : []),
+      ],
       actions: member ? [] : [{ label: t("เข้าสู่ระบบ"), Icon: KeyRound, onClick: () => openAuth("login") }],
     })),
     item("bank-change", "account", "ผูกบัญชีธนาคารผิด หรืออยากเปลี่ยนบัญชี", () => ({

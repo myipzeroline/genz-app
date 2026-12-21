@@ -5,6 +5,7 @@ import { GameLobby } from "@/components/home/game-lobby";
 import { PromoCarousel } from "@/components/home/promo-carousel";
 import { JoinCard, MemberWallet, type FirstDepositOffer } from "@/components/home/join-card";
 import { SiteAbout } from "@/components/home/site-about";
+import { TransferGames } from "@/components/home/transfer-games";
 import { WelcomeBack } from "@/components/home/welcome-back";
 import { WinTicker } from "@/components/home/win-ticker";
 import { WeeklyPodium } from "@/components/home/weekly-podium";
@@ -44,9 +45,10 @@ export default async function HomePage() {
     <>
       <h1 className="sr-only">{t("{name} ครบทุกสนาม สล็อต คาสิโน กีฬา ยิงปลา จบในเว็บเดียว", { name: brand })}</h1>
       <JoinOpener />
-      {/* The page opens like a game portal: staff's offers, the member's wallet, the news, the games */}
+      {/* The page opens like a game portal: staff's offers, the member's wallet, the app games, the news, the games */}
       <PromoCarousel banners={banners} />
       <MemberWallet />
+      <TransferGames />
       <WinTicker items={ticker} />
       <GameLobby providers={providers} picks={shelves.picks} shelves={shelves.shelves} />
       <JoinCard offer={firstDepositOffer(promotions)} providers={providers.length} />

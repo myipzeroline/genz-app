@@ -1,6 +1,6 @@
 import "server-only";
 import { randomInt } from "node:crypto";
-import { json, q, q1, run, tolerateMissingColumn, touchMember, tx } from "@/server/db";
+import { json, q, q1, run, tolerateMissingColumn, tolerateMissingTable, touchMember, tx } from "@/server/db";
 import { normalizeAccount } from "@/server/rules/blocklist";
 import { BLOCKED_MESSAGE, isBlocked, memberBlocked } from "@/server/blocklist";
 import { BANKS, memberBanks } from "@/server/rules/banks";
@@ -11,6 +11,7 @@ import { capApplies, groupsMatter, isFull, readDepositRules, skipReason, type De
 import { InsufficientFundsError, move } from "@/server/wallet";
 import { levelOf, withdrawnSince } from "@/server/levels";
 import { numberRequest } from "@/server/request-refs";
+import { syncMemberDays } from "@/server/transfer-games";
 import { isComeback } from "@/lib/comeback";
 
 /**
@@ -246,8 +247,14 @@ export async function requestWithdrawal(userId: number, amount: number, ip: stri
   if (await isBlocked({ phone: user.phone, bankCode: user.bank_code, bankAccount: user.bank_account, name: user.name, bankName: user.bank_name })) {
     return fail("บัญชีนี้ถูกระงับการถอนเงิน กรุณาติดต่อเจ้าหน้าที่");
   }
-  // Stakes count down the requirement the moment a game takes them (src/server/games.ts).
-  if (Number(user.turnover_required) > 0) return fail("ต้องทำยอดเล่นอีก ฿{amount} จากโบนัสโปรโมชั่นก่อนถอน", { amount: baht(Number(user.turnover_required)) });
+  // Stakes on the site's games count down the requirement the moment a game takes them (src/server/games.ts).
+  // Pussy888's and 918Kiss's come from their reports: read this member's now, so today's play counts.
+  let turnover = Number(user.turnover_required);
+  if (turnover > 0 && (await hasTransferAccount(userId))) {
+    await syncMemberDays(userId).catch((error) => console.error("[finance] transfer bets:", error instanceof Error ? error.message : error));
+    turnover = Number((await read())?.turnover_required ?? turnover);
+  }
+  if (turnover > 0) return fail("ต้องทำยอดเล่นอีก ฿{amount} จากโบนัสโปรโมชั่นก่อนถอน", { amount: baht(turnover) });
 
   // The member's VIP level may cap what goes out per day (0 = no cap beyond the wallet settings).
   const level = await levelOf(userId, activities.levels);
@@ -337,4 +344,9 @@ export async function redeemVoucher(userId: number, rawCode: string, now = Date.
     await move(userId, "balance", Number(v.value), "voucher", { ref: code, note: `คูปอง ${code}`, now });
     return { ok: true as const, amount: Number(v.value) };
   });
+}
+
+/** Whether the member has a Pussy888 or 918Kiss account (none before the back office's migration 33). */
+async function hasTransferAccount(userId: number): Promise<boolean> {
+  return tolerateMissingTable(async () => !!(await q1("SELECT 1 FROM transfer_accounts WHERE user_id = ? LIMIT 1", userId)), false);
 }

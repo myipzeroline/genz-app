@@ -36,6 +36,7 @@ import { useTier } from "@/lib/levels";
 import { useSiteInfo } from "@/lib/site-info";
 import { refreshMember, sessionEnded, setMember, totalBalance, useAppState, type Member } from "@/lib/store";
 import { useClockSeconds } from "@/lib/time";
+import { isTransferGameId, TRANSFER_GAME_NAME } from "@/lib/transfer-games";
 import { useUI } from "@/lib/ui";
 import { WALLET_TABS, isWalletTab, onWalletTab, type WalletTab } from "@/lib/wallet-tabs";
 import {
@@ -1021,6 +1022,30 @@ function SenderRule({ payer }: { payer: Member["bank"] }) {
 
 /* ---------------------------------------------------------------- withdraw */
 
+/**
+ * Pussy888 and 918Kiss keep their own credit, which cannot be withdrawn from there: for a member with an
+ * account in either, a reminder to move it back to the main balance first, one tap away.
+ */
+function GameCreditNote({ member }: { member: Member }) {
+  const { t } = useI18n();
+  const { openTransfer } = useUI();
+  const games = member.transfer.games.filter((g) => g.ready && g.account);
+  if (games.length === 0) return null;
+  return (
+    <div className="mb-3 rounded-2xl border border-velvet-700 bg-velvet-950 px-3 py-2.5 text-sm text-mist">
+      <p className="text-pretty">{t("เครดิตใน {games} ถอนตรงไม่ได้ โยกออกมาที่กระเป๋าหลักก่อน แล้วค่อยถอน", { games: games.map((g) => TRANSFER_GAME_NAME[g.product]).join(" / ") })}</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {games.map((g) => (
+          <button key={g.product} type="button" aria-haspopup="dialog" onClick={() => openTransfer(g.product, "out")} className="btn btn-outline min-h-10 px-3 text-sm">
+            <ArrowUpFromLine className="size-4" aria-hidden />
+            {t("โยกออกจาก {game}", { game: TRANSFER_GAME_NAME[g.product] })}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function WithdrawCard({ member }: { member: Member }) {
   const { t, locale, href } = useI18n();
   const withdrawErrorId = useId();
@@ -1075,6 +1100,7 @@ function WithdrawCard({ member }: { member: Member }) {
           {t("รายการถอน {n} รายการกำลังดำเนินการ แจ้งให้ทราบทันทีเมื่อโอนแล้ว", { n: member.withdrawalsPending })}
         </p>
       ) : null}
+      <GameCreditNote member={member} />
       {member.turnoverRequired > 0 ? (
         // Why a withdrawal may be refused, where the member is about to ask for one, and which bonuses it comes from
         <div className="mb-3 rounded-2xl border border-gold-700 bg-velvet-950 px-3 py-2.5 text-sm leading-relaxed text-mist">
@@ -1366,6 +1392,12 @@ const KIND_LABEL: Record<string, string> = {
   "cashback:cashback_earn": "คืนยอดเสีย",
   "affiliate:aff_earn": "ค่าแนะนำเพื่อน",
 };
+/** Money moved to and from Pussy888 and 918Kiss (`game_in:<game>` and the like, from the server's history). */
+const GAME_MOVE_LABEL: Record<string, string> = {
+  game_in: "โยกเงินเข้า {game}",
+  game_out: "โยกเงินออกจาก {game}",
+  game_back: "คืนเงิน: โยกเข้า {game} ไม่สำเร็จ",
+};
 const STATUS_LABEL: Record<string, string> = { pending: "รอตรวจ", approved: "สำเร็จ", rejected: "ไม่อนุมัติ", expired: "หมดเวลา", done: "สำเร็จ" };
 
 function HistoryCard() {
@@ -1385,6 +1417,10 @@ function HistoryCard() {
   }, [key]);
 
   const date = new Intl.DateTimeFormat(locale === "th" ? "th-TH" : locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const kindLabel = (type: string) => {
+    const [kind, game] = type.split(":");
+    return GAME_MOVE_LABEL[kind] && isTransferGameId(game) ? t(GAME_MOVE_LABEL[kind], { game: TRANSFER_GAME_NAME[game] }) : t(KIND_LABEL[type] ?? type);
+  };
   return (
     <Panel>
       {rows === null ? (
@@ -1396,7 +1432,7 @@ function HistoryCard() {
           {rows.map((r) => (
             <li key={r.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
               <span className="min-w-0">
-                <span className="block font-medium text-cream">{t(KIND_LABEL[r.type] ?? r.type)}</span>
+                <span className="block font-medium text-cream">{kindLabel(r.type)}</span>
                 <span className="block text-xs text-dust">
                   {date.format(new Date(r.at))}
                   {r.kind !== "tx" ? ` · ${t(STATUS_LABEL[r.status] ?? r.status)}` : ""}

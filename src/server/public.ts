@@ -5,6 +5,8 @@ import { isImageRef } from "@/lib/media-ref";
 import { json, q } from "@/server/db";
 import { addDays, dayKey } from "@/server/rules/time";
 import { readSettings } from "@/server/settings";
+import { readTransferGames, TRANSFER_GAME_IDS, type TransferGameId } from "@/lib/transfer-games";
+import { bahtPerCredit, reportsReady, transferReady } from "@/server/transfer-api";
 import { memberBanks } from "@/server/rules/banks";
 import { liveMissions, placings, tournamentWeek } from "@/server/rules/activities";
 import { providerOf } from "@/server/payments/providers";
@@ -151,6 +153,24 @@ function loginPopupFor(stored: unknown, locale: Locale) {
 
 export type LoginPopupInfo = NonNullable<ReturnType<typeof loginPopupFor>>;
 
+type TransferGameInfo = {
+  live: boolean;
+  android: string;
+  ios: string;
+  /** baht for one credit in the game */
+  rate: number;
+  /** whether bets there count toward turnover, VIP and cashback (the game's reports can be read) */
+  counted: boolean;
+};
+
+/** A game is live when this server has its keys and staff show it on the site. */
+function transferGamesFor(v: unknown): Record<TransferGameId, TransferGameInfo> {
+  const games = readTransferGames(v);
+  const out = {} as Record<TransferGameId, TransferGameInfo>;
+  for (const id of TRANSFER_GAME_IDS) out[id] = { live: games[id].shown && transferReady(id), android: games[id].android, ios: games[id].ios, rate: bahtPerCredit(id), counted: reportsReady(id) };
+  return out;
+}
+
 /** Settings a screen needs, safe to send to every visitor. Money in satang. */
 export async function getSiteInfo(locale: Locale) {
   "use cache";
@@ -174,6 +194,8 @@ export async function getSiteInfo(locale: Locale) {
       /** the announcements signed-in members see in a popup; null while there is none */
       loginPopup: loginPopupFor(s.loginPopup, locale),
       wallet: { depositMin: s.wallet.depositMin, depositMax: s.wallet.depositMax, withdrawMin: s.wallet.withdrawMin, withdrawMax: s.wallet.withdrawMax, withdrawPerDay: s.wallet.withdrawPerDay, slipRequired: s.wallet.slipRequired, depositWindowMin: s.wallet.depositWindowMin },
+      /** Pussy888 and 918Kiss: whether members can play them now, and where they get the apps */
+      transferGames: transferGamesFor(s.transferGames),
       rewards: s.rewards,
       points: s.points,
       wheel: { enabled: a.wheel.enabled, cost: a.wheel.cost, dailyLimit: a.wheel.dailyLimit, turnoverX: a.wheel.turnoverX, prizes: a.wheel.prizes.map((p) => p.amount) },
