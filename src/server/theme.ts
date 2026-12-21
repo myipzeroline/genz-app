@@ -42,7 +42,8 @@ const isThemeId = (v: unknown): v is ThemeId => (THEMES as readonly unknown[]).i
 
 /**
  * The theme staff chose: the house look when none is chosen, an unknown one is stored, or the database
- * cannot be reached. Cached like the rest of the site's settings, so a new choice shows within a minute.
+ * cannot be reached. Cached like the rest of the site's settings: the back office tells this site the moment
+ * staff choose another (api/revalidate), and without that a new choice still shows within a minute.
  */
 export async function getThemeId(): Promise<ThemeId> {
   "use cache";

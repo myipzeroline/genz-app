@@ -93,16 +93,22 @@ function merge<T>(base: T, override: unknown): T {
 }
 
 /**
- * Every setting, stored values over the defaults. Cached for a few seconds per process; requests arriving
- * while it is read share that one read.
+ * Every setting, stored values over the defaults, read now. This is what "use cache" functions call: they
+ * keep their own copy, and Next.js refuses one that waits on a read another request started (getSettings).
  */
-export const getSettings: () => Promise<Settings> = shortLived(5_000, async () => {
+export async function readSettings(): Promise<Settings> {
   const rows = await q<{ key: string; value: string }>("SELECT `key`, `value` FROM settings WHERE `key` IN (?)", Object.keys(DEFAULTS));
   const stored = new Map(rows.map((r) => [r.key, json.parse<unknown>(r.value, undefined)]));
   const out = {} as Record<string, unknown>;
   for (const key of Object.keys(DEFAULTS) as (keyof Settings)[]) out[key] = merge(DEFAULTS[key], stored.get(key));
   return out as Settings;
-});
+}
+
+/**
+ * Every setting, kept a few seconds per process; requests arriving while it is read share that one read.
+ * Not inside "use cache" functions: they call readSettings.
+ */
+export const getSettings: () => Promise<Settings> = shortLived(5_000, readSettings);
 
 export async function getSetting<K extends keyof Settings>(key: K): Promise<Settings[K]> {
   return (await getSettings())[key];

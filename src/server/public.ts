@@ -4,7 +4,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { isImageRef } from "@/lib/media-ref";
 import { json, q } from "@/server/db";
 import { addDays, dayKey } from "@/server/rules/time";
-import { getSettings } from "@/server/settings";
+import { readSettings } from "@/server/settings";
 import { memberBanks } from "@/server/rules/banks";
 import { liveMissions, placings, tournamentWeek } from "@/server/rules/activities";
 import { providerOf } from "@/server/payments/providers";
@@ -157,7 +157,7 @@ export async function getSiteInfo(locale: Locale) {
   cacheTag("settings");
   cacheLife("minutes");
   try {
-    const [s, brand, gateways] = await Promise.all([getSettings(), readBrand(locale), publicGateways()]);
+    const [s, brand, gateways] = await Promise.all([readSettings(), readBrand(locale), publicGateways()]);
     const a = s.activities;
     return {
       brand,
@@ -274,7 +274,7 @@ export async function getTicker(locale: Locale): Promise<TickerItem[]> {
   cacheLife("minutes");
   try {
     const now = Date.now();
-    const s = await getSettings();
+    const s = await readSettings();
     const t = s.ticker;
     const since = now - t.hours * 3_600_000;
     const notes: TickerItem[] = liveNotes(tickerNotes(t, s.site), now).map((n) => ({ id: `n-${n.id}`, kind: "note", text: noteText(n, locale) }));
@@ -360,7 +360,7 @@ export async function getTournamentBoard(): Promise<TournamentBoard | null> {
   cacheTag("wins");
   cacheLife("minutes");
   try {
-    const t = (await getSettings()).activities.tournament;
+    const t = (await readSettings()).activities.tournament;
     if (!t.enabled) return null;
     const week = tournamentWeek(Date.now());
     const rows = await q<{ user_id: number; bets: number | string; phone: string | null }>(
