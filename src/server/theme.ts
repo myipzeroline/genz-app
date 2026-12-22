@@ -1,15 +1,19 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { q1 } from "@/server/db";
-import { readSeasons, seasonNow } from "@/lib/seasons";
+import { holidayThemeNow, readSeasons } from "@/lib/seasons";
 
 /*
  * The site's colour theme, chosen on the back office's ธีมสี page (settings key "theme"). Each theme's
  * colours live in globals.css under :root[data-theme] and its moving light in components/theme-fx;
  * galaxy (ม่วงกาแล็กซี), the logo's violet, cyan and gold, is Genz789's house look. Christmas and the New
- * Year are holiday themes: they show between the days staff set (lib/seasons), then the chosen theme returns.
+ * Year have two looks each: the one staff chose shows between the days they set (lib/seasons), then the chosen
+ * theme returns.
  */
-export const THEMES = ["galaxy", "ruby", "vegas", "yellow", "classic", "arena", "ocean", "cyber", "temple", "modern", "pink", "christmas", "newyear"] as const;
+export const THEMES = [
+  ...["galaxy", "aurora", "space", "twilight", "ruby", "vegas", "yellow", "classic", "arena", "ocean", "cyber", "temple", "modern", "pink", "platinum", "rosegold"],
+  ...["christmas", "frost", "newyear", "gala"],
+] as const;
 export type ThemeId = (typeof THEMES)[number];
 export const DEFAULT_THEME: ThemeId = "galaxy";
 
@@ -35,6 +39,9 @@ export const RETIRED_THEMES: Readonly<Record<string, ThemeId>> = {
 /** The phone browser's bar colour for each theme: its darkest velvet. */
 export const THEME_BAR: Record<ThemeId, string> = {
   galaxy: "#100b20",
+  aurora: "#000e0f",
+  space: "#06080b",
+  twilight: "#0f0916",
   ruby: "#140606",
   vegas: "#110512",
   yellow: "#100b05",
@@ -45,8 +52,12 @@ export const THEME_BAR: Record<ThemeId, string> = {
   temple: "#020e05",
   modern: "#12151a",
   pink: "#1d0411",
+  platinum: "#0c0d0e",
+  rosegold: "#130a09",
   christmas: "#000d07",
+  frost: "#010b18",
   newyear: "#06080f",
+  gala: "#130703",
 };
 
 const isThemeId = (v: unknown): v is ThemeId => (THEMES as readonly unknown[]).includes(v);
@@ -55,8 +66,8 @@ const isThemeId = (v: unknown): v is ThemeId => (THEMES as readonly unknown[]).i
 export const themeOf = (v: unknown): ThemeId => (isThemeId(v) ? v : typeof v === "string" && v in RETIRED_THEMES ? RETIRED_THEMES[v] : DEFAULT_THEME);
 
 /**
- * The theme showing now: a holiday theme between its days, else the one staff chose (the house look when none
- * is chosen or the database cannot be reached). Cached like the rest of the site's settings: the back office
+ * The theme showing now: the chosen look of the holiday whose days these are, else the one staff chose (the
+ * house look when none is chosen or the database cannot be reached). Cached like the rest of the site's settings: the back office
  * tells this site the moment staff change either (api/revalidate); a holiday begins and ends within minutes
  * of midnight.
  */
@@ -67,8 +78,8 @@ export async function getThemeId(): Promise<ThemeId> {
   try {
     const row = await q1<{ value: string }>("SELECT `value` FROM settings WHERE `key` = 'theme'");
     const stored = row ? (JSON.parse(row.value) as { id?: unknown; seasons?: unknown } | null) : null;
-    return seasonNow(readSeasons(stored?.seasons), Date.now()) ?? themeOf(stored?.id);
+    return holidayThemeNow(readSeasons(stored?.seasons), Date.now()) ?? themeOf(stored?.id);
   } catch {
-    return seasonNow(readSeasons(undefined), Date.now()) ?? DEFAULT_THEME;
+    return holidayThemeNow(readSeasons(undefined), Date.now()) ?? DEFAULT_THEME;
   }
 }

@@ -57,13 +57,14 @@
 }
 
 /*
- * Colour themes, chosen in the back office (ธีมสี) and set as <html data-theme>: eleven that look clearly
- * apart, and two holiday themes (Christmas, the New Year) that show between the days staff set. A theme
- * moves the hues and depth of colour of velvet (surfaces), ruby (actions, glows) and the grey of secondary
- * text; the lightness steps keep their spacing (a theme may lift or lower the whole ground a touch), so every
- * contrast holds in every theme. Gold is the house gold unless a theme brings its own (--gold-*), and the
- * status colours never change; the painted art takes the theme's family of paint (lib/theme-art), and each
- * theme has its own moving light (".fx" below).
+ * Colour themes, chosen in the back office (ธีมสี) and set as <html data-theme>: sixteen that look clearly
+ * apart, and two looks each for Christmas and the New Year, the one staff chose showing between the days they
+ * set. A theme moves the hues and depth of colour of velvet (surfaces), ruby (actions, glows) and the grey of
+ * secondary text; the lightness steps keep their spacing (a theme may lift or lower the whole ground a touch),
+ * so every contrast holds in every theme. Gold is the house gold unless a theme brings its own (--gold-*:
+ * platinum and silver Christmas turn it silver, rose gold rosy), and the status colours never change; the
+ * painted art takes the theme's family of paint (lib/theme-art), and each theme has its own moving light
+ * (".fx" below).
  * The site always sets a theme (galaxy unless staff chose another); the :root numbers are ruby velvet,
  * the look of PussyMobi, the site this one was copied from.
  */
@@ -98,6 +99,56 @@
   --cta-ink: oklch(0.2 0.06 292);
   /* the logo's cool white, not the warm cream of the older themes */
   --color-cream: oklch(0.97 0.008 290);
+}
+/* Aurora (ออโรร่า): a polar night in deep teal, emerald for what is chosen, the logo's gold main button
+   lettered in teal; its light is the aurora. */
+:root[data-theme="aurora"] {
+  --velvet-h: 198;
+  --velvet-c: 1.1;
+  --accent-h: 158;
+  --accent-c: 0.6;
+  --mist-h: 195;
+  --dust-h: 190;
+  --cta-top: oklch(0.92 0.1 95);
+  --cta-mid: oklch(0.84 0.15 86);
+  --cta-bottom: oklch(0.74 0.15 74);
+  --cta-edge: oklch(0.6 0.13 64);
+  --cta-sheen: oklch(0.97 0.05 95 / 0.7);
+  --cta-ink: oklch(0.2 0.05 200);
+}
+/* Deep space (ห้วงอวกาศ): ink black with a hint of blue, azure for what is chosen, the logo's gold main button;
+   stars streak past as at warp speed. */
+:root[data-theme="space"] {
+  --velvet-h: 255;
+  --velvet-c: 0.3;
+  --velvet-l: -0.012;
+  --accent-h: 240;
+  --accent-c: 0.62;
+  --mist-h: 245;
+  --dust-h: 240;
+  --cta-top: oklch(0.92 0.1 95);
+  --cta-mid: oklch(0.84 0.15 86);
+  --cta-bottom: oklch(0.74 0.15 74);
+  --cta-edge: oklch(0.6 0.13 64);
+  --cta-sheen: oklch(0.97 0.05 95 / 0.7);
+  --cta-ink: oklch(0.2 0.03 255);
+}
+/* Twilight (สนธยา): dusk purple, sunset amber for what is chosen, the logo's gold main button; clouds drift past
+   a low sun. */
+:root[data-theme="twilight"] {
+  --velvet-h: 305;
+  --velvet-c: 1.05;
+  --velvet-l: 0.01;
+  --accent-h: 52;
+  --accent-c: 0.68;
+  --mist-h: 310;
+  --dust-h: 305;
+  --cta-top: oklch(0.92 0.1 95);
+  --cta-mid: oklch(0.84 0.15 86);
+  --cta-bottom: oklch(0.74 0.15 74);
+  --cta-edge: oklch(0.6 0.13 64);
+  --cta-sheen: oklch(0.97 0.05 95 / 0.7);
+  --cta-ink: oklch(0.2 0.06 305);
 }
 /* Ruby velvet (แดงกำมะหยี่): the :root numbers above, PussyMobi's casino red. */
 /* Neon Vegas (นีออนเวกัส): a magenta-black night, hot-pink neon for what is chosen, and the main button lit in
@@ -215,7 +266,49 @@
   --mist-h: 350;
   --dust-h: 345;
 }
-/* Christmas (คริสต์มาส): a pine-green night, cranberry-red actions and main buttons, the house gold. */
+/* Platinum (แพลตินัม): graphite black, every gold turned platinum silver, a polished silver main button with
+   dark lettering; rings spread over liquid metal. */
+:root[data-theme="platinum"] {
+  --velvet-h: 255;
+  --velvet-c: 0.1;
+  --velvet-l: 0.012;
+  --accent-h: 250;
+  --accent-c: 0.12;
+  --gold-l: 0.03;
+  --gold-c: 0.08;
+  --gold-h: 164;
+  --mist-h: 250;
+  --dust-h: 250;
+  --cta-top: oklch(0.95 0.004 250);
+  --cta-mid: oklch(0.87 0.008 250);
+  --cta-bottom: oklch(0.77 0.012 250);
+  --cta-edge: oklch(0.62 0.014 250);
+  --cta-sheen: oklch(0.99 0.002 250 / 0.75);
+  --cta-ink: oklch(0.22 0.01 255);
+  /* a cool white to go with the silver */
+  --color-cream: oklch(0.97 0.004 250);
+}
+/* Rose gold (โรสโกลด์): mocha with a blush, rose for what is chosen, the gold turned rose gold and a rose-gold
+   main button with mocha lettering; cut gems turn as they float. */
+:root[data-theme="rosegold"] {
+  --velvet-h: 28;
+  --velvet-c: 0.58;
+  --velvet-l: 0.012;
+  --accent-h: 10;
+  --accent-c: 0.6;
+  --gold-l: -0.02;
+  --gold-c: 0.66;
+  --gold-h: -32;
+  --mist-h: 25;
+  --dust-h: 20;
+  --cta-top: oklch(0.9 0.05 55);
+  --cta-mid: oklch(0.82 0.075 42);
+  --cta-bottom: oklch(0.72 0.085 30);
+  --cta-edge: oklch(0.58 0.08 22);
+  --cta-sheen: oklch(0.97 0.025 55 / 0.7);
+  --cta-ink: oklch(0.25 0.045 20);
+}
+/* Pine Christmas (คริสต์มาสสนเขียว): a pine-green night, cranberry-red actions and main buttons, the house gold. */
 :root[data-theme="christmas"] {
   --velvet-h: 168;
   --velvet-c: 1.2;
@@ -225,8 +318,29 @@
   --mist-h: 160;
   --dust-h: 155;
 }
-/* The New Year (ปีใหม่): a midnight navy-black, violet-blue for what is chosen, champagne gold and a gold main
-   button with dark lettering. */
+/* Silver Christmas (คริสต์มาสสีเงิน): an ice-blue night, frost for what is chosen, silver for gold and pine
+   Christmas's red main button; baubles hang from the top. */
+:root[data-theme="frost"] {
+  --velvet-h: 248;
+  --velvet-c: 1.3;
+  --accent-h: 222;
+  --accent-c: 0.45;
+  --gold-l: 0.03;
+  --gold-c: 0.12;
+  --gold-h: 150;
+  --mist-h: 240;
+  --dust-h: 235;
+  --cta-top: oklch(0.57 0.21 25);
+  --cta-mid: oklch(0.49 0.194 24);
+  --cta-bottom: oklch(0.41 0.163 23);
+  --cta-edge: oklch(0.33 0.126 22);
+  --cta-sheen: oklch(0.8 0.105 22 / 0.55);
+  --cta-ink: oklch(0.96 0.012 80);
+  /* a cool white, like frost */
+  --color-cream: oklch(0.97 0.006 240);
+}
+/* The midnight gold New Year (ปีใหม่ราตรีทอง): a midnight navy-black, violet-blue for what is chosen, champagne
+   gold and a gold main button with dark lettering. */
 :root[data-theme="newyear"] {
   --velvet-h: 268;
   --velvet-c: 0.55;
@@ -238,6 +352,24 @@
   --gold-h: -2;
   --mist-h: 255;
   --dust-h: 250;
+  --cta-top: oklch(0.9 0.1 92);
+  --cta-mid: oklch(0.84 0.135 86);
+  --cta-bottom: oklch(0.75 0.135 78);
+  --cta-edge: oklch(0.63 0.12 70);
+  --cta-sheen: oklch(0.95 0.06 95 / 0.7);
+  --cta-ink: oklch(0.25 0.05 55);
+}
+/* The gala New Year (ปีใหม่กาล่า): a copper ballroom, teal for what is chosen, a rich gold and a gold main
+   button; confetti falls. */
+:root[data-theme="gala"] {
+  --velvet-h: 45;
+  --velvet-c: 0.95;
+  --accent-h: 188;
+  --accent-c: 0.5;
+  --gold-l: 0.015;
+  --gold-c: 1.05;
+  --mist-h: 50;
+  --dust-h: 45;
   --cta-top: oklch(0.9 0.1 92);
   --cta-mid: oklch(0.84 0.135 86);
   --cta-bottom: oklch(0.75 0.135 78);
@@ -1902,6 +2034,214 @@
     animation: fx-spark 7s cubic-bezier(0.16, 1, 0.3, 1) var(--d) infinite;
   }
 
+  /* Aurora: curtains of green and violet light waving slowly across the top of the sky */
+  .fx[data-fx="aurora"] i {
+    left: -30%;
+    top: var(--y);
+    width: 160%;
+    height: var(--s);
+    border-radius: 50%;
+    background:
+      repeating-linear-gradient(90deg, transparent 0 0.5rem, oklch(1 0 0 / 0.05) 0.5rem 0.625rem),
+      linear-gradient(90deg, transparent 6%, oklch(0.8 0.15 var(--h) / 0.26) 32%, oklch(0.76 0.13 calc(var(--h) + 50) / 0.18) 64%, transparent 94%);
+    mask-image: linear-gradient(180deg, transparent, black 40%, black 60%, transparent);
+    mix-blend-mode: screen;
+    rotate: var(--r);
+    animation: fx-aurora var(--t) ease-in-out var(--d) infinite alternate;
+  }
+
+  /* Deep space: stars streaking out from the middle as at warp speed, round a faint glow */
+  .fx[data-fx="warp"] i {
+    left: 50%;
+    top: 40%;
+    width: min(var(--s), 60cqh);
+    height: 1.5px;
+    border-radius: 1px;
+    background: linear-gradient(90deg, transparent, oklch(0.96 0.04 225 / 0.85));
+    transform-origin: 0 50%;
+    opacity: 0;
+    animation: fx-warp var(--t) cubic-bezier(0.5, 0, 0.9, 0.45) var(--d) infinite;
+  }
+
+  .fx[data-fx="warp"] .fx-core {
+    width: 46cqmin;
+    height: 46cqmin;
+    margin: -23cqmin 0 0 -23cqmin;
+    border-radius: 50%;
+    background: radial-gradient(circle, oklch(0.75 0.1 235 / 0.16), transparent 65%);
+    opacity: 1;
+    animation: fx-core 6s ease-in-out infinite alternate;
+  }
+
+  /* Twilight: the sun low on the horizon, and clouds drifting by, lit amber and pink from below */
+  .fx[data-fx="clouds"] i {
+    left: 0;
+    top: var(--y);
+    width: var(--s);
+    height: calc(var(--s) * 0.3);
+    border-radius: 50%;
+    background: radial-gradient(closest-side, oklch(0.8 0.09 var(--h) / 0.26), oklch(0.66 0.11 var(--h) / 0.09) 65%, transparent);
+    animation: fx-cloud var(--t) linear var(--d) infinite;
+  }
+
+  .fx[data-fx="clouds"] i::before,
+  .fx[data-fx="clouds"] i::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    background: inherit;
+  }
+
+  .fx[data-fx="clouds"] i::before {
+    left: 12%;
+    top: -48%;
+    width: 48%;
+    height: 125%;
+  }
+
+  .fx[data-fx="clouds"] i::after {
+    left: 44%;
+    top: -30%;
+    width: 40%;
+    height: 100%;
+  }
+
+  .fx[data-fx="clouds"] .fx-sun {
+    left: 50%;
+    top: auto;
+    bottom: 0;
+    width: 90cqw;
+    height: 90cqw;
+    margin: 0 0 -45cqw -45cqw;
+    background: radial-gradient(circle, oklch(0.86 0.12 72 / 0.32), oklch(0.7 0.15 40 / 0.14) 38%, transparent 68%);
+    animation: fx-sun 10s ease-in-out infinite alternate;
+  }
+
+  .fx[data-fx="clouds"] .fx-sun::before,
+  .fx[data-fx="clouds"] .fx-sun::after {
+    content: none;
+  }
+
+  /* Platinum: rings spreading over still liquid metal, two from each drop */
+  .fx[data-fx="ripples"] i {
+    left: var(--x);
+    top: var(--y);
+    width: 0;
+    height: 0;
+  }
+
+  .fx[data-fx="ripples"] i::before,
+  .fx[data-fx="ripples"] i::after {
+    --ring: min(var(--s), 140cqh);
+    content: "";
+    position: absolute;
+    left: calc(var(--ring) / -2);
+    top: calc(var(--ring) / -2);
+    width: var(--ring);
+    height: var(--ring);
+    border: 1px solid oklch(0.93 0.008 250 / 0.5);
+    border-radius: 50%;
+    box-shadow:
+      0 0 1rem oklch(0.9 0.01 250 / 0.12),
+      inset 0 0 1rem oklch(0.9 0.01 250 / 0.1);
+    opacity: 0;
+    scale: 0.08;
+    animation: fx-ripple var(--t) cubic-bezier(0.2, 0.6, 0.35, 1) var(--d) infinite;
+  }
+
+  .fx[data-fx="ripples"] i::after {
+    animation-delay: calc(var(--d) - var(--t) * 0.3);
+  }
+
+  /* Rose gold: cut gems turning slowly as they float, catching the light, each in a soft glow of its own */
+  .fx[data-fx="gems"] i {
+    left: var(--x);
+    top: var(--y);
+    width: min(var(--s), 45cqh);
+    height: calc(min(var(--s), 45cqh) * 0.86);
+    opacity: 0;
+    animation: fx-gem var(--t) ease-in-out var(--d) infinite;
+  }
+
+  .fx[data-fx="gems"] i::before {
+    content: "";
+    position: absolute;
+    inset: -55%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, oklch(0.84 0.1 40 / 0.38), transparent);
+  }
+
+  .fx[data-fx="gems"] b {
+    inset: 0;
+    clip-path: polygon(22% 0, 78% 0, 100% 32%, 50% 100%, 0 32%);
+    background:
+      linear-gradient(115deg, transparent 36%, oklch(1 0 0 / 0.85) 47%, transparent 58%),
+      linear-gradient(90deg, transparent 49%, oklch(1 0 0 / 0.35) 50%, transparent 51%),
+      linear-gradient(180deg, oklch(0.95 0.05 55 / 0.9) 0 32%, oklch(0.8 0.1 25 / 0.7) 32% 100%);
+  }
+
+  /* Silver Christmas: baubles hanging on fine threads from the top, swinging gently */
+  .fx[data-fx="ornaments"] i {
+    left: var(--x);
+    top: 0;
+    width: 1px;
+    height: calc(var(--l) * 30cqh + 7rem);
+    background: linear-gradient(180deg, oklch(0.9 0.02 240 / 0.06), oklch(0.9 0.02 240 / 0.42));
+    transform-origin: 50% 0;
+    animation: fx-swing var(--t) ease-in-out var(--d) infinite alternate;
+  }
+
+  .fx-head[data-fx="ornaments"] i {
+    height: calc(var(--l) * 34cqh + 0.5rem);
+  }
+
+  .fx[data-fx="ornaments"] i::before,
+  .fx[data-fx="ornaments"] i::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+  }
+
+  /* the cap, over the bauble */
+  .fx[data-fx="ornaments"] i::before {
+    z-index: 1;
+    left: -3px;
+    width: 7px;
+    height: 5px;
+    margin-top: -2px;
+    border-radius: 1px;
+    background: linear-gradient(90deg, oklch(0.66 0.02 240), oklch(0.95 0.01 240), oklch(0.66 0.02 240));
+  }
+
+  .fx[data-fx="ornaments"] i::after {
+    --ball: var(--s);
+    left: calc(var(--ball) / -2 + 0.5px);
+    width: var(--ball);
+    height: var(--ball);
+    margin-top: 2px;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 34% 30%, oklch(1 0 0 / 0.85), transparent 24%),
+      radial-gradient(circle at 50% 58%, var(--b), color-mix(in oklch, var(--b), black 58%) 76%);
+    box-shadow: 0 0 0.875rem color-mix(in oklch, var(--b), transparent 55%);
+  }
+
+  .fx-head[data-fx="ornaments"] i::after {
+    --ball: calc(var(--s) * 0.55);
+  }
+
+  /* The gala New Year: confetti falling, turning over and over as it goes */
+  .fx[data-fx="confetti"] i {
+    left: var(--x);
+    top: -1rem;
+    width: var(--s);
+    height: calc(var(--s) * var(--k));
+    border-radius: var(--br);
+    background: var(--b);
+    opacity: 0;
+    animation: fx-confetti var(--t) linear var(--d) infinite;
+  }
+
   /* Christmas: a string of lights along the header's foot, two sets of bulbs blinking in turn (app-header) */
   .xmas-lights {
     display: none;
@@ -2388,6 +2728,137 @@
   100% {
     transform: rotate(var(--a)) translateX(min(4rem, 40cqh));
     translate: 0 min(1rem, 8cqh);
+    opacity: 0;
+  }
+}
+
+@keyframes fx-aurora {
+  from {
+    transform: translateX(-7%) skewX(-14deg) scaleY(0.75);
+    opacity: 0.55;
+  }
+
+  to {
+    transform: translateX(7%) skewX(12deg) scaleY(1.2);
+    opacity: 1;
+  }
+}
+
+@keyframes fx-warp {
+  0% {
+    transform: rotate(var(--a)) translateX(3cqmin) scaleX(0.15);
+    opacity: 0;
+  }
+
+  25% {
+    opacity: 0.85;
+  }
+
+  100% {
+    transform: rotate(var(--a)) translateX(72cqmax) scaleX(1.2);
+    opacity: 0;
+  }
+}
+
+@keyframes fx-core {
+  to {
+    scale: 1.2;
+    opacity: 0.65;
+  }
+}
+
+@keyframes fx-cloud {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(100cqw);
+  }
+}
+
+@keyframes fx-sun {
+  to {
+    scale: 1.12;
+    opacity: 0.7;
+  }
+}
+
+@keyframes fx-ripple {
+  0% {
+    scale: 0.08;
+    opacity: 0;
+  }
+
+  10% {
+    opacity: 0.85;
+  }
+
+  100% {
+    scale: 1;
+    opacity: 0;
+  }
+}
+
+@keyframes fx-gem {
+  0% {
+    translate: 0 0;
+    rotate: y 0deg;
+    opacity: 0;
+  }
+
+  15% {
+    opacity: 0.85;
+  }
+
+  50% {
+    translate: 0 calc(var(--w) * -1);
+    opacity: 0.5;
+  }
+
+  85% {
+    opacity: 0.85;
+  }
+
+  100% {
+    translate: 0 0;
+    rotate: y 360deg;
+    opacity: 0;
+  }
+}
+
+@keyframes fx-swing {
+  from {
+    rotate: calc(var(--r) * -1deg);
+  }
+
+  to {
+    rotate: calc(var(--r) * 1deg);
+  }
+}
+
+@keyframes fx-confetti {
+  0% {
+    translate: 0 0;
+    rotate: var(--ax) 0deg;
+    opacity: 0;
+  }
+
+  6% {
+    opacity: 0.95;
+  }
+
+  50% {
+    translate: var(--w) 52cqh;
+  }
+
+  94% {
+    opacity: 0.9;
+  }
+
+  100% {
+    translate: calc(var(--w) * -0.5) 106cqh;
+    rotate: var(--ax) 1080deg;
     opacity: 0;
   }
 }

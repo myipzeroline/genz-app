@@ -13,22 +13,30 @@ export const ART_FAMILIES = ["violet", "red", "pink", "green", "blue", "black"] 
 export type ArtFamily = (typeof ART_FAMILIES)[number];
 
 /**
- * Each theme's family, by the colour of its ground; the black-and-gold themes take graphite, Christmas the
- * original red and gold, the New Year graphite and gold. The back office holds the same map (THEME_ART).
+ * Each theme's family, by the colour of its ground; the black-and-gold and silver themes take graphite, pine
+ * Christmas and the gala the original red and gold, silver Christmas the blue, the midnight New Year graphite
+ * and gold. The back office holds the same map (THEME_ART).
  */
 const FAMILY_OF: Record<ThemeId, ArtFamily> = {
   galaxy: "violet",
   cyber: "violet",
   ruby: "red",
   christmas: "red",
+  gala: "red",
   vegas: "pink",
   pink: "pink",
+  twilight: "pink",
+  rosegold: "pink",
   temple: "green",
+  aurora: "green",
   arena: "blue",
   ocean: "blue",
+  space: "blue",
+  frost: "blue",
   classic: "black",
   modern: "black",
   yellow: "black",
+  platinum: "black",
   newyear: "black",
 };
 

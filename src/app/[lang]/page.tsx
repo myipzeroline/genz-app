@@ -14,6 +14,7 @@ import { WeeklyPodium } from "@/components/home/weekly-podium";
 import { Winners } from "@/components/home/winners";
 import { languageAlternates, localizePath } from "@/i18n/config";
 import { getI18n, getLocale } from "@/i18n/server";
+import { seasonOfTheme } from "@/lib/seasons";
 import { SITE } from "@/lib/site";
 import { getHomeShelves, getLobby } from "@/server/lobby";
 import { getBanners, getHomeAbout, getPromotions, getRecentWins, getSiteInfo, getTicker, getTournamentBoard, type Promotion } from "@/server/public";
@@ -52,7 +53,7 @@ export default async function HomePage() {
       {/* The page opens like a game portal: the news under the header, staff's offers, the member's wallet, the app games, the games */}
       <WinTicker items={ticker} />
       {/* Under the New Year theme, the countdown to the new year (then the greeting) */}
-      {theme === "newyear" ? <NewYearBanner /> : null}
+      {seasonOfTheme(theme) === "newyear" ? <NewYearBanner /> : null}
       <PromoCarousel banners={banners} />
       <MemberWallet />
       <TransferGames />
