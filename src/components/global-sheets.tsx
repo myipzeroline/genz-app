@@ -29,11 +29,13 @@ import { SITE } from "@/lib/site";
 import { lineChatUrl, useSiteInfo } from "@/lib/site-info";
 import { sessionEndTold, setMember, totalBalance, useAppState, type SessionEnd } from "@/lib/store";
 import { useUI, type AuthMode } from "@/lib/ui";
-import { showWalletTab } from "@/lib/wallet-tabs";
+import { HISTORY_TAB_INFO, HISTORY_TABS } from "@/lib/history";
+import { showWalletTab, walletHref } from "@/lib/wallet-tabs";
 import { loginAction, logoutAction, registerAction } from "@/server/actions";
 import { leaveDevice } from "@/lib/push";
 import { PushSetting } from "./push-setting";
 import { BrandMark } from "./brand-mark";
+import { Emoji } from "./emoji";
 import { GameIcon } from "./game-icon";
 import { HOT_QUESTIONS } from "./help/hot";
 import { LanguageSheet } from "./language-switcher";
@@ -494,7 +496,7 @@ function ContactSheet() {
   return (
     <Sheet open={sheet === "contact"} onClose={closeSheet} titleId={titleId} title={t("ติดต่อแอดมิน")}>
       <div className="flex items-center gap-4">
-        <GameIcon name="support" size={64} className="size-16 shrink-0" />
+        <Emoji name="speech-balloon" size={64} className="w-16 shrink-0" />
         <p className="text-mist">{t("แอดมินช่วยเรื่องสมัคร ฝาก-ถอน และเงื่อนไขโปรโมชั่น ตลอด 24 ชั่วโมง")}</p>
       </div>
       {/* The answers members look for most, before they wait for a reply */}
@@ -612,6 +614,30 @@ function AccountSheet() {
               {t("ถอนเงิน")}
             </Link>
           </div>
+
+          {/* The four histories, one tap each (the wallet page's history tab, that list open) */}
+          <nav aria-labelledby={`${titleId}-history`} className="mt-5">
+            <p id={`${titleId}-history`} className="text-sm font-semibold text-gold-300">
+              {t("ประวัติ")}
+            </p>
+            <ul className="mt-2 grid grid-cols-4 gap-1.5">
+              {HISTORY_TABS.map((id) => (
+                <li key={id}>
+                  <Link
+                    href={href(walletHref("history", id))}
+                    onClick={() => {
+                      closeSheet();
+                      showWalletTab("history", id);
+                    }}
+                    className="flex min-h-[4.25rem] flex-col items-center justify-center gap-1 rounded-2xl border border-velvet-700 bg-velvet-900 px-1 text-center text-[0.75rem] leading-tight font-semibold text-mist transition-colors hover:border-gold-600 hover:text-cream"
+                  >
+                    <GameIcon name={HISTORY_TAB_INFO[id].icon} size={28} className="size-7" />
+                    {t(HISTORY_TAB_INFO[id].label)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
 
           <PushSetting className="mt-5" />
 

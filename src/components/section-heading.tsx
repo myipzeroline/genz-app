@@ -1,13 +1,14 @@
-import Image, { type StaticImageData } from "next/image";
 import type { ReactNode } from "react";
 import { cx } from "@/lib/format";
+import type { ArtName } from "@/lib/theme-art";
+import { ArtImage } from "@/lib/theme-art-context";
 
 type SectionHeadingProps = {
   id: string;
   children: ReactNode;
   aside?: ReactNode;
-  /** A cut-out piece from the painted art set, standing on the far end of the heading's gold rule. */
-  art: StaticImageData;
+  /** A cut-out piece from the painted art set (in the theme's paint), standing on the far end of the heading's gold rule. */
+  art: ArtName;
   className?: string;
 };
 
@@ -20,7 +21,7 @@ export function SectionHeading({ id, children, aside, art, className }: SectionH
         </h2>
         {aside ? <div className="mt-1 leading-snug">{aside}</div> : null}
       </div>
-      <Image src={art} alt="" sizes="6rem" draggable={false} className="signboard-art" />
+      <ArtImage name={art} sizes="6rem" className="signboard-art" />
     </div>
   );
 }

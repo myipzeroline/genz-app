@@ -1,14 +1,17 @@
 "use client";
 
 import { ArrowDownToLine, ArrowUpFromLine } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useId, useState, type CSSProperties, type FormEvent } from "react";
 import { useI18n } from "@/i18n/client";
-import { formatMoney } from "@/lib/format";
+import { cx, formatMoney } from "@/lib/format";
 import { useTier } from "@/lib/levels";
+import { useReveal } from "@/lib/reveal";
 import { totalBalance, useAppState, type Member } from "@/lib/store";
+import { useScene } from "@/lib/theme-art-context";
 import { useUI } from "@/lib/ui";
-import { GameIcon } from "../game-icon";
+import { GameIcon, type GameIconName } from "../game-icon";
 import { RollingNumber } from "../rolling-number";
 import { TierBadge } from "../tier-badge";
 
@@ -28,52 +31,31 @@ export function MemberWallet() {
 }
 
 /**
- * The sign-up checkpoint after the games: the offer and the sign-up's first field on a gold-edged card
- * that a band of light passes over as it comes into view. The number typed here goes into the sign-up sheet, so
- * only the password is left. Visitors only; a device that was signed in hides it until the server answers.
+ * The sign-up checkpoint after the games: PussyMobi's welcome scene in the theme's paint (the god of wealth,
+ * the crown on its pedestal glinting, the lucky cat), then the offer and the sign-up's first field, on a
+ * gold-edged card that a band of light passes over as it comes into view. The number typed here goes into the
+ * sign-up sheet, so only the password is left. Visitors only; a device that was signed in hides it until the
+ * server answers.
  */
 export function JoinCard({ offer, providers }: { offer: FirstDepositOffer | null; providers: number }) {
   const { member } = useAppState();
-  const [revealRef, reveal] = useReveal<HTMLDivElement>();
+  const [revealRef, reveal, onScreen] = useReveal<HTMLDivElement>();
   if (member) return null;
   return (
     <section className="hero-guest px-4 pt-10">
-      <div ref={revealRef} data-reveal={reveal} className="panel-gold join-glow relative overflow-hidden">
+      <div ref={revealRef} data-reveal={reveal} data-play={onScreen} className="panel-gold join-glow relative overflow-hidden">
         <Welcome offer={offer} providers={providers} />
       </div>
     </section>
   );
 }
 
-/**
- * When to play the page's one moment of motion (globals.css, [data-reveal]): at once when the piece is
- * already on screen (or motion is reduced), otherwise held at its start until it scrolls into view.
- */
-function useReveal<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  const [state, setState] = useState<"ready" | "go" | undefined>(undefined);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduced";
-    if (still || el.getBoundingClientRect().top < window.innerHeight * 0.85) {
-      setState("go");
-      return;
-    }
-    setState("ready");
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry?.isIntersecting) return;
-        setState("go");
-        observer.disconnect();
-      },
-      { threshold: 0.3 },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, state] as const;
-}
+/** Where the crown's points sit in the welcome scene (it keeps its own proportions, so these hold at any width). */
+const GLINTS: CSSProperties[] = [
+  { left: "50%", top: "15%" },
+  { left: "39.5%", top: "28%", animationDelay: "-1.1s" },
+  { left: "60.5%", top: "28%", animationDelay: "-2.2s" },
+];
 
 function Welcome({ offer, providers }: { offer: FirstDepositOffer | null; providers: number }) {
   const { t, rich } = useI18n();
@@ -81,6 +63,7 @@ function Welcome({ offer, providers }: { offer: FirstDepositOffer | null; provid
   const titleId = useId();
   const phoneId = useId();
   const [phone, setPhone] = useState("");
+  const scene = useScene("welcome");
 
   const conditions = offer
     ? [
@@ -90,7 +73,11 @@ function Welcome({ offer, providers }: { offer: FirstDepositOffer | null; provid
       ].filter((line): line is string => line !== null)
     : [];
 
-  const proof = [t("เครดิตเข้าอัตโนมัติ"), providers > 0 ? t("{n} ค่าย", { n: providers }) : t("ข้อมูลเข้ารหัส"), t("แอดมิน 24 ชม.")];
+  const proof: { icon: GameIconName; line: string }[] = [
+    { icon: "coin", line: t("เครดิตเข้าอัตโนมัติ") },
+    providers > 0 ? { icon: "slot-machine", line: t("{n} ค่าย", { n: providers }) } : { icon: "sparkle", line: t("ข้อมูลเข้ารหัส") },
+    { icon: "chat", line: t("แอดมิน 24 ชม.") },
+  ];
 
   const start = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -98,62 +85,73 @@ function Welcome({ offer, providers }: { offer: FirstDepositOffer | null; provid
   };
 
   return (
-    <div className="relative px-5 pt-6 pb-6" aria-labelledby={titleId} role="group">
-      {/* Khmer and Lao stack marks above and below the line: their headline gets more room between lines */}
-      <h2 id={titleId} className="font-display text-[2.125rem] leading-[1.25] text-balance text-cream min-[400px]:text-[2.375rem] [&:lang(km)]:leading-[1.4] [&:lang(lo)]:leading-[1.4]">
-        {offer
-          ? rich("รับโบนัสฝากแรก {percent}", { percent: <span className="gold-type font-bold whitespace-nowrap">{offer.percent}%</span> })
-          : rich("ครบทุกค่าย {rest}", { rest: <span className="gold-type inline-block">{t("จบในบัญชีเดียว")}</span> })}
-      </h2>
-      <p className="mt-2 text-[0.9375rem] leading-relaxed text-pretty text-mist">
-        {offer ? conditions.join(" · ") : t("สมัครด้วยเบอร์มือถือ ไม่ต้องโหลดแอป")}
-      </p>
-
-      <form onSubmit={start} noValidate className="mt-5">
-        <label htmlFor={phoneId} className="block text-sm font-semibold text-gold-200">
-          {t("เบอร์มือถือ")}
-        </label>
-        <input
-          id={phoneId}
-          name="phone"
-          type="tel"
-          inputMode="numeric"
-          autoComplete="tel-national"
-          enterKeyHint="go"
-          maxLength={10}
-          placeholder="0812345678"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
-          className="field-light mt-2 tabular-nums"
-        />
-        <button type="submit" className="btn btn-lg btn-ruby gloss mt-3 w-full font-display text-[1.1875rem] font-bold">
-          {t("สมัครฟรี")}
-        </button>
-        <p className="mt-1 text-center text-sm text-mist">
-          {t("มีบัญชีแล้ว?")}{" "}
-          <button type="button" onClick={() => openAuth("login", phone)} className="min-h-11 px-1 font-semibold text-gold-300 underline decoration-gold-600 hover:text-gold-200">
-            {t("เข้าสู่ระบบ")}
-          </button>
-        </p>
-      </form>
-
-      {/* What the visitor can count on, in one line under the form */}
-      <ul className="mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[0.8125rem] text-mist">
-        {proof.map((line, i) => (
-          <li key={line} className="flex items-center gap-3 whitespace-nowrap">
-            {i > 0 ? <Sparkle /> : null}
-            {line}
-          </li>
+    <div className="relative" aria-labelledby={titleId} role="group">
+      <div className="join-scene" aria-hidden>
+        <Image src={scene} alt="" fill sizes="(min-width: 30rem) 28rem, 92vw" draggable={false} className="object-cover" />
+        {GLINTS.map((style, i) => (
+          <span key={i} className="join-glint" style={style}>
+            <Sparkle className="size-3.5 fill-gold-200" />
+          </span>
         ))}
-      </ul>
+      </div>
+
+      <div className="relative -mt-5 px-5 pb-6">
+        {/* Khmer and Lao stack marks above and below the line: their headline gets more room between lines */}
+        <h2 id={titleId} className="font-display text-[2.125rem] leading-[1.25] text-balance text-cream min-[400px]:text-[2.375rem] [&:lang(km)]:leading-[1.4] [&:lang(lo)]:leading-[1.4]">
+          {offer
+            ? rich("รับโบนัสฝากแรก {percent}", { percent: <span className="gold-type font-bold whitespace-nowrap">{offer.percent}%</span> })
+            : rich("ครบทุกค่าย {rest}", { rest: <span className="gold-type inline-block">{t("จบในบัญชีเดียว")}</span> })}
+        </h2>
+        <p className="mt-2 text-[0.9375rem] leading-relaxed text-pretty text-mist">
+          {offer ? conditions.join(" · ") : t("สมัครด้วยเบอร์มือถือ ไม่ต้องโหลดแอป")}
+        </p>
+
+        <form onSubmit={start} noValidate className="mt-5">
+          <label htmlFor={phoneId} className="block text-sm font-semibold text-gold-200">
+            {t("เบอร์มือถือ")}
+          </label>
+          <input
+            id={phoneId}
+            name="phone"
+            type="tel"
+            inputMode="numeric"
+            autoComplete="tel-national"
+            enterKeyHint="go"
+            maxLength={10}
+            placeholder="0812345678"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+            className="field-light mt-2 tabular-nums"
+          />
+          <button type="submit" className="btn btn-lg btn-ruby gloss mt-3 w-full font-display text-[1.1875rem] font-bold">
+            {t("สมัครฟรี")}
+          </button>
+          <p className="mt-1 text-center text-sm text-mist">
+            {t("มีบัญชีแล้ว?")}{" "}
+            <button type="button" onClick={() => openAuth("login", phone)} className="min-h-11 px-1 font-semibold text-gold-300 underline decoration-gold-600 hover:text-gold-200">
+              {t("เข้าสู่ระบบ")}
+            </button>
+          </p>
+        </form>
+
+        {/* What the visitor can count on, side by side under the form, each with its painted piece */}
+        <ul className="mt-5 grid grid-cols-3 gap-2 text-center text-[0.8125rem] leading-snug text-mist">
+          {proof.map(({ icon, line }) => (
+            <li key={line} className="flex flex-col items-center gap-1">
+              <GameIcon name={icon} size={32} className="size-8" />
+              {line}
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
 
-/** The logo's four-pointed gold sparkle, between the items of a line of proof. */
-function Sparkle() {
+/** The logo's four-pointed gold sparkle (the glints on the welcome scene's crown). */
+function Sparkle({ className }: { className?: string }) {
   return (
-    <svg aria-hidden viewBox="0 0 10 10" className="size-2.5 shrink-0 fill-gold-400">
+    <svg aria-hidden viewBox="0 0 10 10" className={cx("shrink-0", className)}>
       <path d="M5 0Q5.6 4.4 10 5Q5.6 5.6 5 10Q4.4 5.6 0 5Q4.4 4.4 5 0Z" />
     </svg>
   );

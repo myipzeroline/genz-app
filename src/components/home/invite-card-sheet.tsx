@@ -3,8 +3,7 @@
 import { Download, LoaderCircle, QrCode, Share2 } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { toast } from "sonner";
-import objCoins from "@/assets/art/obj-coins.webp";
-import objGifts from "@/assets/art/obj-gifts.webp";
+import { useArt } from "@/lib/theme-art-context";
 import builtInLogo from "@/assets/brand/default-logo.webp";
 import { useI18n } from "@/i18n/client";
 import { cardBlob, drawInviteCard, pageFonts } from "@/lib/invite-card";
@@ -68,6 +67,9 @@ function InviteCardSheet({
   // Staff's uploaded logo; else their name set as a wordmark ("" here); else the built-in mark (same-origin, so the canvas can be saved)
   const brandLogo = imageSrc(site?.brand.logo, 1200) ?? (site?.brand.name ? "" : builtInLogo.src);
   const brandName = site?.brand.name || SITE.name;
+  // The card's art in the theme's paint (same-origin files, so the canvas can still be saved).
+  const giftsArt = useArt("gifts").src;
+  const coinsArt = useArt("coins").src;
   const host = link.replace(/^https?:\/\//, "").split("/")[0];
 
   // Drawn once the sheet opens (the QR library loads then), in the page's language and fonts.
@@ -79,7 +81,7 @@ function InviteCardSheet({
         format: "story",
         logo,
         brand: brandName,
-        art: { left: objGifts.src, right: objCoins.src },
+        art: { left: giftsArt, right: coinsArt },
         headline: t("มาเล่นด้วยกัน!"),
         sub: t("สแกน QR เพื่อสมัคร แล้วเข้าเล่นได้ทันที"),
         link,
@@ -103,7 +105,7 @@ function InviteCardSheet({
     return () => {
       gone = true;
     };
-  }, [open, card, brandLogo, brandName, code, host, link, t]);
+  }, [open, card, brandLogo, brandName, code, host, link, t, giftsArt, coinsArt]);
 
   useEffect(
     () => () => (card ? URL.revokeObjectURL(card.url) : undefined),

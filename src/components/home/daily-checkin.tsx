@@ -3,7 +3,6 @@
 import { Check, Lock } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { popup } from "@/lib/popup";
-import objCalendar from "@/assets/art/obj-calendar.webp";
 import { useI18n } from "@/i18n/client";
 import { cx, formatMoney } from "@/lib/format";
 import { useSiteInfo } from "@/lib/site-info";
@@ -81,7 +80,7 @@ export function DailyCheckin() {
     <section id="checkin" aria-labelledby={titleId} className="scroll-mt-32 px-4 pt-10">
       <SectionHeading
         id={titleId}
-        art={objCalendar}
+        art="calendar"
         aside={
           <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
             <span className="text-sm text-mist">

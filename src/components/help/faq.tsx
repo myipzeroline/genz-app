@@ -11,6 +11,7 @@ import { SITE } from "@/lib/site";
 import { useAppState } from "@/lib/store";
 import { MIN_MOVE_BAHT, TRANSFER_GAME_IDS, TRANSFER_GAME_NAME } from "@/lib/transfer-games";
 import { useUI } from "@/lib/ui";
+import { walletHref } from "@/lib/wallet-tabs";
 
 /*
  * The help center's questions and answers, written from the numbers staff set in the back office and from
@@ -165,7 +166,7 @@ export function useHelpItems(): HelpItem[] {
         { kind: "steps", items: [say("โอนจากบัญชีที่ผูกไว้กับเว็บ"), say("ยอดตรงกับที่หน้าชำระเงินแสดงทุกสตางค์"), say("โอนภายในเวลาที่หน้าชำระเงินกำหนด")] },
         { kind: "p", node: say("ถ้ารายการหมดเวลาแต่คุณโอนไปแล้วไม่เกิน {n} นาที ระบบยังเติมเครดิตให้เอง ถ้าครบทุกข้อแล้วยังไม่เข้า ส่งสลิปให้แอดมินทาง LINE", { n: 30 }) },
       ],
-      actions: [line, ...(member ? [{ label: t("ดูประวัติรายการ"), Icon: History, href: href("/wallet#history") }] : [])],
+      actions: [line, ...(member ? [{ label: t("ดูประวัติการฝาก"), Icon: History, href: href(walletHref("history", "deposit")) }] : [])],
     })),
     item("deposit-account", "deposit", "โอนจากบัญชีของคนอื่นได้ไหม", () => ({
       blocks: [
@@ -228,6 +229,25 @@ export function useHelpItems(): HelpItem[] {
     item("bank-change", "account", "ผูกบัญชีธนาคารผิด หรืออยากเปลี่ยนบัญชี", () => ({
       blocks: [{ kind: "p", node: say("บัญชีธนาคารตั้งได้ครั้งเดียว และชื่อบัญชีต้องตรงกับชื่อของคุณ ถ้าต้องการแก้ไขหรือเปลี่ยน ติดต่อแอดมินเพื่อยืนยันตัวตน") }],
       actions: [line],
+    })),
+    item("history", "account", "ดูประวัติฝาก ถอน โยกเงิน และรางวัลได้ที่ไหน", () => ({
+      blocks: [
+        {
+          kind: "steps",
+          items: [
+            say("เปิดหน้าฝาก-ถอน แล้วกดแท็บ “ประวัติ” หรือกดรูปโปรไฟล์ด้านบน แล้วเลือกประวัติที่ต้องการ"),
+            say("เลือกประวัติ: ฝากเงิน ถอนเงิน โยกเงินเกมส์ หรือโปรและกิจกรรม"),
+            say("ค้นหาด้วยเลขที่รายการหรือจำนวนเงิน กรองตามสถานะหรือช่วงเวลา และเปลี่ยนหน้าได้ที่ท้ายรายการ"),
+            say("กดที่รายการเพื่อดูรายละเอียด และคัดลอกเลขที่รายการส่งให้แอดมินเมื่อต้องการให้ช่วยตรวจ"),
+          ],
+        },
+      ],
+      actions: member
+        ? [
+            { label: t("ดูประวัติการฝาก"), Icon: ArrowDownToLine, href: href(walletHref("history", "deposit")) },
+            { label: t("ดูประวัติการถอน"), Icon: ArrowUpFromLine, href: href(walletHref("history", "withdraw")) },
+          ]
+        : [{ label: t("เข้าสู่ระบบ"), Icon: KeyRound, onClick: () => openAuth("login") }],
     })),
   );
 

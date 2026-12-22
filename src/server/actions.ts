@@ -8,7 +8,9 @@ import { launchGame } from "@/server/games";
 import { isProductId } from "@/lib/game-products";
 import { getLobby, getProviderGames, searchLobby, type FoundGame, type LobbyGame, type LobbyProvider } from "@/server/lobby";
 import { BLOCKED_MESSAGE, memberBlocked } from "@/server/blocklist";
-import { memberHistory, memberState, reviewWait, type HistoryRow, type MemberState } from "@/server/member";
+import { memberState, reviewWait, type MemberState } from "@/server/member";
+import { historyPage } from "@/server/history";
+import { historyQuery, type HistoryPage } from "@/lib/history";
 import { limitLocal, limitShared } from "@/server/ratelimit";
 import { clientInfo } from "@/server/request";
 import { clearSessionCookie, currentMemberId, sessionToken, setSessionCookie } from "@/server/session";
@@ -328,10 +330,11 @@ export async function voucherAction(code: string): Promise<Result> {
   return { ok: true, message: "ใช้คูปองแล้ว รับเครดิต ฿{amount}", vars: { amount: (r.amount / 100).toLocaleString("en-US", { maximumFractionDigits: 2 }) }, member: await fresh(userId) };
 }
 
-export async function historyAction(): Promise<Result<{ rows: HistoryRow[] }>> {
+/** A page of one of the member's histories (the wallet page's #history); the query is kept to lib/history's lists. */
+export async function historyAction(query: unknown): Promise<Result<HistoryPage>> {
   const userId = await member();
   if (!userId) return signInFirst;
-  return { ok: true, data: { rows: await memberHistory(userId, 40) } };
+  return { ok: true, data: await historyPage(userId, historyQuery(query)) };
 }
 
 /* ---------- activities ---------- */

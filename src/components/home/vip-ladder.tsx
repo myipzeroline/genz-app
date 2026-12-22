@@ -1,7 +1,6 @@
 "use client";
 
 import { useId, type CSSProperties } from "react";
-import objCrown from "@/assets/art/obj-crown.webp";
 import { useI18n } from "@/i18n/client";
 import { cx, formatMoney } from "@/lib/format";
 import { useSiteInfo } from "@/lib/site-info";
@@ -37,7 +36,7 @@ export function VipLadder() {
 
   return (
     <section id="vip" aria-labelledby={titleId} className="scroll-mt-32 px-4 pt-10">
-      <SectionHeading id={titleId} art={objCrown} aside={rulesSheet.button}>
+      <SectionHeading id={titleId} art="crown" aside={rulesSheet.button}>
         {t("ระดับ VIP")}
       </SectionHeading>
 

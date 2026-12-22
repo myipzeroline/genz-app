@@ -91,7 +91,7 @@ export function Sheet({ open, onClose, title, titleId, children, art, artPositio
               alt=""
               fill
               sizes="(min-width: 30rem) 30rem, 100vw"
-              placeholder="blur"
+              placeholder={art.blurDataURL ? "blur" : "empty"}
               draggable={false}
               className="object-cover"
               style={{ objectPosition: artPosition }}

@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowDownToLine, ArrowUpFromLine, Copy, Download, Eye, EyeOff, KeyRound, LoaderCircle, RefreshCw, Smartphone } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Copy, Download, Eye, EyeOff, History, KeyRound, LoaderCircle, RefreshCw, Smartphone } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { useI18n } from "@/i18n/client";
@@ -11,6 +12,7 @@ import { useSiteInfo } from "@/lib/site-info";
 import { sessionEnded, setMember, useAppState } from "@/lib/store";
 import { MIN_MOVE_BAHT, TRANSFER_GAME_NAME, TRANSFER_LOGO, wholeBaht, type TransferGameId } from "@/lib/transfer-games";
 import { useUI } from "@/lib/ui";
+import { showWalletTab, walletHref } from "@/lib/wallet-tabs";
 import {
   transferBalancesAction,
   transferMoveAction,
@@ -42,7 +44,7 @@ export function TransferSheet() {
   const { sheet, closeSheet, transferGame: game, transferDirection, transferSession, openAuth } = useUI();
   const { member } = useAppState();
   const site = useSiteInfo();
-  const { t } = useI18n();
+  const { t, href } = useI18n();
   const titleId = useId();
   // The password of an account opened just now, shown at once so the member can sign in to the app.
   const [opened, setOpened] = useState<{ session: number; password: string } | null>(null);
@@ -76,16 +78,30 @@ export function TransferSheet() {
       ) : !state.account ? (
         <OpenAccount game={game} rate={info?.rate ?? 10} onOpened={(password) => setOpened({ session: transferSession, password })} />
       ) : (
-        <GameAccount
-          key={`${game}-${transferSession}`}
-          game={game}
-          live={live}
-          startOut={transferDirection === "out"}
-          rate={info?.rate ?? 10}
-          username={state.account.username}
-          disabled={state.account.status !== "active"}
-          firstPassword={opened?.session === transferSession ? opened.password : null}
-        />
+        <>
+          <GameAccount
+            key={`${game}-${transferSession}`}
+            game={game}
+            live={live}
+            startOut={transferDirection === "out"}
+            rate={info?.rate ?? 10}
+            username={state.account.username}
+            disabled={state.account.status !== "active"}
+            firstPassword={opened?.session === transferSession ? opened.password : null}
+          />
+          {/* Every move in and out, on the wallet page's history (its game moves) */}
+          <Link
+            href={href(walletHref("history", "game"))}
+            onClick={() => {
+              closeSheet();
+              showWalletTab("history", "game");
+            }}
+            className="mt-4 flex min-h-11 items-center justify-center gap-1.5 text-sm font-semibold text-gold-300 underline decoration-gold-600 underline-offset-4 hover:text-gold-200"
+          >
+            <History className="size-4" aria-hidden />
+            {t("ดูประวัติการโยกเงิน")}
+          </Link>
+        </>
       )}
     </Sheet>
   );

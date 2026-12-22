@@ -19,6 +19,8 @@ import { MEMBER_INIT_SCRIPT } from "@/lib/member-hint";
 import { MOTION_INIT_SCRIPT } from "@/lib/motion-script";
 import { SITE } from "@/lib/site";
 import { SiteInfoProvider } from "@/lib/site-info";
+import { artFamilyOf } from "@/lib/theme-art";
+import { ArtFamilyProvider } from "@/lib/theme-art-context";
 import { getSiteInfo } from "@/server/public";
 import { getThemeId, THEME_BAR } from "@/server/theme";
 import "../globals.css";
@@ -108,6 +110,8 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
         <I18nProvider locale={locale} messages={messages}>
           <InAppGate>
           <SiteInfoProvider value={siteInfo}>
+          {/* The icons and painted art in the theme's paint (the same choice as data-theme above) */}
+          <ArtFamilyProvider family={artFamilyOf(theme)}>
           <Providers>
             <a href="#main" className="skip-link">
               {t("ข้ามไปยังเนื้อหาหลัก")}
@@ -127,6 +131,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
             <GamePopupHost />
             <LoginPopup />
           </Providers>
+          </ArtFamilyProvider>
           </SiteInfoProvider>
           </InAppGate>
         </I18nProvider>

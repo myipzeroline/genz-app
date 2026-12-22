@@ -1,14 +1,13 @@
 import { ArrowDownToLine } from "lucide-react";
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
-import objGifts from "@/assets/art/obj-gifts.webp";
 import { ComingSoon } from "@/components/coming-soon";
 import { Picture } from "@/components/picture";
 import { languageAlternates, localizePath } from "@/i18n/config";
 import { getI18n } from "@/i18n/server";
 import { formatMoney } from "@/lib/format";
 import { getPromotions, type Promotion } from "@/server/public";
+import { ArtImage } from "@/lib/theme-art-context";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, t } = await getI18n();
@@ -26,7 +25,7 @@ export default async function PromotionsPage() {
   const promotions = await getPromotions(locale);
 
   if (promotions.length === 0) {
-    return <ComingSoon art={objGifts} title="ยังไม่มีโปรโมชั่นในตอนนี้" body="ติดตามโปรใหม่ได้ที่หน้านี้และแบนเนอร์หน้าแรก หรือทักแอดมินเพื่อสอบถามได้ตลอด 24 ชั่วโมง" />;
+    return <ComingSoon art="gifts" title="ยังไม่มีโปรโมชั่นในตอนนี้" body="ติดตามโปรใหม่ได้ที่หน้านี้และแบนเนอร์หน้าแรก หรือทักแอดมินเพื่อสอบถามได้ตลอด 24 ชั่วโมง" />;
   }
 
   const terms = (p: Promotion) =>
@@ -46,7 +45,7 @@ export default async function PromotionsPage() {
           <h1 className="gold-type font-display text-[1.75rem] font-bold">{t("โปรโมชั่น")}</h1>
           <p className="mt-1 text-sm text-mist">{t("เลือกโปรตอนสร้างรายการฝาก โบนัสเข้าพร้อมยอดฝากเมื่ออนุมัติ")}</p>
         </div>
-        <Image src={objGifts} alt="" sizes="5rem" preload className="h-auto w-20 shrink-0" />
+        <ArtImage name="gifts" sizes="5rem" preload className="h-auto w-20 shrink-0" />
       </div>
 
       <ul className="mt-5 flex flex-col gap-4">

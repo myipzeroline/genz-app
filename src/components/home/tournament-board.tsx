@@ -1,7 +1,6 @@
 "use client";
 
 import { useId } from "react";
-import objCoins from "@/assets/art/obj-coins.webp";
 import { useI18n } from "@/i18n/client";
 import { cx, formatMoney } from "@/lib/format";
 import { useSiteInfo } from "@/lib/site-info";
@@ -52,7 +51,7 @@ export function TournamentBoard({ board }: { board: Board | null }) {
     <section id="tournament" aria-labelledby={titleId} className="scroll-mt-32 px-4 pt-10">
       <SectionHeading
         id={titleId}
-        art={objCoins}
+        art="coins"
         aside={
           <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
             {secondsLeft !== null && secondsLeft > 0 ? <span className="text-sm text-mist tabular-nums">{t("จบใน {time}", { time: timeLeft(secondsLeft) })}</span> : null}

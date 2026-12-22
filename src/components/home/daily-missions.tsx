@@ -2,7 +2,6 @@
 
 import { Check } from "lucide-react";
 import { useId, useState } from "react";
-import objChest from "@/assets/art/obj-chest.webp";
 import { useI18n } from "@/i18n/client";
 import { cx, formatMoney } from "@/lib/format";
 import { popup } from "@/lib/popup";
@@ -90,7 +89,7 @@ export function DailyMissions() {
     <section id="missions" aria-labelledby={titleId} className="scroll-mt-32 px-4 pt-10">
       <SectionHeading
         id={titleId}
-        art={objChest}
+        art="chest"
         aside={
           <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
             <span className="text-sm text-mist">

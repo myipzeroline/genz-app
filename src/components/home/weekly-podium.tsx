@@ -1,33 +1,51 @@
 "use client";
 
 import { ChevronRight } from "lucide-react";
-import { useId } from "react";
+import Image from "next/image";
+import { useId, type CSSProperties } from "react";
 import { useI18n } from "@/i18n/client";
-import { cx, formatMoney } from "@/lib/format";
+import { cx } from "@/lib/format";
+import { useReveal } from "@/lib/reveal";
 import { useSiteInfo } from "@/lib/site-info";
+import { useScene } from "@/lib/theme-art-context";
 import { useClockSeconds } from "@/lib/time";
 import type { TournamentBoard } from "@/server/public";
 import { GameIcon } from "../game-icon";
-
-const baht = (satang: number) => `฿${formatMoney(satang / 100, satang % 100 === 0 ? 0 : 2)}`;
-
-/** The podium's three places, drawn second, first, third; the pedestal heights follow the place. */
-const PODIUM = [
-  { index: 1, medal: "medal-2", height: "h-16" },
-  { index: 0, medal: "medal-1", height: "h-24" },
-  { index: 2, medal: "medal-3", height: "h-12" },
-] as const;
+import { RollingNumber } from "../rolling-number";
 
 /**
- * This week's tournament as a podium on a gold-edged card: the first three prizes, who holds each place now
- * (phones masked) or that it is still open, and the time left. The whole table opens in the activity
- * sheet (#tournament). Hidden while staff have the tournament switched off.
+ * The podium's three places, drawn second, first, third; the pedestal heights follow the place, and each
+ * prize's reel settles after the one below it (`reelDelay`), the champion's last.
+ */
+const PODIUM = [
+  { index: 1, medal: "medal-2", height: "h-16", reelDelay: "220ms" },
+  { index: 0, medal: "medal-1", height: "h-24", reelDelay: "480ms" },
+  { index: 2, medal: "medal-3", height: "h-12", reelDelay: "0ms" },
+] as const;
+
+/** A prize in baht, and where its reel starts: all nines of the same length, so every digit rolls down to its own. */
+function reel(satang: number) {
+  const value = satang / 100;
+  const decimals = satang % 100 === 0 ? 0 : 2;
+  const start = Number("9".repeat(String(Math.floor(value)).length)) + (decimals ? 0.99 : 0);
+  return { value, decimals, start } as const;
+}
+
+/**
+ * This week's tournament as a prize stage on a gold-edged card: PussyMobi's painted stage in the theme's paint,
+ * the podium standing on its floor with the first three prizes, who holds each place now (phones masked) or
+ * that it is still open, and the time left. Two spotlights from the wings meet on the champion's step and gold
+ * rays turn behind the gold medal; as the stage first comes into view the lights come up and the prizes roll
+ * into place like reels. The whole table opens in the activity sheet (#tournament). Hidden while staff have
+ * the tournament switched off.
  */
 export function WeeklyPodium({ board }: { board: TournamentBoard | null }) {
   const site = useSiteInfo();
   const { t } = useI18n();
   const titleId = useId();
   const now = useClockSeconds(!!board);
+  const stage = useScene("stage");
+  const [stageRef, reveal, onScreen] = useReveal<HTMLDivElement>();
   const rules = site?.tournament;
   if (!board || !rules || rules.prizes.length === 0) return null;
 
@@ -54,30 +72,39 @@ export function WeeklyPodium({ board }: { board: TournamentBoard | null }) {
           ) : null}
         </div>
 
-        <ol className="mt-5 grid grid-cols-3 items-end gap-2">
-          {PODIUM.map(({ index, medal, height }) => {
-            const prize = rules.prizes[index];
-            if (prize === undefined) return <li key={index} aria-hidden />;
-            const place = board.places[index];
-            const first = index === 0;
-            return (
-              <li key={index} className={cx("flex min-w-0 flex-col items-center text-center", first ? "order-2" : index === 1 ? "order-1" : "order-3")}>
-                <span className="sr-only">{t("อันดับ {rank}", { rank: index + 1 })}</span>
-                <GameIcon name={medal} size={first ? 56 : 44} className={first ? "size-14" : "size-11"} />
-                <p className="mt-1 w-full truncate text-xs text-mist tabular-nums">{place ? place.phone : t("ยังว่าง")}</p>
-                <div
-                  className={cx(
-                    "mt-1.5 grid w-full place-items-center rounded-t-lg border-x border-t px-1",
-                    height,
-                    first ? "border-gold-500 bg-[linear-gradient(180deg,var(--color-velvet-700),var(--color-velvet-900))]" : "border-gold-700 bg-[linear-gradient(180deg,var(--color-velvet-800),var(--color-velvet-950))]",
-                  )}
-                >
-                  <span className={cx("font-display leading-none font-bold tabular-nums", first ? "text-xl text-gold-300" : "text-base text-gold-200")}>{baht(prize)}</span>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
+        <div ref={stageRef} data-reveal={reveal} data-play={onScreen} className="podium-stage mt-4">
+          <Image src={stage} alt="" fill sizes="(min-width: 30rem) 26rem, 85vw" draggable={false} className="podium-stage-art" />
+          <span className="podium-beam podium-beam-l" aria-hidden />
+          <span className="podium-beam podium-beam-r" aria-hidden />
+          <ol className="relative grid grid-cols-3 items-end gap-2 px-3 pt-7 pb-[8%]">
+            {PODIUM.map(({ index, medal, height, reelDelay }) => {
+              const prize = rules.prizes[index];
+              if (prize === undefined) return <li key={index} aria-hidden />;
+              const place = board.places[index];
+              const first = index === 0;
+              const { value, decimals, start } = reel(prize);
+              return (
+                <li key={index} className={cx("flex min-w-0 flex-col items-center text-center", first ? "order-2" : index === 1 ? "order-1" : "order-3")}>
+                  <span className="sr-only">{t("อันดับ {rank}", { rank: index + 1 })}</span>
+                  <span className="relative grid place-items-center">
+                    {first ? <span className="podium-rays" aria-hidden /> : null}
+                    <GameIcon name={medal} size={first ? 56 : 44} className={cx("relative", first ? "float-soft size-14" : "size-11")} />
+                  </span>
+                  <p className="podium-name mt-1 w-full truncate text-xs tabular-nums">{place ? place.phone : t("ยังว่าง")}</p>
+                  <div className={cx("podium-step mt-1.5 w-full px-1", height, first && "podium-step-first")} style={{ "--reel-delay": reelDelay } as CSSProperties}>
+                    {/* Before it is seen the reel waits on its nines; until then (and without scripts) the real prize shows */}
+                    <RollingNumber
+                      value={reveal === "ready" ? start : value}
+                      decimals={decimals}
+                      prefix="฿"
+                      className={cx("font-display leading-none font-bold", first ? "text-xl text-gold-300" : "text-base text-gold-200")}
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
 
         <a href="#tournament" aria-haspopup="dialog" className="btn btn-outline mt-4 w-full text-[0.9375rem]">
           {t("ดูอันดับทั้งหมด")}

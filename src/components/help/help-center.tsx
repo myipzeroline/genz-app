@@ -3,8 +3,7 @@
 import { Check, ChevronDown, CircleCheck, CircleHelp, Lightbulb, MessageCircle, Search, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useDeferredValue, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import objChest from "@/assets/art/obj-chest.webp";
-import objTrophy from "@/assets/art/obj-trophy.webp";
+import { Emoji } from "@/components/emoji";
 import { GameIcon, type GameIconName } from "@/components/game-icon";
 import { Mascot } from "@/components/mascot";
 import { SectionHeading } from "@/components/section-heading";
@@ -66,7 +65,7 @@ export function HelpCenter() {
       )}
 
       {!searching && (
-        <SectionHeading id="help-faq-title" art={objChest} className="mt-8">
+        <SectionHeading id="help-faq-title" art="chest" className="mt-8">
           {t("คำถามที่พบบ่อย")}
         </SectionHeading>
       )}
@@ -204,7 +203,7 @@ function Quest() {
 
   return (
     <section aria-labelledby="help-quest-title" className="mt-8">
-      <SectionHeading id="help-quest-title" art={objTrophy}>
+      <SectionHeading id="help-quest-title" art="trophy">
         {t("เริ่มเล่นใน 3 ด่าน")}
       </SectionHeading>
       <ol className="relative mt-5 flex flex-col gap-3">
@@ -457,7 +456,7 @@ function StillStuck() {
         aria-hidden
         className="absolute -top-20 left-1/2 -z-10 size-72 -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,oklch(0.42_calc(0.15*var(--accent-c))_calc(var(--accent-h)_+_6)/0.7),transparent)]"
       />
-      <GameIcon name="support" size={64} className="float-soft mx-auto size-16" />
+      <Emoji name="speech-balloon" size={64} className="float-soft mx-auto w-16" />
       <h2 id="help-stuck-title" className="gold-type mt-2 font-display text-[1.375rem] font-bold">
         {t("ยังไม่ได้คำตอบ?")}
       </h2>

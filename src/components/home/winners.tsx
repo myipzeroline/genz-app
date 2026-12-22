@@ -15,7 +15,7 @@ export async function Winners({ winners }: { winners: Win[] }) {
   if (winners.length < 3) return null;
 
   return (
-    <section id="winners" aria-labelledby="winners-title" className="scroll-mt-20 pt-10">
+    <section id="winners" aria-labelledby="winners-title" className="scroll-mt-32 pt-10">
       <div className="flex items-baseline justify-between gap-3 px-4">
         <h2 id="winners-title" className="flex items-center gap-2 font-display text-[1.3125rem] leading-tight text-cream [&:lang(km)]:leading-[1.45]">
           <GameIcon name="crown" size={28} className="size-7 shrink-0 self-center" />

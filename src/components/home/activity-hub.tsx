@@ -1,16 +1,9 @@
 "use client";
 
 import { Check } from "lucide-react";
-import Image, { type StaticImageData } from "next/image";
+import type { ArtName } from "@/lib/theme-art";
+import { ArtImage } from "@/lib/theme-art-context";
 import { useEffect, useId, useRef, useState } from "react";
-import objCalendar from "@/assets/art/obj-calendar.webp";
-import objChest from "@/assets/art/obj-chest.webp";
-import objCrown from "@/assets/art/obj-crown.webp";
-import objEnvelope from "@/assets/art/obj-envelope.webp";
-import objGifts from "@/assets/art/obj-gifts.webp";
-import objHandshake from "@/assets/art/obj-handshake.webp";
-import objTrophy from "@/assets/art/obj-trophy.webp";
-import objWheel from "@/assets/art/obj-wheel.webp";
 import { useI18n } from "@/i18n/client";
 import { cx, formatMoney } from "@/lib/format";
 import { useTier } from "@/lib/levels";
@@ -71,7 +64,7 @@ type Tone = "ready" | "done" | "idle" | "off";
 export interface ActivityCard {
   id: ActivityId;
   title: string;
-  art: StaticImageData;
+  art: ArtName;
   status: string;
   /** a second line (the wide card) */
   sub?: string;
@@ -102,7 +95,7 @@ export function useActivityCards(
 
   const wheel = site?.wheel;
   if (wheel && wheel.prizes.length >= 2) {
-    const card = { id: "wheel", title: t("กงล้อนำโชค"), art: objWheel } as const;
+    const card = { id: "wheel", title: t("กงล้อนำโชค"), art: "wheel" } as const;
     const spinsLeft =
       member && wheel.dailyLimit > 0
         ? Math.max(0, wheel.dailyLimit - member.wheel.spinsToday)
@@ -134,7 +127,7 @@ export function useActivityCards(
     const card = {
       id: "checkin",
       title: t("เช็คอินรายวัน"),
-      art: objCalendar,
+      art: "calendar",
     } as const;
     const c = member?.checkin;
     if (!checkin.enabled) cards.push({ ...card, status: off, tone: "off" });
@@ -160,7 +153,7 @@ export function useActivityCards(
     const card = {
       id: "missions",
       title: t("ภารกิจวันนี้"),
-      art: objChest,
+      art: "chest",
     } as const;
     if (!member)
       cards.push({ ...card, status: t("ทำภารกิจ รับแต้มเพิ่ม"), tone: "idle" });
@@ -198,7 +191,7 @@ export function useActivityCards(
     const card = {
       id: "shop",
       title: t("แลกแต้มเป็นเครดิต"),
-      art: objGifts,
+      art: "gifts",
     } as const;
     if (!member)
       cards.push({ ...card, status: t("สะสมแต้มแลกเครดิต"), tone: "idle" });
@@ -218,7 +211,7 @@ export function useActivityCards(
   }
 
   if (site?.levels) {
-    const card = { id: "vip", title: t("ระดับ VIP"), art: objCrown } as const;
+    const card = { id: "vip", title: t("ระดับ VIP"), art: "crown" } as const;
     if (!tier)
       cards.push({ ...card, status: t("เลื่อนระดับ รับโบนัส"), tone: "idle" });
     else
@@ -236,7 +229,7 @@ export function useActivityCards(
     cards.push({
       id: "referral",
       title: t("ชวนเพื่อน รับค่าคอม"),
-      art: objHandshake,
+      art: "megaphone",
       status:
         member && member.invited > 0
           ? t("ชวนแล้ว {n} คน", { n: count(member.invited) })
@@ -273,7 +266,7 @@ export function useActivityCards(
     cards.push({
       id: "tournament",
       title: t("ทัวร์นาเมนต์ประจำสัปดาห์"),
-      art: objTrophy,
+      art: "trophy",
       wide: true,
       status: mine
         ? t("ตอนนี้อยู่อันดับ {n}", { n: mine.rank })
@@ -388,7 +381,7 @@ export function ActivityHub({ board, tournamentTile = true }: { board: Board | n
     >
       <SectionHeading
         id={titleId}
-        art={objEnvelope}
+        art="coins"
         aside={
           member ? (
             <span className="inline-flex items-center gap-1 text-sm font-semibold text-gold-200 tabular-nums">
@@ -558,11 +551,9 @@ function Tile({ card: c, onOpen }: { card: ActivityCard; onOpen: () => void }) {
         c.wide ? "min-h-28" : "min-h-36",
       )}
     >
-      <Image
-        src={c.art}
-        alt=""
+      <ArtImage
+        name={c.art}
         sizes="7rem"
-        draggable={false}
         className={cx(
           "pointer-events-none absolute -z-10 h-auto drop-shadow-[0_0.5rem_0.625rem_oklch(0.06_0.02_18/0.65)] transition-transform duration-300 ease-out group-hover:-translate-y-1 group-hover:-rotate-3 motion-reduce:transition-none",
           c.wide

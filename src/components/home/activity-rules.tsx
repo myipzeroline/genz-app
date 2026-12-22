@@ -1,15 +1,9 @@
 "use client";
 
 import { Info, UserPlus } from "lucide-react";
-import Image, { type StaticImageData } from "next/image";
+import type { ArtName } from "@/lib/theme-art";
+import { ArtImage } from "@/lib/theme-art-context";
 import { useId, useState, type ReactNode } from "react";
-import objCalendar from "@/assets/art/obj-calendar.webp";
-import objChest from "@/assets/art/obj-chest.webp";
-import objCoins from "@/assets/art/obj-coins.webp";
-import objCrown from "@/assets/art/obj-crown.webp";
-import objGifts from "@/assets/art/obj-gifts.webp";
-import objHandshake from "@/assets/art/obj-handshake.webp";
-import objWheel from "@/assets/art/obj-wheel.webp";
 import { useI18n } from "@/i18n/client";
 import { cx, formatMoney } from "@/lib/format";
 import { useSiteInfo } from "@/lib/site-info";
@@ -38,7 +32,7 @@ const TITLES: Record<RulesTopic, string> = {
   referral: "กติกาชวนเพื่อน รับค่าคอม",
 };
 
-const ART: Record<RulesTopic, StaticImageData> = { checkin: objCalendar, missions: objChest, shop: objGifts, tournament: objCoins, wheel: objWheel, vip: objCrown, referral: objHandshake };
+const ART: Record<RulesTopic, ArtName> = { checkin: "calendar", missions: "chest", shop: "gifts", tournament: "coins", wheel: "wheel", vip: "crown", referral: "megaphone" };
 
 const JOIN: Record<RulesTopic, string> = {
   checkin: "สมัครสมาชิกเพื่อรับแต้มฟรี",
@@ -158,11 +152,9 @@ function Lead({ topic, title, children }: { topic: RulesTopic; title: ReactNode;
         <p className="gold-type font-display text-[1.5rem] leading-tight font-bold text-balance">{title}</p>
         <p className="mt-1.5 leading-relaxed text-pretty text-mist">{children}</p>
       </div>
-      <Image
-        src={ART[topic]}
-        alt=""
+      <ArtImage
+        name={ART[topic]}
         sizes="6rem"
-        draggable={false}
         className="h-[5.25rem] w-auto shrink-0 drop-shadow-[0_0.5rem_0.625rem_oklch(0.06_0.02_18/0.65)]"
       />
     </div>

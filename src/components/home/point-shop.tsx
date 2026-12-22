@@ -4,7 +4,6 @@ import { LoaderCircle } from "lucide-react";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 import { popup } from "@/lib/popup";
-import objGifts from "@/assets/art/obj-gifts.webp";
 import { useI18n } from "@/i18n/client";
 import { cx, formatMoney } from "@/lib/format";
 import { useSiteInfo } from "@/lib/site-info";
@@ -59,7 +58,7 @@ export function PointShop() {
     <section id="shop" aria-labelledby={titleId} className="scroll-mt-32 px-4 pt-10">
       <SectionHeading
         id={titleId}
-        art={objGifts}
+        art="gifts"
         aside={
           <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
             {member ? (

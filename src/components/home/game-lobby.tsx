@@ -1,6 +1,6 @@
 "use client";
 
-import { Cherry, ChevronRight, Dices, Fish, Football, Loader2, Search, Spade, Wrench, X, type LucideIcon } from "lucide-react";
+import { ChevronRight, Loader2, Search, Wrench, X } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -14,7 +14,7 @@ import { launchGameAction, lobbyGamesAction, searchGamesAction } from "@/server/
 import type { FoundGame, LobbyCategory, LobbyGame, LobbyProvider, ProviderShelf } from "@/server/lobby";
 import { GameIcon, type GameIconName } from "../game-icon";
 import { Picture } from "../picture";
-import { PokerChip } from "../poker-chip-icon";
+import { SectionHeading } from "../section-heading";
 import { Sheet } from "../sheet";
 
 /**
@@ -31,20 +31,14 @@ const LOBBY_TABS = CATEGORIES.filter((c): c is LobbyCategory => c !== "lotto");
  * Each tab's icon, and the hue its tiles are lit with (a provider or game without a picture shows it).
  * Casino is the roulette, cards the dealer showing her aces, poker the aces on a stack of chips.
  */
-const TABS: Record<LobbyCategory, { label: string; icon: GameIconName; Glyph: LucideIcon; hue: number }> = {
-  slot: { label: "สล็อต", icon: "slot-machine", Glyph: Cherry, hue: 85 },
-  casino: { label: "คาสิโน", icon: "casino", Glyph: Dices, hue: 315 },
-  sport: { label: "กีฬา", icon: "sport", Glyph: Football, hue: 150 },
-  card: { label: "การ์ด", icon: "card", Glyph: Spade, hue: 330 },
-  poker: { label: "โป๊กเกอร์", icon: "poker", Glyph: PokerChip, hue: 285 },
-  fishing: { label: "ยิงปลา", icon: "fishing", Glyph: Fish, hue: 215 },
+const TABS: Record<LobbyCategory, { label: string; icon: GameIconName; hue: number }> = {
+  slot: { label: "สล็อต", icon: "slot-machine", hue: 85 },
+  casino: { label: "คาสิโน", icon: "casino", hue: 315 },
+  sport: { label: "กีฬา", icon: "sport", hue: 150 },
+  card: { label: "การ์ด", icon: "card", hue: 330 },
+  poker: { label: "โป๊กเกอร์", icon: "poker", hue: 285 },
+  fishing: { label: "ยิงปลา", icon: "fishing", hue: 215 },
 };
-
-/** The line icon of a kind (lucide, one stroke weight everywhere), for its round button and its card. */
-function KindGlyph({ kind, className }: { kind: LobbyCategory; className: string }) {
-  const { Glyph } = TABS[kind];
-  return <Glyph aria-hidden strokeWidth={1.75} className={className} />;
-}
 
 const tint = (category: LobbyCategory) => ({ "--h": TABS[category].hue }) as CSSProperties;
 
@@ -244,10 +238,23 @@ export function GameLobby({ providers, picks, shelves }: { providers: LobbyProvi
 
   return (
     <>
-      <section id="games" aria-labelledby={titleId} className="scroll-mt-20 pt-5">
-        <h2 id={titleId} className="sr-only">
-          {t("รวมทุกค่าย")}
-        </h2>
+      <section id="games" aria-labelledby={titleId} className="scroll-mt-32 pt-5">
+        {/* The games' signboard (as on the sister site): the pavilion in the theme's paint, every provider and game counted */}
+        <div className="mb-3 px-4">
+          <SectionHeading
+            id={titleId}
+            art="palace"
+            aside={
+              providers.length > 0 ? (
+                <span className="text-sm text-mist tabular-nums">
+                  {t("{providers} ค่าย · {games} เกมส์", { providers: providers.length, games: providers.reduce((n, p) => n + p.games, 0).toLocaleString("en-US") })}
+                </span>
+              ) : undefined
+            }
+          >
+            {t("รวมทุกค่าย")}
+          </SectionHeading>
+        </div>
 
         {providers.length === 0 ? (
           <p className="panel mx-4 px-5 py-9 text-center leading-relaxed text-pretty text-mist">{t("กำลังเตรียมห้องเล่น อีกสักครู่กลับมาใหม่นะ")}</p>
@@ -271,7 +278,8 @@ export function GameLobby({ providers, picks, shelves }: { providers: LobbyProvi
                   className="cat-chip"
                 >
                   <span className="cat-disc">
-                    <KindGlyph kind={c} className="size-7" />
+                    {/* The kind's painted icon, in the theme's paint */}
+                    <GameIcon name={TABS[c].icon} size={44} className="cat-icon" />
                   </span>
                   {t(TABS[c].label)}
                 </button>
@@ -286,7 +294,7 @@ export function GameLobby({ providers, picks, shelves }: { providers: LobbyProvi
                   <p className="mt-1 text-sm text-mist tabular-nums">{t("{providers} ค่าย · {games} เกมส์", { providers: list.length, games: tabGames.toLocaleString("en-US") })}</p>
                 </div>
                 <span className="kind-seal" aria-hidden>
-                  <KindGlyph kind={tab} className="size-11" />
+                  <GameIcon name={TABS[tab].icon} size={64} className="size-16" />
                 </span>
               </div>
 

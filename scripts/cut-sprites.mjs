@@ -1,8 +1,9 @@
 // Cuts the painted art set out of sheets drawn on a pure blue (0, 2, 253) backdrop, and makes the site's files.
 //
 //   node scripts/cut-sprites.mjs cut  <sheet.png> <outDir> <cols> <rows>   one transparent PNG per grid cell (r0c0.png …)
-//   node scripts/cut-sprites.mjs icon <cutout.png> <out.webp>              192px square, object 172px across (src/assets/icons)
-//   node scripts/cut-sprites.mjs art  <cutout.png> <out.webp> [maxSide]    fitted inside maxSide (360), never enlarged (src/assets/art)
+//   node scripts/cut-sprites.mjs icon <cutout.png> <out.webp>              192px square, object 172px across (scripts/theme-art/source/icons)
+//   node scripts/cut-sprites.mjs art  <cutout.png> <out.webp> [maxSide]    fitted inside maxSide (360), never enlarged (scripts/theme-art/source/art,
+//                                                                          then node scripts/theme-art/make.mjs paints each theme's set)
 //   node scripts/cut-sprites.mjs portrait <cutout.png> <out.webp> [size]   a bust standing on the bottom of a size (288) square (src/assets/host)
 //
 // The blue only turns see-through where the outside reaches it, or in enclosed patches of backdrop (inside a

@@ -4,7 +4,6 @@ import { LoaderCircle } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { popup } from "@/lib/popup";
-import objWheel from "@/assets/art/obj-wheel.webp";
 import { useI18n } from "@/i18n/client";
 import { burst, originOf } from "@/lib/confetti";
 import { formatMoney } from "@/lib/format";
@@ -149,7 +148,7 @@ export function LuckyWheel() {
     >
       <SectionHeading
         id={titleId}
-        art={objWheel}
+        art="wheel"
         className="border-t-0"
         aside={
           <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">

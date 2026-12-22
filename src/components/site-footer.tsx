@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronRight, Headset, Landmark, LockKeyhole, Zap, type LucideIcon } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
 import { BankLogo } from "@/components/bank-logo";
@@ -9,6 +10,7 @@ import { useI18n } from "@/i18n/client";
 import { setUserReducedMotion, useUserReducedMotion } from "@/lib/motion";
 import { SITE } from "@/lib/site";
 import { useSiteInfo } from "@/lib/site-info";
+import { useScene } from "@/lib/theme-art-context";
 import { useUI } from "@/lib/ui";
 import { BANKS, BANK_NAMES } from "@/server/rules/banks";
 import { BrandMark } from "./brand-mark";
@@ -64,9 +66,14 @@ export function SiteFooter() {
   const brandName = site?.brand.name ?? SITE.name;
   const banks = site?.banks ?? BANKS.map((b) => b.code);
   const gateways = site?.gateways ?? [];
+  const skyline = useScene("skyline");
 
   return (
-    <footer className="mt-12 border-t border-velvet-800 bg-velvet-900 px-4 pt-8 pb-[calc(7rem+env(safe-area-inset-bottom))] text-sm text-mist">
+    <footer className="mt-12 bg-[linear-gradient(180deg,var(--color-velvet-950),var(--color-velvet-900)_5.5rem)] px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] text-sm text-mist">
+      {/* The lobby closes on its night skyline (in the theme's paint): palaces under the moon, city lights glowing down into the footer */}
+      <div className="footer-skyline" aria-hidden>
+        <Image src={skyline} alt="" fill sizes="(min-width: 30rem) 34rem, 140vw" draggable={false} className="object-cover" />
+      </div>
       <p className="wordmark text-[1.375rem]">
         <BrandMark place="footer" />
       </p>
@@ -118,7 +125,7 @@ export function SiteFooter() {
         href={href("/help")}
         className="mt-5 flex min-h-16 items-center gap-3 rounded-md border border-gold-700 bg-velvet-950/50 px-3.5 py-2.5 transition-colors hover:bg-velvet-850"
       >
-        <GameIcon name="support" size={40} className="size-10 shrink-0" />
+        <GameIcon name="chat" size={40} className="size-10 shrink-0" />
         <span className="min-w-0 flex-1">
           <span className="block font-semibold text-cream">{t("ศูนย์ช่วยเหลือ")}</span>
           <span className="block text-sm text-mist">{t("ฝาก ถอน บัญชี และรางวัล มีคำตอบครบ")}</span>

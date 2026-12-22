@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, Sparkles } from "lucide-react";
+import { ArrowLeftRight } from "lucide-react";
 import Image from "next/image";
 import type { CSSProperties } from "react";
 import { useId } from "react";
@@ -10,6 +10,7 @@ import { useSiteInfo } from "@/lib/site-info";
 import { useAppState } from "@/lib/store";
 import { TRANSFER_GAME_IDS, TRANSFER_GAME_NAME, TRANSFER_LOGO, type TransferGameId } from "@/lib/transfer-games";
 import { useUI } from "@/lib/ui";
+import { GameIcon } from "../game-icon";
 
 /** Each game's own light behind its logo (an oklch hue): Pussy888's gold, 918Kiss's pink. */
 const HUE: Record<TransferGameId, number> = { pussy888: 62, kiss918: 355 };
@@ -31,7 +32,7 @@ export function TransferGames() {
     <section aria-labelledby={titleId} className="px-4 pt-6">
       <div className="flex items-baseline justify-between gap-3">
         <h2 id={titleId} className="flex items-center gap-2 font-display text-[1.3125rem] leading-tight text-cream [&:lang(km)]:leading-[1.45]">
-          <Sparkles className="size-5 shrink-0 self-center text-gold-400" aria-hidden />
+          <GameIcon name="fire" size={28} className="size-7 shrink-0 self-center" />
           {t("เกมส์แอปยอดฮิต")}
         </h2>
         <span className="shrink-0 text-sm text-mist">{t("โยกเงินเข้าเล่นได้ทันที")}</span>

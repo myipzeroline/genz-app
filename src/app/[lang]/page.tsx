@@ -4,6 +4,7 @@ import { JoinOpener } from "@/components/home/join-opener";
 import { GameLobby } from "@/components/home/game-lobby";
 import { PromoCarousel } from "@/components/home/promo-carousel";
 import { JoinCard, MemberWallet, type FirstDepositOffer } from "@/components/home/join-card";
+import { SectionNav } from "@/components/home/section-nav";
 import { SiteAbout } from "@/components/home/site-about";
 import { TransferGames } from "@/components/home/transfer-games";
 import { WelcomeBack } from "@/components/home/welcome-back";
@@ -45,11 +46,13 @@ export default async function HomePage() {
     <>
       <h1 className="sr-only">{t("{name} ครบทุกสนาม สล็อต คาสิโน กีฬา ยิงปลา จบในเว็บเดียว", { name: brand })}</h1>
       <JoinOpener />
-      {/* The page opens like a game portal: staff's offers, the member's wallet, the app games, the news, the games */}
+      {/* The page opens like a game portal: the news under the header, staff's offers, the member's wallet, the app games, the games */}
+      <WinTicker items={ticker} />
       <PromoCarousel banners={banners} />
       <MemberWallet />
       <TransferGames />
-      <WinTicker items={ticker} />
+      {/* Shortcuts held under the header: the games, the activities (each one straight away), the winners */}
+      <SectionNav hasWinners={wins.winners.length >= 3} board={board} />
       <GameLobby providers={providers} picks={shelves.picks} shelves={shelves.shelves} />
       <JoinCard offer={firstDepositOffer(promotions)} providers={providers.length} />
       <Winners winners={wins.winners} />

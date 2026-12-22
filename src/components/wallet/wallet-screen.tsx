@@ -22,12 +22,10 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { Fragment, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { popup, type PopupInput } from "@/lib/popup";
-import objWallet from "@/assets/art/obj-wallet.webp";
 import { useI18n } from "@/i18n/client";
 import { isComeback } from "@/lib/comeback";
 import { PushNudge } from "../push-setting";
@@ -36,9 +34,11 @@ import { useTier } from "@/lib/levels";
 import { useSiteInfo } from "@/lib/site-info";
 import { refreshMember, sessionEnded, setMember, totalBalance, useAppState, type Member } from "@/lib/store";
 import { useClockSeconds } from "@/lib/time";
-import { isTransferGameId, TRANSFER_GAME_NAME } from "@/lib/transfer-games";
+import { TRANSFER_GAME_NAME } from "@/lib/transfer-games";
 import { useUI } from "@/lib/ui";
-import { WALLET_TABS, isWalletTab, onWalletTab, type WalletTab } from "@/lib/wallet-tabs";
+import { WALLET_TABS, onWalletTab, showWalletTab, walletAddress, type WalletTab } from "@/lib/wallet-tabs";
+import type { HistoryTab } from "@/lib/history";
+import { HistoryPanel } from "./history-panel";
 import {
   cancelDepositAction,
   changePasswordAction,
@@ -47,17 +47,16 @@ import {
   createDepositAction,
   createGatewayDepositAction,
   depositStatusAction,
-  historyAction,
   setBankAction,
   uploadSlipAction,
   voucherAction,
   withdrawAction,
   type Result,
 } from "@/server/actions";
-import type { HistoryRow } from "@/server/member";
 import type { Promotion } from "@/server/public";
 import { BANKS, BANK_NAMES, BANK_SHORT } from "@/server/rules/banks";
 import { BankLogo } from "@/components/bank-logo";
+import { ArtImage } from "@/lib/theme-art-context";
 
 const baht = (satang: number, decimals: 0 | 2 = 2) => formatMoney(satang / 100, decimals);
 
@@ -130,8 +129,7 @@ const TAB_INFO: Record<WalletTab, { label: string; Icon: LucideIcon }> = {
 
 /** The tab the address asks for (/wallet#withdraw), else Deposit. */
 function tabFromAddress(): WalletTab {
-  const hash = decodeURIComponent(window.location.hash.slice(1));
-  return isWalletTab(hash) ? hash : "deposit";
+  return walletAddress(window.location.hash).tab ?? "deposit";
 }
 
 /** Header height (h-16): the tabs stick right under it. */
@@ -212,7 +210,7 @@ export function WalletScreen({ promotions }: { promotions: Promotion[] }) {
   if (!member) {
     return (
       <div className="px-4 pt-10 text-center">
-        <Image src={objWallet} alt="" sizes="6rem" preload draggable={false} className="mx-auto h-auto w-24 drop-shadow-[0_0.75rem_1rem_oklch(0.06_0.02_18/0.6)]" />
+        <ArtImage name="wallet" sizes="6rem" preload draggable={false} className="mx-auto h-auto w-24 drop-shadow-[0_0.75rem_1rem_oklch(0.06_0.02_18/0.6)]" />
         <h1 className="mt-4 font-display text-2xl font-semibold text-cream">{t("ฝาก-ถอน")}</h1>
         <p className="mt-2 text-mist">{t("เข้าสู่ระบบเพื่อฝาก ถอน และเข้าเล่น")}</p>
         <div className="mx-auto mt-6 grid max-w-xs grid-cols-2 gap-3">
@@ -282,10 +280,28 @@ export function WalletScreen({ promotions }: { promotions: Promotion[] }) {
         </div>
       </div>
 
-      {panel("deposit", <DepositCard member={member} promotions={promotions} />)}
-      {panel("withdraw", <WithdrawCard member={member} />)}
-      {panel("rewards", <RewardsCard member={member} />)}
-      {panel("history", <HistoryCard />)}
+      {panel(
+        "deposit",
+        <>
+          <DepositCard member={member} promotions={promotions} />
+          <HistoryLink to="deposit" label="ดูประวัติการฝาก" />
+        </>,
+      )}
+      {panel(
+        "withdraw",
+        <>
+          <WithdrawCard member={member} />
+          <HistoryLink to="withdraw" label="ดูประวัติการถอน" />
+        </>,
+      )}
+      {panel(
+        "rewards",
+        <>
+          <RewardsCard member={member} />
+          <HistoryLink to="reward" label="ดูประวัติโปรและกิจกรรม" />
+        </>,
+      )}
+      {panel("history", <HistoryPanel active={tab === "history"} />)}
       {panel(
         "account",
         <div className="flex flex-col gap-4">
@@ -293,6 +309,21 @@ export function WalletScreen({ promotions }: { promotions: Promotion[] }) {
         </div>,
       )}
     </div>
+  );
+}
+
+/** Under a tab's card: its own list in the history tab. */
+function HistoryLink({ to, label }: { to: HistoryTab; label: string }) {
+  const { t } = useI18n();
+  return (
+    <button
+      type="button"
+      onClick={() => showWalletTab("history", to)}
+      className="mx-auto mt-3 flex min-h-11 items-center gap-1.5 text-sm font-semibold text-gold-300 underline decoration-gold-600 underline-offset-4 hover:text-gold-200"
+    >
+      <History className="size-4" aria-hidden />
+      {t(label)}
+    </button>
   );
 }
 
@@ -1377,7 +1408,7 @@ function RewardsCard({ member }: { member: Member }) {
   );
 }
 
-/* ---------------------------------------------------------------- history */
+/* ---------------------------------------------------------------- what a bonus came from */
 
 const KIND_LABEL: Record<string, string> = {
   deposit: "ฝากเงิน",
@@ -1392,62 +1423,6 @@ const KIND_LABEL: Record<string, string> = {
   "cashback:cashback_earn": "คืนยอดเสีย",
   "affiliate:aff_earn": "ค่าแนะนำเพื่อน",
 };
-/** Money moved to and from Pussy888 and 918Kiss (`game_in:<game>` and the like, from the server's history). */
-const GAME_MOVE_LABEL: Record<string, string> = {
-  game_in: "โยกเงินเข้า {game}",
-  game_out: "โยกเงินออกจาก {game}",
-  game_back: "คืนเงิน: โยกเข้า {game} ไม่สำเร็จ",
-};
-const STATUS_LABEL: Record<string, string> = { pending: "รอตรวจ", approved: "สำเร็จ", rejected: "ไม่อนุมัติ", expired: "หมดเวลา", done: "สำเร็จ" };
-
-function HistoryCard() {
-  const { t, locale } = useI18n();
-  const [rows, setRows] = useState<HistoryRow[] | null>(null);
-  const { member } = useAppState();
-  const key = member ? `${member.siteBalance}:${member.pendingDeposit?.status ?? ""}:${member.withdrawalsToday}:${member.cashback}:${member.affiliate}` : "";
-
-  useEffect(() => {
-    let alive = true;
-    void historyAction().then((r) => {
-      if (alive && r.ok) setRows(r.data.rows.filter((x) => !(x.kind === "tx" && (x.type.endsWith(":cashback_claim") || x.type.endsWith(":aff_transfer")))));
-    });
-    return () => {
-      alive = false;
-    };
-  }, [key]);
-
-  const date = new Intl.DateTimeFormat(locale === "th" ? "th-TH" : locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-  const kindLabel = (type: string) => {
-    const [kind, game] = type.split(":");
-    return GAME_MOVE_LABEL[kind] && isTransferGameId(game) ? t(GAME_MOVE_LABEL[kind], { game: TRANSFER_GAME_NAME[game] }) : t(KIND_LABEL[type] ?? type);
-  };
-  return (
-    <Panel>
-      {rows === null ? (
-        <div className="h-24 rounded-2xl bg-velvet-950" aria-busy="true" />
-      ) : rows.length === 0 ? (
-        <p className="text-sm text-mist">{t("ยังไม่มีรายการ")}</p>
-      ) : (
-        <ul className="divide-y divide-velvet-800">
-          {rows.map((r) => (
-            <li key={r.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-              <span className="min-w-0">
-                <span className="block font-medium text-cream">{kindLabel(r.type)}</span>
-                <span className="block text-xs text-dust">
-                  {date.format(new Date(r.at))}
-                  {r.kind !== "tx" ? ` · ${t(STATUS_LABEL[r.status] ?? r.status)}` : ""}
-                </span>
-              </span>
-              <span className={cx("shrink-0 font-semibold tabular-nums", r.amount > 0 ? "text-jade" : "text-cream", r.status === "rejected" || r.status === "expired" ? "line-through opacity-60" : "")}>
-                {r.amount > 0 ? "+" : "-"}฿{baht(Math.abs(r.amount))}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Panel>
-  );
-}
 
 /* ---------------------------------------------------------------- password */
 

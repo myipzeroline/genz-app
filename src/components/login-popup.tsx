@@ -1,9 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import objMegaphone from "@/assets/art/obj-megaphone.webp";
 import { useI18n } from "@/i18n/client";
 import { imageSrc } from "@/lib/media-ref";
 import { useReducedMotion } from "@/lib/motion";
@@ -11,6 +9,7 @@ import { usePopupQueue } from "@/lib/popup";
 import { useSiteInfo } from "@/lib/site-info";
 import { useAppState } from "@/lib/store";
 import type { LoginPopupInfo } from "@/server/public";
+import { ArtImage } from "@/lib/theme-art-context";
 
 /*
  * The popup staff put up for signed-in members (back office: popup page): it shows after signing in,
@@ -287,7 +286,7 @@ function Slide({ slide, first, onLeave }: { slide: LoginPopupInfo["slides"][numb
           picture
         )
       ) : (
-        <Image src={objMegaphone} alt="" sizes="6rem" className="mx-auto mt-1 h-24 w-auto drop-shadow-[0_0.5rem_0.75rem_oklch(0.05_0.02_18/0.6)]" />
+        <ArtImage name="megaphone" sizes="6rem" className="mx-auto mt-1 h-24 w-auto drop-shadow-[0_0.5rem_0.75rem_oklch(0.05_0.02_18/0.6)]" />
       )}
       {slide.title ? <p className="mt-3 px-1 font-display text-[1.375rem] leading-tight text-balance text-cream">{slide.title}</p> : null}
       {slide.body ? <p className="mt-1.5 px-1 text-[0.9375rem] leading-relaxed text-pretty whitespace-pre-line text-mist">{slide.body}</p> : null}
