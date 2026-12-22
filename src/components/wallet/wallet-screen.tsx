@@ -4,10 +4,12 @@ import {
   ArrowDownToLine,
   ArrowUpFromLine,
   Ban,
+  Cake,
   Check,
   Clock3,
   Coins,
   Copy,
+  Flame,
   Gift,
   History,
   ImageUp,
@@ -28,6 +30,7 @@ import { toast } from "sonner";
 import { popup, type PopupInput } from "@/lib/popup";
 import { useI18n } from "@/i18n/client";
 import { isComeback } from "@/lib/comeback";
+import { birthdayProblem, clockText, streakProblem, streakSoFar, windowNextOpen, windowOpen } from "@/lib/promo-rules";
 import { PushNudge } from "../push-setting";
 import { accountDigits, cx, formatAccountNo, formatCountdown, formatMoney } from "@/lib/format";
 import { useTier } from "@/lib/levels";
@@ -48,6 +51,7 @@ import {
   createGatewayDepositAction,
   depositStatusAction,
   setBankAction,
+  setBirthdayAction,
   uploadSlipAction,
   voucherAction,
   withdrawAction,
@@ -305,6 +309,7 @@ export function WalletScreen({ promotions }: { promotions: Promotion[] }) {
       {panel(
         "account",
         <div className="flex flex-col gap-4">
+          <BirthdayCard member={member} />
           <PasswordCard />
         </div>,
       )}
@@ -357,9 +362,14 @@ function DepositCard({ member, promotions }: { member: Member; promotions: Promo
   const [amount, setAmount] = useState("");
   // Rendered only in the browser (after the member loads), so the address can choose the promotion: /wallet?promo=3#deposit
   const [{ now, wanted }] = useState(() => ({ now: Date.now(), wanted: Number(new URLSearchParams(window.location.search).get("promo")) }));
-  // Promotions for members coming back show only to members who have been away long enough.
-  const bonusPromos = promotions.filter((p) => p.bonusPercent > 0 && isComeback(member.lastDepositAt, now, p.awayDays));
-  const notYours = promotions.find((p) => p.id === wanted && p.awayDays > 0 && !bonusPromos.includes(p));
+  // The promotions this member can take now, as the server judges them: coming back after a while, the hour
+  // (happy hour), their birthday, a deposit streak (lib/comeback, lib/promo-rules)
+  const why = (p: Promotion) => promoBlock(p, member, now);
+  const bonusPromos = promotions.filter((p) => p.bonusPercent > 0 && why(p) === null);
+  const wantedPromo = promotions.find((p) => p.id === wanted && p.bonusPercent > 0 && !bonusPromos.includes(p));
+  const notYours = wantedPromo ? why(wantedPromo) : null;
+  // What the member could take soon: a happy hour later today, a streak under way, a birthday to enter
+  const soon = promotions.filter((p) => p.bonusPercent > 0 && p.id !== wantedPromo?.id && !bonusPromos.includes(p) && promoSoon(p, member, now)).slice(0, 3);
   const [promotionId, setPromotionId] = useState<number | null>(() => (bonusPromos.some((p) => p.id === wanted) ? wanted : null));
   const options = member.depositOptions;
   const [picked, setPicked] = useState<Method>("gateway");
@@ -368,12 +378,24 @@ function DepositCard({ member, promotions }: { member: Member; promotions: Promo
   const wallet = site?.wallet;
   const promoPicker = (
     <>
-      {notYours ? (
-        <p className="rounded-xl border border-velvet-700 bg-velvet-950 px-3 py-2.5 text-sm text-mist">
-          {t("โปร {title} สำหรับสมาชิกที่ไม่ได้ฝากมา {days} วันขึ้นไป", { title: notYours.title, days: notYours.awayDays })}
-        </p>
+      {notYours && wantedPromo ? (
+        <p className="rounded-xl border border-velvet-700 bg-velvet-950 px-3 py-2.5 text-sm text-mist">{t(notYours.message, { title: wantedPromo.title, ...notYours.vars })}</p>
       ) : null}
       <PromoPicker promos={bonusPromos} value={promotionId} onChange={setPromotionId} />
+      {soon.length > 0 ? (
+        <ul className="flex flex-col gap-1.5" aria-label={t("โปรที่ใกล้รับได้")}>
+          {soon.map((p) => {
+            const b = why(p)!;
+            const Icon = p.streakDays > 0 ? Flame : p.birthday ? Cake : Clock3;
+            return (
+              <li key={p.id} className="flex items-start gap-2 text-xs leading-snug text-mist">
+                <Icon className="mt-0.5 size-3.5 shrink-0 text-gold-400" aria-hidden />
+                <span>{t(b.message, { title: p.title, ...b.vars })}</span>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
     </>
   );
 
@@ -521,6 +543,49 @@ function AmountField({
   );
 }
 
+type PromoBlock = { message: string; vars?: Record<string, string | number> };
+
+/**
+ * Why a promotion can't go with a deposit made now, in words for the member (null: it can). The server checks the
+ * same rules again when the deposit is made and when it is credited.
+ */
+function promoBlock(p: Promotion, member: Member, now: number): PromoBlock | null {
+  if (!isComeback(member.lastDepositAt, now, p.awayDays)) return { message: "โปร {title} สำหรับสมาชิกที่ไม่ได้ฝากมา {days} วันขึ้นไป", vars: { days: p.awayDays } };
+  if (!windowOpen(p.hours, now)) {
+    const from = clockText(p.hours!.from);
+    const to = clockText(p.hours!.to);
+    const minutes = Math.max(1, Math.ceil(((windowNextOpen(p.hours, now) ?? now) - now) / 60_000));
+    const h = Math.floor(minutes / 60);
+    return h > 0
+      ? { message: "โปร {title} เปิดเฉพาะ {from}–{to} น. เปิดอีกครั้งใน {h} ชม. {m} นาที", vars: { from, to, h, m: minutes % 60 } }
+      : { message: "โปร {title} เปิดเฉพาะ {from}–{to} น. เปิดอีกครั้งใน {m} นาที", vars: { from, to, m: minutes } };
+  }
+  const claimed = member.promoClaims[p.id] ?? null;
+  if (p.birthday) {
+    const problem = birthdayProblem({ birthDate: member.birthday?.date ?? null, birthDateSetAt: member.birthday?.setAt ?? null }, p.birthday, claimed, now);
+    if (problem === "noBirthday") return { message: "โปร {title} สำหรับวันเกิด กรอกวันเกิดที่แท็บบัญชีก่อน" };
+    if (problem === "notNow") return { message: "โปร {title} รับได้ในช่วงวันเกิดของคุณ" };
+    if (problem === "tooLate") return { message: "โปร {title}: วันเกิดต้องกรอกไว้ล่วงหน้าอย่างน้อย 30 วัน" };
+    if (problem === "claimed") return { message: "คุณรับโปร {title} ของปีนี้แล้ว" };
+  }
+  if (p.streakDays > 0) {
+    const days = new Set(member.depositDays);
+    const problem = streakProblem(p.streakDays, days, claimed, now);
+    if (problem === "short") return { message: "โปร {title}: ฝากติดต่อกันแล้ว {n}/{days} วัน ฝากทุกวันจนถึงวันที่ {days} เพื่อรับโบนัส", vars: { n: streakSoFar(days, now), days: p.streakDays } };
+    if (problem === "claimed") return { message: "คุณรับโปร {title} รอบนี้แล้ว เริ่มนับรอบใหม่ได้เลย" };
+  }
+  return null;
+}
+
+/** Worth telling the member about now: a happy hour later on, a streak under way, a birthday promotion to enter for. */
+function promoSoon(p: Promotion, member: Member, now: number): boolean {
+  if (!isComeback(member.lastDepositAt, now, p.awayDays)) return false;
+  if (!windowOpen(p.hours, now)) return true;
+  if (p.streakDays > 0) return streakProblem(p.streakDays, new Set(member.depositDays), member.promoClaims[p.id] ?? null, now) === "short";
+  if (p.birthday) return !member.birthday;
+  return false;
+}
+
 function PromoPicker({ promos, value, onChange }: { promos: Promotion[]; value: number | null; onChange: (id: number | null) => void }) {
   const { t } = useI18n();
   if (promos.length === 0) return null;
@@ -538,6 +603,11 @@ function PromoPicker({ promos, value, onChange }: { promos: Promotion[]; value: 
             <span className="block font-semibold text-cream">
               {p.title}
               {p.awayDays > 0 ? <span className="ml-2 inline-block rounded-full bg-gold-400 px-2 text-[0.6875rem] font-semibold text-gold-ink">{t("ต้อนรับกลับ")}</span> : null}
+              {p.hours ? <span className="ml-2 inline-block rounded-full bg-gold-400 px-2 text-[0.6875rem] font-semibold text-gold-ink">{t("Happy hour")}</span> : null}
+              {p.birthday ? <span className="ml-2 inline-block rounded-full bg-gold-400 px-2 text-[0.6875rem] font-semibold text-gold-ink">{t("วันเกิด")}</span> : null}
+              {p.streakDays > 0 ? (
+                <span className="ml-2 inline-block rounded-full bg-gold-400 px-2 text-[0.6875rem] font-semibold text-gold-ink">{t("ฝากครบ {n} วัน", { n: p.streakDays })}</span>
+              ) : null}
             </span>
             <span className="block text-xs text-mist">
               {t("โบนัส {pct}%", { pct: p.bonusPercent })}
@@ -1425,6 +1495,52 @@ const KIND_LABEL: Record<string, string> = {
 };
 
 /* ---------------------------------------------------------------- password */
+
+/** The member's birthday for the birthday promotions: entered once, after which only staff change it. */
+function BirthdayCard({ member }: { member: Member }) {
+  const { t, locale } = useI18n();
+  const { busy, run } = useRun();
+  const [date, setDate] = useState("");
+  const [today] = useState(() => new Date());
+  // The youngest a member may be: 18 today (the server checks it again)
+  const latest = new Date(Date.UTC(today.getFullYear() - 18, today.getMonth(), today.getDate())).toISOString().slice(0, 10);
+  const shown = member.birthday
+    ? new Intl.DateTimeFormat(locale === "th" ? "th-TH" : locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${member.birthday.date}T00:00:00Z`))
+    : null;
+  return (
+    <Card icon={<Cake className="size-5" aria-hidden />} title={t("วันเกิด")}>
+      {shown ? (
+        <div className="flex flex-col gap-1">
+          <p className="font-display text-lg text-cream">{shown}</p>
+          <p className="text-xs text-dust">{t("ใช้รับโปรวันเกิด ถ้าต้องการแก้ กรุณาติดต่อแอดมิน")}</p>
+        </div>
+      ) : (
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void run("birthday", () => setBirthdayAction({ date }), undefined, () => ({
+              tone: "success",
+              mood: "happy",
+              title: t("บันทึกวันเกิดแล้ว"),
+              message: t("รับโปรวันเกิดได้เมื่อกรอกไว้ล่วงหน้าอย่างน้อย 30 วัน"),
+            }));
+          }}
+        >
+          <label className="flex flex-col gap-1.5 text-sm text-mist">
+            {t("วัน เดือน ปีเกิด")}
+            <input type="date" value={date} max={latest} min="1900-01-01" onChange={(e) => setDate(e.target.value)} className="field-input tabular-nums" required />
+          </label>
+          <button type="submit" disabled={busy !== null || !date} className="btn btn-outline min-h-11 w-full text-sm">
+            {busy === "birthday" ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}
+            {t("บันทึกวันเกิด")}
+          </button>
+          <p className="text-xs text-dust">{t("ใช้รับโปรวันเกิด กรอกได้ครั้งเดียว ตรวจให้ถูกต้องก่อนบันทึก และต้องกรอกไว้ล่วงหน้าอย่างน้อย 30 วันก่อนวันเกิด")}</p>
+        </form>
+      )}
+    </Card>
+  );
+}
 
 function PasswordCard() {
   const { t } = useI18n();

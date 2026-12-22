@@ -6,6 +6,7 @@ import { Picture } from "@/components/picture";
 import { languageAlternates, localizePath } from "@/i18n/config";
 import { getI18n } from "@/i18n/server";
 import { formatMoney } from "@/lib/format";
+import { clockText } from "@/lib/promo-rules";
 import { getPromotions, type Promotion } from "@/server/public";
 import { ArtImage } from "@/lib/theme-art-context";
 
@@ -31,6 +32,13 @@ export default async function PromotionsPage() {
   const terms = (p: Promotion) =>
     [
       p.awayDays > 0 ? t("สำหรับสมาชิกที่ไม่ได้ฝากมา {n} วันขึ้นไป", { n: p.awayDays }) : null,
+      // Happy hour, birthday and streak promotions (lib/promo-rules)
+      p.hours ? t("เฉพาะเวลา {from}–{to} น. (Happy hour)", { from: clockText(p.hours.from), to: clockText(p.hours.to) }) : null,
+      p.birthday === "day" ? t("โปรวันเกิด: รับได้ในวันเกิด ปีละครั้ง") : null,
+      p.birthday === "week" ? t("โปรวันเกิด: รับได้ในสัปดาห์เกิด (7 วันนับจากวันเกิด) ปีละครั้ง") : null,
+      p.birthday === "month" ? t("โปรวันเกิด: รับได้ตลอดเดือนเกิด ปีละครั้ง") : null,
+      p.birthday ? t("กรอกวันเกิดที่หน้ากระเป๋าเงิน แท็บบัญชี ไว้ล่วงหน้าอย่างน้อย 30 วัน") : null,
+      p.streakDays > 0 ? t("ฝากทุกวันติดต่อกัน {n} วัน รับโบนัสในวันที่ {n}", { n: p.streakDays }) : null,
       p.bonusPercent > 0 ? t("โบนัส {pct}%", { pct: p.bonusPercent }) : null,
       p.bonusPercent > 0 && p.maxBonus > 0 ? t("สูงสุด ฿{amount}", { amount: baht(p.maxBonus) }) : null,
       p.minDeposit > 0 ? t("ฝากขั้นต่ำ ฿{amount}", { amount: baht(p.minDeposit) }) : null,

@@ -1,4 +1,5 @@
 import "server-only";
+import { birthdayProblem, bkkDay, clockText, isBirthdayScope, streakProblem, timeWindow, windowOpen, type BirthdayProblem } from "@/lib/promo-rules";
 import { randomInt } from "node:crypto";
 import { json, q, q1, run, tolerateMissingColumn, tolerateMissingTable, touchMember, tx } from "@/server/db";
 import { normalizeAccount } from "@/server/rules/blocklist";
@@ -83,8 +84,32 @@ interface PromotionRow {
   once_per_user: number;
   /** the back office's migration 23: only for members who haven't deposited in this many days */
   away_days?: number;
+  /** its migration 35: a time of day (minutes, Bangkok), the member's birthday, or a deposit streak (lib/promo-rules) */
+  window_from?: number | null;
+  window_to?: number | null;
+  birthday?: string | null;
+  streak_days?: number;
   active: number;
 }
+
+const DAY = 86_400_000;
+
+/** When the member last made a deposit that took this promotion (null: never). */
+async function lastClaimAt(userId: number, promotionId: number): Promise<number | null> {
+  const r = await q1<{ at: number | null }>(
+    "SELECT MAX(d.created_at) AS at FROM promotion_claims c JOIN deposits d ON d.id = c.deposit_id WHERE c.user_id = ? AND c.promotion_id = ?",
+    userId,
+    promotionId,
+  );
+  return r?.at === null || r?.at === undefined ? null : Number(r.at);
+}
+
+const BIRTHDAY_FAIL: Record<BirthdayProblem, string> = {
+  noBirthday: "โปรวันเกิด: กรอกวันเกิดในหน้าบัญชีก่อน",
+  notNow: "โปรนี้รับได้เฉพาะช่วงวันเกิดของคุณ",
+  tooLate: "โปรวันเกิดต้องกรอกวันเกิดไว้ล่วงหน้าอย่างน้อย 30 วัน",
+  claimed: "คุณรับโปรวันเกิดของปีนี้ไปแล้ว",
+};
 
 export async function promotionProblem(userId: number, promotionId: number, amount: number): Promise<Fail | null> {
   const p = await q1<PromotionRow>("SELECT * FROM promotions WHERE id = ?", promotionId);
@@ -96,6 +121,30 @@ export async function promotionProblem(userId: number, promotionId: number, amou
   if (away > 0) {
     const last = await q1<{ at: number | null }>("SELECT MAX(COALESCE(reviewed_at, created_at)) AS at FROM deposits WHERE user_id = ? AND status = 'approved'", userId);
     if (!isComeback(last?.at === null || last?.at === undefined ? null : Number(last.at), Date.now(), away)) return fail("โปรนี้สำหรับสมาชิกที่ไม่ได้ฝากมา {days} วันขึ้นไป", { days: away });
+  }
+  // Happy hour, birthday and streak promotions (the back office's migration 35), as of now
+  const at = Date.now();
+  const hours = timeWindow(p.window_from, p.window_to);
+  if (hours && !windowOpen(hours, at)) return fail("โปรนี้รับได้เฉพาะเวลา {from}–{to} น.", { from: clockText(hours.from), to: clockText(hours.to) });
+  const streak = Number(p.streak_days ?? 0);
+  if (isBirthdayScope(p.birthday) || streak > 0) {
+    const claimed = await lastClaimAt(userId, promotionId);
+    if (isBirthdayScope(p.birthday)) {
+      const m = await q1<{ birth_date: string | null; birth_date_set_at: number | null }>("SELECT birth_date, birth_date_set_at FROM users WHERE id = ?", userId);
+      const problem = birthdayProblem(
+        { birthDate: m?.birth_date ?? null, birthDateSetAt: m?.birth_date_set_at === null || m?.birth_date_set_at === undefined ? null : Number(m.birth_date_set_at) },
+        p.birthday,
+        claimed,
+        at,
+      );
+      if (problem) return fail(BIRTHDAY_FAIL[problem]);
+    }
+    if (streak > 0) {
+      const rows = await q<{ created_at: number }>("SELECT created_at FROM deposits WHERE user_id = ? AND status = 'approved' AND created_at >= ?", userId, at - streak * DAY);
+      const problem = streakProblem(streak, new Set(rows.map((r) => bkkDay(Number(r.created_at)))), claimed, at);
+      if (problem === "short") return fail("โปรนี้รับได้เมื่อฝากติดต่อกันครบ {days} วัน (รวมวันนี้)", { days: streak });
+      if (problem === "claimed") return fail("คุณรับโปรฝากติดต่อกันรอบนี้ไปแล้ว");
+    }
   }
   return null;
 }

@@ -1,4 +1,5 @@
 import "server-only";
+import { isBirthdayScope, timeWindow, type BirthdayScope } from "@/lib/promo-rules";
 import { pushPublicKey } from "./push";
 import { cacheLife, cacheTag } from "next/cache";
 import { isImageRef } from "@/lib/media-ref";
@@ -81,6 +82,12 @@ export interface Promotion {
   oncePerUser: boolean;
   /** only for members who haven't deposited in this many days (lib/comeback); 0 for everyone */
   awayDays: number;
+  /** happy hour: open from `from` to `to` (minutes of the day, Bangkok), or null for all day (lib/promo-rules) */
+  hours: { from: number; to: number } | null;
+  /** a birthday promotion: on the day, the week from it, or the month it falls in */
+  birthday: BirthdayScope | null;
+  /** the deposit that makes this many days in a row (0: not a streak promotion) */
+  streakDays: number;
   /** picture reference (src/lib/media-ref), or null */
   image: string | null;
 }
@@ -91,7 +98,25 @@ export async function getPromotions(locale: Locale): Promise<Promotion[]> {
   cacheLife("minutes");
   try {
     // away_days comes with the back office's migration 23.
-    const rows = await q<{ id: number; title: string; summary: string; details: string; bonus_percent: number; max_bonus: number; min_deposit: number; turnover_x: number; once_per_user: number; away_days?: number; i18n: string | null; image: string | null }>(
+    // window_from, window_to, birthday and streak_days come with its migration 35.
+    const rows = await q<{
+      id: number;
+      title: string;
+      summary: string;
+      details: string;
+      bonus_percent: number;
+      max_bonus: number;
+      min_deposit: number;
+      turnover_x: number;
+      once_per_user: number;
+      away_days?: number;
+      window_from?: number | null;
+      window_to?: number | null;
+      birthday?: string | null;
+      streak_days?: number;
+      i18n: string | null;
+      image: string | null;
+    }>(
       "SELECT * FROM promotions WHERE active = 1 ORDER BY sort, id",
     );
     return rows.map((r) => {
@@ -107,6 +132,9 @@ export async function getPromotions(locale: Locale): Promise<Promotion[]> {
         turnoverX: Number(r.turnover_x),
         oncePerUser: r.once_per_user === 1,
         awayDays: Number(r.away_days ?? 0),
+        hours: timeWindow(r.window_from === null || r.window_from === undefined ? null : Number(r.window_from), r.window_to === null || r.window_to === undefined ? null : Number(r.window_to)),
+        birthday: isBirthdayScope(r.birthday) ? r.birthday : null,
+        streakDays: Number(r.streak_days ?? 0),
         image: isImageRef(r.image) ? r.image : null,
       };
     });

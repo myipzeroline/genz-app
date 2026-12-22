@@ -1,4 +1,6 @@
 import "server-only";
+import { bkkDay } from "@/lib/promo-rules";
+import { welcomeState, type WelcomeState } from "@/server/welcome";
 import { TRANSFER_GAME_IDS, type TransferGameId } from "@/lib/transfer-games";
 import { transferReady } from "@/server/transfer-api";
 import { q, q1, tolerateMissingColumn, tolerateMissingTable } from "@/server/db";
@@ -64,6 +66,14 @@ export interface MemberState {
   tournament: { bets: number };
   /** when the member's last deposit was credited (null: never), for the promotions for members coming back */
   lastDepositAt: number | null;
+  /** the member's birthday ("YYYY-MM-DD") and when it was entered; null: none yet (or before the back office's migration 35) */
+  birthday: { date: string; setAt: number | null } | null;
+  /** Bangkok days with a credited deposit in the last 31 days, for a deposit streak (lib/promo-rules) */
+  depositDays: string[];
+  /** when the member last made a deposit that took each promotion (by id), for birthday and streak promotions */
+  promoClaims: Record<number, number>;
+  /** the welcome missions while open to the member and not claimed (server/welcome); null otherwise */
+  welcome: WelcomeState | null;
   /**
    * Pussy888 and 918Kiss (their own wallets): each product the site offers, with the member's account when
    * there is one (the credit in it is read live, transferBalancesAction), and money taken from the main
@@ -138,8 +148,9 @@ export async function memberState(userId: number): Promise<MemberState | null> {
     bank_account: string | null;
     bank_name: string | null;
     status: string;
+    created_at: number;
   }>(
-    `SELECT id, phone, name, balance, cashback_balance, affiliate_balance, turnover_required, ref_code, bank_code, bank_account, bank_name, status
+    `SELECT id, phone, name, balance, cashback_balance, affiliate_balance, turnover_required, ref_code, bank_code, bank_account, bank_name, status, created_at
      FROM users WHERE id = ? AND role = 'member'`,
     userId,
   );
@@ -162,7 +173,7 @@ export async function memberState(userId: number): Promise<MemberState | null> {
     shopSince: checkinSince(now, activities.shop.withinDays || 1),
   });
   const missionsOn = liveMissions(activities).length > 0;
-  const [points, counted, lastCheckin, pending, options, turnoverFrom, reviewed, missionsClaimed, transfer] = await Promise.all([
+  const [points, counted, lastCheckin, pending, options, turnoverFrom, reviewed, missionsClaimed, transfer, promos] = await Promise.all([
     pointsOf(userId),
     q1<Record<string, unknown>>(numbers.sql, ...numbers.params).then(numbers.read),
     q1<{ day_key: string; streak_day: number }>("SELECT day_key, streak_day FROM member_checkins WHERE user_id = ? ORDER BY day_key DESC LIMIT 1", userId),
@@ -192,7 +203,9 @@ export async function memberState(userId: number): Promise<MemberState | null> {
       ? tolerateMissingTable(() => q<{ mission_id: string }>("SELECT mission_id FROM member_missions WHERE user_id = ? AND day_key = ?", userId, today), [])
       : Promise.resolve([]),
     transferStateOf(userId),
+    promoFactsOf(userId, now),
   ]);
+  const welcome = await welcomeState(userId, Number(u.created_at), activities.welcome, now);
   const [level, pendingLogo, pendingAuto] = await Promise.all([
     levelOf(userId, activities.levels, counted.bets),
     pending?.method === "gateway" && pending.gateway_id ? gatewayLogoOf(Number(pending.gateway_id)) : Promise.resolve(null),
@@ -251,7 +264,33 @@ export async function memberState(userId: number): Promise<MemberState | null> {
     missions: { deposited: counted.depositedToday, bets: counted.betsToday, claimed: missionsClaimed.map((r) => r.mission_id) },
     tournament: { bets: counted.betsWeek },
     lastDepositAt: counted.lastDeposit > 0 ? counted.lastDeposit : null,
+    ...promos,
+    welcome,
     transfer,
+  };
+}
+
+/**
+ * What birthday and streak promotions need to know about the member (lib/promo-rules): their birthday, the days
+ * with a credited deposit lately, and when they last took each promotion. Before the back office's migration 35
+ * there is no birthday to read.
+ */
+async function promoFactsOf(userId: number, now: number): Promise<Pick<MemberState, "birthday" | "depositDays" | "promoClaims">> {
+  const [birthday, days, claims] = await Promise.all([
+    tolerateMissingColumn(
+      () => q1<{ birth_date: string | null; birth_date_set_at: number | null }>("SELECT birth_date, birth_date_set_at FROM users WHERE id = ?", userId),
+      undefined,
+    ),
+    q<{ created_at: number }>("SELECT created_at FROM deposits WHERE user_id = ? AND status = 'approved' AND created_at >= ?", userId, now - 31 * 86_400_000),
+    q<{ promotion_id: number; at: number | null }>(
+      "SELECT c.promotion_id, MAX(d.created_at) AS at FROM promotion_claims c JOIN deposits d ON d.id = c.deposit_id WHERE c.user_id = ? GROUP BY c.promotion_id",
+      userId,
+    ),
+  ]);
+  return {
+    birthday: birthday?.birth_date ? { date: birthday.birth_date, setAt: birthday.birth_date_set_at === null ? null : Number(birthday.birth_date_set_at) } : null,
+    depositDays: [...new Set(days.map((d) => bkkDay(Number(d.created_at))))],
+    promoClaims: Object.fromEntries(claims.filter((c) => c.at !== null).map((c) => [Number(c.promotion_id), Number(c.at)])),
   };
 }
 

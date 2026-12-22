@@ -9,6 +9,7 @@ import { SectionNav } from "@/components/home/section-nav";
 import { SiteAbout } from "@/components/home/site-about";
 import { TransferGames } from "@/components/home/transfer-games";
 import { WelcomeBack } from "@/components/home/welcome-back";
+import { WelcomeQuest } from "@/components/home/welcome-quest";
 import { WinTicker } from "@/components/home/win-ticker";
 import { WeeklyPodium } from "@/components/home/weekly-podium";
 import { Winners } from "@/components/home/winners";
@@ -56,6 +57,8 @@ export default async function HomePage() {
       {seasonOfTheme(theme) === "newyear" ? <NewYearBanner /> : null}
       <PromoCarousel banners={banners} />
       <MemberWallet />
+      {/* A new member's first steps, one reward at the end */}
+      <WelcomeQuest />
       <TransferGames />
       {/* Shortcuts held under the header: the games, the activities (each one straight away), the winners */}
       <SectionNav hasWinners={wins.winners.length >= 3} board={board} />

@@ -10,6 +10,8 @@ import { getLobby, getProviderGames, searchLobby, type FoundGame, type LobbyGame
 import { BLOCKED_MESSAGE, memberBlocked } from "@/server/blocklist";
 import { memberState, reviewWait, type MemberState } from "@/server/member";
 import { FAVORITES_MAX, myGames, recordPlay, setFavorite } from "@/server/member-games";
+import { claimWelcome } from "@/server/welcome";
+import { birthDateOk } from "@/lib/promo-rules";
 import { historyPage } from "@/server/history";
 import { historyQuery, type HistoryPage } from "@/lib/history";
 import { limitLocal, limitShared } from "@/server/ratelimit";
@@ -17,7 +19,7 @@ import { clientInfo } from "@/server/request";
 import { clearSessionCookie, currentMemberId, sessionToken, setSessionCookie } from "@/server/session";
 import { getSettings } from "@/server/settings";
 import { saveSlip } from "@/server/uploads";
-import { q1 } from "@/server/db";
+import { q1, run, tolerateMissingColumn } from "@/server/db";
 import { cancelGatewayDeposit, createGatewayDeposit, depositStatus } from "@/server/gateway-deposits";
 import { isLocale } from "@/i18n/config";
 import { cleanSubscription, dropDevice, pushPublicKey, saveDevice } from "@/server/push";
@@ -399,6 +401,36 @@ export async function claimMissionAction(missionId: string): Promise<Result<{ po
   const r = await claimMission(userId, String(missionId ?? ""));
   if (!r.ok) return r;
   return { ok: true, data: { points: r.points }, member: await memberState(userId) };
+}
+
+/** The welcome missions' reward, once all three are done (server/welcome). */
+export async function claimWelcomeAction(): Promise<Result<{ reward: number }>> {
+  const userId = await member();
+  if (!userId) return signInFirst;
+  if (!limitLocal(`welcome:${userId}`, 5, 10_000).ok) return no("ลองบ่อยเกินไป รอสักครู่");
+  const r = await claimWelcome(userId);
+  if (!r.ok) return r;
+  return { ok: true, data: { reward: r.reward }, member: await fresh(userId) };
+}
+
+/**
+ * The member's birthday, entered once ("YYYY-MM-DD", making them 18 to 100); after that only staff change it. A
+ * birthday promotion takes it only once it has been entered 30 days (lib/promo-rules).
+ */
+export async function setBirthdayAction(input: { date: string }): Promise<Result> {
+  const userId = await member();
+  if (!userId) return signInFirst;
+  if (!limitLocal(`birthday:${userId}`, 5, 60_000).ok) return no("ลองบ่อยเกินไป รอสักครู่");
+  const date = String(input?.date ?? "").trim();
+  const now = Date.now();
+  if (!birthDateOk(date, now)) return no("วันเกิดไม่ถูกต้อง ต้องมีอายุ 18 ปีขึ้นไป", undefined, "birthday");
+  const changed = await tolerateMissingColumn(
+    async () => (await run("UPDATE users SET birth_date = ?, birth_date_set_at = ? WHERE id = ? AND role = 'member' AND birth_date IS NULL", date, now, userId)).changes,
+    -1,
+  );
+  if (changed === -1) return no("ยังบันทึกวันเกิดไม่ได้ในตอนนี้ กรุณาลองใหม่ภายหลัง");
+  if (changed === 0) return no("คุณกรอกวันเกิดไว้แล้ว ถ้าต้องการแก้ กรุณาติดต่อแอดมิน");
+  return { ok: true, message: "บันทึกวันเกิดแล้ว", member: await fresh(userId) };
 }
 
 export async function redeemAction(itemId: string): Promise<Result<{ credit: number }>> {
