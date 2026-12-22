@@ -1152,6 +1152,12 @@ const messages: Messages = {
   "ยังไม่มีรายการโยกเงินเข้าเกมส์": "No money moved to games yet",
   "โปรและกิจกรรม": "Promos & activities",
   "ยังไม่มีรายการโปรโมชั่นหรือกิจกรรม": "No promotions or activities yet",
+  // components/home/new-year-banner.tsx
+  "ปีใหม่ {year}": "New Year {year}",
+  "นับถอยหลังสู่ปี {year}": "Counting down to {year}",
+  "อีก {d} วัน {h} ชม. {m} นาที": "{d} days {h} h {m} min to go",
+  "อีก {h} ชม. {m} นาที {s} วินาที": "{h} h {m} min {s} s to go",
+  "สวัสดีปีใหม่ {year}": "Happy New Year {year}",
 };
 
 export default messages;

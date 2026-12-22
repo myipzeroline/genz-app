@@ -9,7 +9,7 @@
  * selection colour, whatever their hue; --cta-* is the main button.)
  */
 @theme {
-  /* Velvet and ruby are drawn from the theme's hues (see "Colour themes" below); gold never changes. */
+  /* Velvet and ruby are drawn from the theme's hues (see "Colour themes" below); gold is the house gold unless a theme brings its own. */
   --color-velvet-950: oklch(calc(0.145 + var(--velvet-l)) calc(0.028 * var(--velvet-c)) var(--velvet-h));
   --color-velvet-900: oklch(calc(0.185 + var(--velvet-l)) calc(0.034 * var(--velvet-c)) var(--velvet-h));
   --color-velvet-850: oklch(calc(0.225 + var(--velvet-l)) calc(0.04 * var(--velvet-c)) var(--velvet-h));
@@ -57,9 +57,13 @@
 }
 
 /*
- * Colour themes, chosen in the back office (ธีมสี) and set as <html data-theme>. A theme only moves the
- * hues of velvet (surfaces), ruby (actions, glows) and the grey of secondary text; lightness steps stay
- * the same, so every contrast holds in every theme. Gold, the status colours and the art never change.
+ * Colour themes, chosen in the back office (ธีมสี) and set as <html data-theme>: eleven that look clearly
+ * apart, and two holiday themes (Christmas, the New Year) that show between the days staff set. A theme
+ * moves the hues and depth of colour of velvet (surfaces), ruby (actions, glows) and the grey of secondary
+ * text; the lightness steps keep their spacing (a theme may lift or lower the whole ground a touch), so every
+ * contrast holds in every theme. Gold is the house gold unless a theme brings its own (--gold-*), and the
+ * status colours never change; the painted art takes the theme's family of paint (lib/theme-art), and each
+ * theme has its own moving light (".fx" below).
  * The site always sets a theme (galaxy unless staff chose another); the :root numbers are ruby velvet,
  * the look of PussyMobi, the site this one was copied from.
  */
@@ -95,79 +99,58 @@
   /* the logo's cool white, not the warm cream of the older themes */
   --color-cream: oklch(0.97 0.008 290);
 }
-/* Midnight (น้ำเงินเข้ม ปุ่มส้ม): near-black navy ground, navy-glass cards, bright green
-   for what is chosen, gold for lines, and the main button in an orange gradient with navy lettering. */
-:root[data-theme="midnight"] {
-  --velvet-h: 263;
-  --velvet-c: 1.1;
-  --velvet-l: 0.038;
-  --accent-h: 150;
-  --accent-c: 0.68;
-  --gold-c: 1.08;
-  --mist-h: 255;
-  --dust-h: 250;
-  --cta-top: oklch(0.83 0.14 68);
-  --cta-mid: oklch(0.74 0.17 54);
-  --cta-bottom: oklch(0.67 0.2 40);
-  --cta-edge: oklch(0.56 0.18 36);
-  --cta-sheen: oklch(0.95 0.06 85 / 0.7);
-  --cta-ink: oklch(0.2 0.045 263);
-}
-/* Silk (ไหมทอง): mulberry silk ground, jade silk second field, and the main button in gold thread with
-   dark lettering. */
-:root[data-theme="silk"] {
-  --velvet-h: 354;
-  --velvet-c: 2;
-  --velvet-l: 0.02;
-  --accent-h: 174;
-  --accent-c: 0.48;
-  --mist-h: 354;
-  --dust-h: 350;
-  --cta-top: oklch(0.9 0.1 92);
-  --cta-mid: oklch(0.84 0.135 86);
-  --cta-bottom: oklch(0.75 0.135 78);
-  --cta-edge: oklch(0.63 0.12 70);
-  --cta-sheen: oklch(0.95 0.06 95 / 0.7);
-  --cta-ink: oklch(0.25 0.05 55);
-}
-/* Royal purple: plum velvet, magenta actions */
-:root[data-theme="royal"] {
-  --velvet-h: 318;
-  --velvet-c: 1.1;
-  --accent-h: 330;
-  --accent-c: 0.95;
-  --mist-h: 318;
-  --dust-h: 312;
-}
-/* Casino emerald: green felt, emerald actions */
-:root[data-theme="emerald"] {
-  --velvet-h: 165;
-  --velvet-c: 1;
-  --accent-h: 156;
-  --accent-c: 0.75;
-  --mist-h: 160;
-  --dust-h: 155;
-}
-/* Midnight sapphire: navy velvet, royal-blue actions */
-:root[data-theme="sapphire"] {
-  --velvet-h: 262;
-  --velvet-c: 1.15;
-  --accent-h: 258;
-  --accent-c: 0.9;
-  --mist-h: 255;
-  --dust-h: 250;
-}
-/* Onyx gold: warm black, ruby actions */
-:root[data-theme="onyx"] {
-  --velvet-h: 60;
-  --velvet-c: 0.3;
-  --accent-h: 18;
+/* Ruby velvet (แดงกำมะหยี่): the :root numbers above, PussyMobi's casino red. */
+/* Neon Vegas (นีออนเวกัส): a magenta-black night, hot-pink neon for what is chosen, and the main button lit in
+   neon cyan with dark lettering (apart from galaxy's violet and sakura's pink). */
+:root[data-theme="vegas"] {
+  --velvet-h: 325;
+  --velvet-c: 1.25;
+  --accent-h: 352;
   --accent-c: 1;
-  --mist-h: 70;
-  --dust-h: 60;
+  --mist-h: 325;
+  --dust-h: 320;
+  --cta-top: oklch(0.9 0.11 192);
+  --cta-mid: oklch(0.82 0.13 198);
+  --cta-bottom: oklch(0.72 0.13 208);
+  --cta-edge: oklch(0.58 0.12 215);
+  --cta-sheen: oklch(0.97 0.05 192 / 0.7);
+  --cta-ink: oklch(0.22 0.06 325);
 }
-/* Sport: Kick789's night stadium, the house look. Navy ground and electric-blue actions from the logo's
-   plate and swoosh; the main button burns flame orange with navy lettering. */
+/* Jackpot gold (ทองแจ็คพอต): an amber-brown ground, golden-yellow gold, bright yellow main buttons with dark
+   lettering. */
+:root[data-theme="yellow"] {
+  --velvet-h: 70;
+  --velvet-c: 0.6;
+  --velvet-l: 0.008;
+  --accent-h: 78;
+  --accent-c: 0.55;
+  --gold-l: 0.012;
+  --gold-c: 1.12;
+  --gold-h: 6;
+  --mist-h: 75;
+  --dust-h: 70;
+  --cta-top: oklch(0.905 0.17 98);
+  --cta-mid: oklch(0.85 0.17 92);
+  --cta-bottom: oklch(0.78 0.155 85);
+  --cta-edge: oklch(0.66 0.135 75);
+  --cta-sheen: oklch(0.98 0.06 100 / 0.7);
+  --cta-ink: oklch(0.25 0.05 70);
+}
+/* Classic black and gold (ดำทองคลาสสิก): pure black #080808, classic gold #D4AF37, actions in bronze. */
+:root[data-theme="classic"] {
+  --velvet-h: 85;
+  --velvet-c: 0.05;
+  --velvet-l: -0.011;
+  --accent-h: 72;
+  --accent-c: 0.57;
+  --gold-l: -0.0735;
+  --gold-c: 1.03;
+  --gold-h: 5;
+  --mist-h: 80;
+  --dust-h: 75;
+}
+/* Stadium (สนามกีฬา): Kick789's night stadium. Navy ground and electric-blue actions from the logo's plate and
+   swoosh; the main button burns flame orange with navy lettering. */
 :root[data-theme="arena"] {
   --velvet-h: 264;
   --velvet-c: 1.7;
@@ -182,16 +165,7 @@
   --cta-sheen: oklch(0.95 0.05 88 / 0.7);
   --cta-ink: oklch(0.22 0.06 262);
 }
-/* Casino: Las Vegas neon, deep indigo with hot-pink actions */
-:root[data-theme="vegas"] {
-  --velvet-h: 292;
-  --velvet-c: 1.3;
-  --accent-h: 352;
-  --accent-c: 1;
-  --mist-h: 292;
-  --dust-h: 287;
-}
-/* Slots: ocean jackpot (fish and sea games), deep sea with turquoise actions */
+/* Under the sea (ใต้ทะเล): deep sea with turquoise actions (fish and sea games). */
 :root[data-theme="ocean"] {
   --velvet-h: 215;
   --velvet-c: 1.2;
@@ -200,7 +174,7 @@
   --mist-h: 210;
   --dust-h: 205;
 }
-/* Slots: cyber, blue-black with electric-violet actions */
+/* Cyber (ไซเบอร์): blue-black with electric-violet actions; its light is a neon grid. */
 :root[data-theme="cyber"] {
   --velvet-h: 268;
   --velvet-c: 0.7;
@@ -209,7 +183,7 @@
   --mist-h: 268;
   --dust-h: 263;
 }
-/* Thai: temple gold, temple-roof green with vermilion-orange actions */
+/* Thai temple gold (วัดไทยทอง): temple-roof green with vermilion-orange actions. */
 :root[data-theme="temple"] {
   --velvet-h: 152;
   --velvet-c: 1.05;
@@ -218,63 +192,7 @@
   --mist-h: 150;
   --dust-h: 145;
 }
-/*
- * Black and gold: the background black (#080808, #181818, #0D0D0D, #171310, #12151A) and the gold
- * (#D4AF37, #E6CE9E, #FFC947, #B68D40, #D8BC7E) as chosen, actions in a matching bronze.
- */
-/* Classic luxury: pure black, classic gold */
-:root[data-theme="classic"] {
-  --velvet-h: 85;
-  --velvet-c: 0.05;
-  --velvet-l: -0.011;
-  --accent-h: 72;
-  --accent-c: 0.57;
-  --gold-l: -0.0735;
-  --gold-c: 1.03;
-  --gold-h: 5;
-  --mist-h: 80;
-  --dust-h: 75;
-}
-/* Champagne gold: charcoal black, champagne gold */
-:root[data-theme="champagne"] {
-  --velvet-h: 85;
-  --velvet-c: 0.05;
-  --velvet-l: 0.064;
-  --accent-h: 70;
-  --accent-c: 0.35;
-  --gold-l: 0.02;
-  --gold-c: 0.51;
-  --gold-h: -1.6;
-  --mist-h: 80;
-  --dust-h: 75;
-}
-/* Royal gold: deep black, bright gold */
-:root[data-theme="royalgold"] {
-  --velvet-h: 85;
-  --velvet-c: 0.05;
-  --velvet-l: 0.014;
-  --accent-h: 74;
-  --accent-c: 0.57;
-  --gold-l: 0.022;
-  --gold-c: 1.13;
-  --gold-h: -0.6;
-  --mist-h: 80;
-  --dust-h: 75;
-}
-/* Antique gold: brown-black, old gold */
-:root[data-theme="antique"] {
-  --velvet-h: 59;
-  --velvet-c: 0.32;
-  --velvet-l: 0.0455;
-  --accent-h: 62;
-  --accent-c: 0.55;
-  --gold-l: -0.173;
-  --gold-c: 0.79;
-  --gold-h: -5.2;
-  --mist-h: 60;
-  --dust-h: 55;
-}
-/* Modern black gold: blue-grey black, soft gold */
+/* Modern (โมเดิร์น): blue-grey black, soft gold. */
 :root[data-theme="modern"] {
   --velvet-h: 261;
   --velvet-c: 0.4;
@@ -287,26 +205,7 @@
   --mist-h: 255;
   --dust-h: 250;
 }
-/* Vivid colours: as bright as a screen shows, on a dark tinted ground so every text stays readable. */
-/* Vivid yellow: warm black, golden-yellow gold, bright yellow main buttons with dark lettering */
-:root[data-theme="yellow"] {
-  --velvet-h: 85;
-  --velvet-c: 0.25;
-  --accent-h: 78;
-  --accent-c: 0.55;
-  --gold-l: 0.012;
-  --gold-c: 1.12;
-  --gold-h: 6;
-  --mist-h: 90;
-  --dust-h: 85;
-  --cta-top: oklch(0.905 0.17 98);
-  --cta-mid: oklch(0.85 0.17 92);
-  --cta-bottom: oklch(0.78 0.155 85);
-  --cta-edge: oklch(0.66 0.135 75);
-  --cta-sheen: oklch(0.98 0.06 100 / 0.7);
-  --cta-ink: oklch(0.25 0.05 70);
-}
-/* Vivid pink: raspberry ground, hot-pink actions */
+/* Sakura (ซากุระ): raspberry ground, hot-pink actions. */
 :root[data-theme="pink"] {
   --velvet-h: 350;
   --velvet-c: 1.8;
@@ -316,44 +215,35 @@
   --mist-h: 350;
   --dust-h: 345;
 }
-/* Vivid lime: deep green ground, green actions, bright lime main buttons with dark lettering */
-:root[data-theme="lime"] {
-  --velvet-h: 145;
-  --velvet-c: 1.5;
-  --velvet-l: 0.01;
-  --accent-h: 140;
-  --accent-c: 0.88;
-  --mist-h: 140;
-  --dust-h: 135;
-  --cta-top: oklch(0.9 0.22 127);
-  --cta-mid: oklch(0.84 0.21 129);
-  --cta-bottom: oklch(0.76 0.2 131);
-  --cta-edge: oklch(0.62 0.17 133);
-  --cta-sheen: oklch(0.97 0.08 125 / 0.7);
-  --cta-ink: oklch(0.27 0.07 135);
+/* Christmas (คริสต์มาส): a pine-green night, cranberry-red actions and main buttons, the house gold. */
+:root[data-theme="christmas"] {
+  --velvet-h: 168;
+  --velvet-c: 1.2;
+  --velvet-l: -0.005;
+  --accent-h: 22;
+  --accent-c: 1.05;
+  --mist-h: 160;
+  --dust-h: 155;
 }
-/* Vivid blue: royal-blue ground, azure actions */
-:root[data-theme="blue"] {
-  --velvet-h: 262;
-  --velvet-c: 2;
-  --velvet-l: 0.02;
-  --accent-h: 258;
-  --accent-c: 1;
+/* The New Year (ปีใหม่): a midnight navy-black, violet-blue for what is chosen, champagne gold and a gold main
+   button with dark lettering. */
+:root[data-theme="newyear"] {
+  --velvet-h: 268;
+  --velvet-c: 0.55;
+  --velvet-l: -0.008;
+  --accent-h: 270;
+  --accent-c: 0.8;
+  --gold-l: 0.02;
+  --gold-c: 0.85;
+  --gold-h: -2;
   --mist-h: 255;
   --dust-h: 250;
-}
-/* Vivid grey: slate ground, silver in place of gold, bright red actions */
-:root[data-theme="gray"] {
-  --velvet-h: 250;
-  --velvet-c: 0.15;
-  --velvet-l: 0.07;
-  --accent-h: 25;
-  --accent-c: 1.05;
-  --gold-l: 0.02;
-  --gold-c: 0.12;
-  --gold-h: 164;
-  --mist-h: 250;
-  --dust-h: 245;
+  --cta-top: oklch(0.9 0.1 92);
+  --cta-mid: oklch(0.84 0.135 86);
+  --cta-bottom: oklch(0.75 0.135 78);
+  --cta-edge: oklch(0.63 0.12 70);
+  --cta-sheen: oklch(0.95 0.06 95 / 0.7);
+  --cta-ink: oklch(0.25 0.05 55);
 }
 
 :root {
@@ -476,6 +366,8 @@
 @layer components {
   .app-column {
     position: relative;
+    /* its own stacking context: the theme's light (.fx, z-index -1) sits on its ground, under its content */
+    isolation: isolate;
     width: 100%;
     max-width: 30rem;
     min-height: 100dvh;
@@ -1733,6 +1625,323 @@
     animation: live-static-back 0s linear calc(var(--live-ms) - 100ms) forwards;
   }
 
+  /* ---------- A theme's moving light (components/theme-fx) ---------- */
+  /* Behind everything the page column holds and as wide as it, still while the page scrolls. Small pieces moved by
+     the compositor only; the page's cards cover them, so the light shows in the ground between. */
+  .fx {
+    position: fixed;
+    inset-block: 0;
+    left: 50%;
+    z-index: -1;
+    width: min(100%, 30rem);
+    translate: -50% 0;
+    overflow: hidden;
+    pointer-events: none;
+    contain: strict;
+    /* its own box measures every motion (cqw, cqh), so the same light fits the page or the header */
+    container-type: size;
+  }
+
+  /* The same light in the header bar, under its logo and buttons (app-header): where every page shows it */
+  .fx.fx-head {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    translate: none;
+  }
+
+  .fx i,
+  .fx b {
+    position: absolute;
+    display: block;
+  }
+
+  /* Galaxy: stars twinkling, now and then one shooting across */
+  .fx[data-fx="stars"] i {
+    left: var(--x);
+    top: var(--y);
+    width: var(--s);
+    height: var(--s);
+    border-radius: 50%;
+    background: oklch(0.97 0.02 250);
+    box-shadow: 0 0 0.375rem oklch(0.9 0.08 230 / 0.8);
+    opacity: 0.3;
+    animation: fx-twinkle var(--t) ease-in-out var(--d) infinite;
+  }
+
+  .fx[data-fx="stars"] .fx-shoot {
+    left: 8%;
+    top: 10%;
+    width: 6rem;
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, transparent, oklch(0.98 0.03 230));
+    box-shadow: none;
+    rotate: 24deg;
+    opacity: 0;
+    animation: fx-shoot 13s ease-in 3s infinite;
+  }
+
+  /* Ruby: embers rising */
+  .fx[data-fx="embers"] i {
+    left: var(--x);
+    bottom: -1rem;
+    width: var(--s);
+    height: var(--s);
+    border-radius: 50%;
+    background: radial-gradient(circle, oklch(0.93 0.13 88), oklch(0.72 0.19 48) 60%, transparent 72%);
+    box-shadow: 0 0 0.5rem oklch(0.75 0.18 50 / 0.8);
+    opacity: 0;
+    animation: fx-rise var(--t) linear var(--d) infinite;
+  }
+
+  /* Vegas: neon lights out of focus, pink, violet and cyan, drifting */
+  .fx[data-fx="bokeh"] i {
+    left: var(--x);
+    top: var(--y);
+    width: var(--s);
+    height: var(--s);
+    border-radius: 50%;
+    background: radial-gradient(circle, oklch(0.72 0.22 var(--h) / 0.42), oklch(0.72 0.22 var(--h) / 0.14) 55%, transparent 70%);
+    opacity: 0.4;
+    animation: fx-bokeh var(--t) ease-in-out var(--d) infinite alternate;
+  }
+
+  /* Jackpot gold: coin glints, one here, one there */
+  .fx[data-fx="glints"] i {
+    left: var(--x);
+    top: var(--y);
+    width: var(--s);
+    height: var(--s);
+    background: radial-gradient(circle, oklch(0.98 0.07 95), oklch(0.86 0.16 86) 40%, transparent 72%);
+    clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+    opacity: 0;
+    animation: fx-glint var(--t) ease-out var(--d) infinite;
+  }
+
+  /* Classic black and gold: gold dust drifting */
+  .fx[data-fx="dust"] i {
+    left: var(--x);
+    top: var(--y);
+    width: var(--s);
+    height: var(--s);
+    border-radius: 50%;
+    background: oklch(0.88 0.12 88);
+    box-shadow: 0 0 0.375rem oklch(0.85 0.14 85 / 0.9);
+    opacity: 0;
+    animation: fx-dust var(--t) ease-in-out var(--d) infinite;
+  }
+
+  /* Stadium: two floodlights sweeping from the stands */
+  .fx[data-fx="floodlights"] i {
+    top: -10%;
+    width: 70%;
+    height: 125%;
+    background: conic-gradient(
+      from 180deg at 50% 0%,
+      oklch(0.97 0.03 250 / 0.2) 0deg,
+      transparent 13deg 347deg,
+      oklch(0.97 0.03 250 / 0.2) 360deg
+    );
+    mask-image: linear-gradient(180deg, black 12%, transparent 80%);
+    mix-blend-mode: screen;
+    transform-origin: 50% 0;
+  }
+
+  .fx[data-fx="floodlights"] i:first-child {
+    left: -25%;
+    rotate: -30deg;
+    animation: fx-flood-l 9s ease-in-out infinite alternate;
+  }
+
+  .fx[data-fx="floodlights"] i:last-child {
+    right: -25%;
+    rotate: 30deg;
+    animation: fx-flood-r 9s ease-in-out -4.5s infinite alternate;
+  }
+
+  /* Under the sea: bubbles wobbling up through two slow sunbeams */
+  .fx[data-fx="bubbles"] i {
+    left: var(--x);
+    bottom: -1rem;
+    width: var(--s);
+    height: var(--s);
+    border: 1px solid oklch(0.92 0.05 200 / 0.6);
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 30%, oklch(1 0 0 / 0.55), transparent 42%);
+    opacity: 0;
+    animation: fx-bubble var(--t) ease-in var(--d) infinite;
+  }
+
+  .fx[data-fx="bubbles"] .fx-ray {
+    top: -10%;
+    bottom: auto;
+    left: 10%;
+    width: 30%;
+    height: 120%;
+    border: 0;
+    border-radius: 0;
+    background: linear-gradient(180deg, oklch(0.9 0.08 195 / 0.12), transparent 75%);
+    rotate: 18deg;
+    transform-origin: 50% 0;
+    opacity: 1;
+    animation: fx-ray 10s ease-in-out infinite alternate;
+  }
+
+  .fx[data-fx="bubbles"] .fx-ray + .fx-ray {
+    left: 55%;
+    width: 22%;
+    rotate: 10deg;
+    animation-delay: -5s;
+  }
+
+  /* Cyber: a neon grid running toward you at the foot of the screen */
+  .fx[data-fx="grid"] .fx-plane {
+    left: -50%;
+    bottom: 4.5rem;
+    width: 200%;
+    height: 55cqh;
+    overflow: hidden;
+    transform: perspective(18rem) rotateX(62deg);
+    transform-origin: 50% 100%;
+    mask-image: linear-gradient(0deg, black 10%, transparent 85%);
+    opacity: 0.6;
+  }
+
+  .fx[data-fx="grid"] .fx-plane b {
+    inset: -3rem 0 0;
+    background:
+      repeating-linear-gradient(90deg, oklch(0.8 0.15 200 / 0.6) 0 1px, transparent 1px 3rem),
+      repeating-linear-gradient(0deg, oklch(0.7 0.24 330 / 0.6) 0 1px, transparent 1px 3rem);
+    animation: fx-grid 2.6s linear infinite;
+  }
+
+  .fx-head[data-fx="grid"] .fx-plane {
+    bottom: 0;
+  }
+
+  /* Thai temple gold: lanterns rising slowly, swaying */
+  .fx[data-fx="lanterns"] i {
+    left: var(--x);
+    bottom: -2rem;
+    width: 0.75rem;
+    height: 1rem;
+    border-radius: 0.35rem 0.35rem 0.45rem 0.45rem;
+    background: linear-gradient(180deg, oklch(0.86 0.15 72), oklch(0.66 0.2 40));
+    box-shadow: 0 0 0.875rem 0.125rem oklch(0.76 0.18 55 / 0.55);
+    scale: var(--s);
+    opacity: 0;
+    animation: fx-lantern var(--t) linear var(--d) infinite;
+  }
+
+  /* Modern: a band of light passing over glass */
+  .fx[data-fx="sheen"] i {
+    top: -20%;
+    bottom: -20%;
+    left: 0;
+    width: 45%;
+    background: linear-gradient(100deg, transparent, oklch(1 0 0 / 0.06) 42%, oklch(1 0 0 / 0.13) 50%, oklch(1 0 0 / 0.06) 58%, transparent);
+    translate: -120% 0;
+    animation: fx-sheen 11s ease-in-out 1.5s infinite;
+  }
+
+  /* Sakura: petals falling and turning */
+  .fx[data-fx="petals"] i {
+    left: var(--x);
+    top: -1.5rem;
+    width: var(--s);
+    height: calc(var(--s) * 0.72);
+    border-radius: 100% 0;
+    background: linear-gradient(135deg, oklch(0.94 0.05 350), oklch(0.78 0.13 356));
+    opacity: 0;
+    animation: fx-petal var(--t) linear var(--d) infinite;
+  }
+
+  /* Christmas: snow */
+  .fx[data-fx="snow"] i {
+    left: var(--x);
+    top: -0.75rem;
+    width: var(--s);
+    height: var(--s);
+    border-radius: 50%;
+    background: radial-gradient(circle, oklch(1 0 0 / 0.95), oklch(1 0 0 / 0.45) 55%, transparent 72%);
+    opacity: 0;
+    animation: fx-snow var(--t) linear var(--d) infinite;
+  }
+
+  /* The New Year: fireworks, one burst after another */
+  .fx[data-fx="fireworks"] .fx-burst {
+    left: var(--x);
+    top: var(--y);
+    width: 0;
+    height: 0;
+  }
+
+  .fx[data-fx="fireworks"] .fx-burst::before {
+    content: "";
+    position: absolute;
+    left: -1.5rem;
+    top: -1.5rem;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, oklch(0.97 0.08 var(--h) / 0.9), transparent 65%);
+    opacity: 0;
+    animation: fx-flash 7s ease-out var(--d) infinite;
+  }
+
+  .fx[data-fx="fireworks"] .fx-burst b {
+    left: -2px;
+    top: -2px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: oklch(0.92 0.14 var(--h));
+    box-shadow: 0 0 0.375rem oklch(0.85 0.17 var(--h));
+    opacity: 0;
+    animation: fx-spark 7s cubic-bezier(0.16, 1, 0.3, 1) var(--d) infinite;
+  }
+
+  /* Christmas: a string of lights along the header's foot, two sets of bulbs blinking in turn (app-header) */
+  .xmas-lights {
+    display: none;
+  }
+
+  :root[data-theme="christmas"] .xmas-lights {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -0.75rem;
+    display: block;
+    height: 1rem;
+    background: linear-gradient(oklch(0.34 0.05 150), oklch(0.34 0.05 150)) 0 0.125rem / 100% 1px no-repeat;
+    pointer-events: none;
+  }
+
+  :root[data-theme="christmas"] .xmas-lights::before,
+  :root[data-theme="christmas"] .xmas-lights::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-repeat: repeat-x;
+    background-size: 4rem 100%;
+    filter: drop-shadow(0 0 0.25rem oklch(1 0 0 / 0.45));
+    animation: xmas-blink 1.8s steps(1, end) infinite;
+  }
+
+  :root[data-theme="christmas"] .xmas-lights::before {
+    background-image:
+      radial-gradient(circle at 0.5rem 0.55rem, oklch(0.63 0.22 25) 0 0.24rem, transparent 0.3rem),
+      radial-gradient(circle at 2.5rem 0.55rem, oklch(0.74 0.19 145) 0 0.24rem, transparent 0.3rem);
+  }
+
+  :root[data-theme="christmas"] .xmas-lights::after {
+    background-image:
+      radial-gradient(circle at 1.5rem 0.55rem, oklch(0.89 0.15 92) 0 0.24rem, transparent 0.3rem),
+      radial-gradient(circle at 3.5rem 0.55rem, oklch(0.72 0.14 250) 0 0.24rem, transparent 0.3rem);
+    animation-delay: -0.9s;
+  }
+
   /* ---------- Bottom sheet (native dialog) ---------- */
   .sheet {
     position: fixed;
@@ -1912,6 +2121,283 @@
   }
 }
 
+/* The themes' light (components/theme-fx) */
+@keyframes fx-twinkle {
+  50% {
+    opacity: 1;
+    scale: 1.3;
+  }
+}
+
+@keyframes fx-shoot {
+  0% {
+    translate: 0 0;
+    opacity: 0;
+  }
+
+  2% {
+    opacity: 1;
+  }
+
+  10%,
+  100% {
+    translate: 70cqw 31cqw;
+    opacity: 0;
+  }
+}
+
+@keyframes fx-rise {
+  0% {
+    translate: 0 0;
+    opacity: 0;
+  }
+
+  10% {
+    opacity: 0.9;
+  }
+
+  70% {
+    opacity: 0.55;
+  }
+
+  100% {
+    translate: var(--w) -105cqh;
+    opacity: 0;
+  }
+}
+
+@keyframes fx-bokeh {
+  to {
+    translate: var(--w) calc(var(--w) * -0.6);
+    opacity: 1;
+  }
+}
+
+@keyframes fx-glint {
+  0%,
+  58%,
+  100% {
+    opacity: 0;
+    scale: 0.2;
+    rotate: 0deg;
+  }
+
+  76% {
+    opacity: 1;
+    scale: 1;
+    rotate: 45deg;
+  }
+}
+
+@keyframes fx-dust {
+  0%,
+  100% {
+    translate: 0 0;
+    opacity: 0;
+  }
+
+  30% {
+    opacity: 0.9;
+  }
+
+  50% {
+    translate: var(--w) -6cqh;
+    opacity: 0.45;
+  }
+
+  70% {
+    opacity: 0.85;
+  }
+}
+
+@keyframes fx-flood-l {
+  to {
+    rotate: -6deg;
+  }
+}
+
+@keyframes fx-flood-r {
+  to {
+    rotate: 6deg;
+  }
+}
+
+@keyframes fx-bubble {
+  0% {
+    translate: 0 0;
+    opacity: 0;
+  }
+
+  10% {
+    opacity: 0.85;
+  }
+
+  30% {
+    translate: var(--w) -30cqh;
+  }
+
+  60% {
+    translate: calc(var(--w) * -1) -62cqh;
+    opacity: 0.7;
+  }
+
+  100% {
+    translate: 0 -105cqh;
+    opacity: 0;
+  }
+}
+
+@keyframes fx-ray {
+  to {
+    rotate: 4deg;
+    opacity: 0.55;
+  }
+}
+
+@keyframes fx-grid {
+  to {
+    translate: 0 3rem;
+  }
+}
+
+@keyframes fx-lantern {
+  0% {
+    translate: 0 0;
+    rotate: -6deg;
+    opacity: 0;
+  }
+
+  10% {
+    opacity: 0.85;
+  }
+
+  50% {
+    translate: var(--w) -55cqh;
+    rotate: 6deg;
+  }
+
+  90% {
+    opacity: 0.7;
+  }
+
+  100% {
+    translate: calc(var(--w) * -0.5) -110cqh;
+    rotate: -4deg;
+    opacity: 0;
+  }
+}
+
+@keyframes fx-sheen {
+  0% {
+    translate: -120% 0;
+  }
+
+  38%,
+  100% {
+    translate: 340% 0;
+  }
+}
+
+@keyframes fx-petal {
+  0% {
+    translate: 0 0;
+    rotate: 0deg;
+    opacity: 0;
+  }
+
+  10% {
+    opacity: 0.85;
+  }
+
+  50% {
+    translate: var(--w) 52cqh;
+    rotate: calc(var(--r) * 180deg);
+  }
+
+  90% {
+    opacity: 0.7;
+  }
+
+  100% {
+    translate: calc(var(--w) * -0.4) 108cqh;
+    rotate: calc(var(--r) * 360deg);
+    opacity: 0;
+  }
+}
+
+@keyframes fx-snow {
+  0% {
+    translate: 0 0;
+    opacity: 0;
+  }
+
+  8% {
+    opacity: var(--o);
+  }
+
+  50% {
+    translate: var(--w) 52cqh;
+  }
+
+  92% {
+    opacity: var(--o);
+  }
+
+  100% {
+    translate: calc(var(--w) * -0.6) 106cqh;
+    opacity: 0;
+  }
+}
+
+@keyframes fx-flash {
+  0% {
+    opacity: 0;
+    scale: 0.4;
+  }
+
+  3% {
+    opacity: 1;
+    scale: 1;
+  }
+
+  14%,
+  100% {
+    opacity: 0;
+    scale: 1.6;
+  }
+}
+
+@keyframes fx-spark {
+  0% {
+    transform: rotate(var(--a)) translateX(0);
+    translate: 0 0;
+    opacity: 0;
+  }
+
+  3% {
+    opacity: 1;
+  }
+
+  22% {
+    transform: rotate(var(--a)) translateX(min(3.6rem, 36cqh));
+    translate: 0 min(0.2rem, 2cqh);
+    opacity: 0.95;
+  }
+
+  36%,
+  100% {
+    transform: rotate(var(--a)) translateX(min(4rem, 40cqh));
+    translate: 0 min(1rem, 8cqh);
+    opacity: 0;
+  }
+}
+
+@keyframes xmas-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
 /* A live dot: something is happening right now */
 @keyframes live-pulse {
   0% {
@@ -2023,6 +2509,17 @@ html[data-motion="reduced"] *::after {
 
 html[data-motion="reduced"]:focus-within {
   scroll-behavior: auto;
+}
+
+/* With motion reduced the themes' moving light is not drawn at all (the Christmas lights stay lit, still) */
+@media (prefers-reduced-motion: reduce) {
+  .fx {
+    display: none;
+  }
+}
+
+html[data-motion="reduced"] .fx {
+  display: none;
 }
 
 /* With motion reduced the crown's glints stay lit instead of flaring and going out */

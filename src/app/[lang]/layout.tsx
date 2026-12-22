@@ -21,6 +21,7 @@ import { SITE } from "@/lib/site";
 import { SiteInfoProvider } from "@/lib/site-info";
 import { artFamilyOf } from "@/lib/theme-art";
 import { ArtFamilyProvider } from "@/lib/theme-art-context";
+import { ThemeFx } from "@/components/theme-fx";
 import { getSiteInfo } from "@/server/public";
 import { getThemeId, THEME_BAR } from "@/server/theme";
 import "../globals.css";
@@ -117,8 +118,10 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
               {t("ข้ามไปยังเนื้อหาหลัก")}
             </a>
             <div className="app-column">
+              {/* The theme's moving light, under everything the column holds */}
+              <ThemeFx theme={theme} />
               <InstallBar />
-              <AppHeader />
+              <AppHeader fx={<ThemeFx theme={theme} place="header" />} />
               <main id="main" tabIndex={-1} className="outline-none">
                 {children}
               </main>

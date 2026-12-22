@@ -12,31 +12,24 @@ import { ART_SET } from "./theme-art-set";
 export const ART_FAMILIES = ["violet", "red", "pink", "green", "blue", "black"] as const;
 export type ArtFamily = (typeof ART_FAMILIES)[number];
 
-/** Each theme's family, by the colour of its ground; the black-and-gold themes take graphite. */
+/**
+ * Each theme's family, by the colour of its ground; the black-and-gold themes take graphite, Christmas the
+ * original red and gold, the New Year graphite and gold. The back office holds the same map (THEME_ART).
+ */
 const FAMILY_OF: Record<ThemeId, ArtFamily> = {
   galaxy: "violet",
-  royal: "violet",
-  vegas: "violet",
   cyber: "violet",
   ruby: "red",
-  onyx: "red",
-  silk: "red",
-  gray: "red",
+  christmas: "red",
+  vegas: "pink",
   pink: "pink",
-  emerald: "green",
   temple: "green",
-  lime: "green",
-  midnight: "blue",
-  sapphire: "blue",
   arena: "blue",
   ocean: "blue",
-  blue: "blue",
   classic: "black",
-  champagne: "black",
-  royalgold: "black",
-  antique: "black",
   modern: "black",
   yellow: "black",
+  newyear: "black",
 };
 
 export const artFamilyOf = (theme: string | null | undefined): ArtFamily => FAMILY_OF[theme as ThemeId] ?? "violet";

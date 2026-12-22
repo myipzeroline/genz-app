@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { UserRound } from "lucide-react";
 import Link from "next/link";
 import { useI18n } from "@/i18n/client";
@@ -13,7 +14,7 @@ import { SITE } from "@/lib/site";
 import { BrandMark } from "./brand-mark";
 import { useSiteInfo } from "@/lib/site-info";
 
-export function AppHeader() {
+export function AppHeader({ fx }: { fx?: ReactNode }) {
   const { member, loaded } = useAppState();
   const { openAuth, openAccount } = useUI();
   const { t, href } = useI18n();
@@ -22,6 +23,8 @@ export function AppHeader() {
 
   return (
     <header className="sticky top-0 z-(--z-header) flex h-16 items-center justify-between gap-3 border-b border-velvet-800 bg-velvet-900 px-4 shadow-[0_0.5rem_1.25rem_oklch(0.04_0.03_var(--velvet-h)/0.5)]">
+      {/* The theme's moving light, under the logo and buttons (drawn by the layout: components/theme-fx) */}
+      {fx}
       {/* The logo gives way first when a long balance needs the room */}
       <Link href={href("/")} className="wordmark -my-2 min-w-0 shrink py-2" aria-label={t("{name} หน้าแรก", { name: brandName })}>
         <BrandMark place="header" eager />
@@ -68,6 +71,8 @@ export function AppHeader() {
           </>
         )}
       </div>
+      {/* A string of lights at its foot, drawn only under the Christmas theme (globals.css) */}
+      <span className="xmas-lights" aria-hidden />
     </header>
   );
 }

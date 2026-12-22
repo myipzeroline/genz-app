@@ -4,6 +4,7 @@ import { JoinOpener } from "@/components/home/join-opener";
 import { GameLobby } from "@/components/home/game-lobby";
 import { PromoCarousel } from "@/components/home/promo-carousel";
 import { JoinCard, MemberWallet, type FirstDepositOffer } from "@/components/home/join-card";
+import { NewYearBanner } from "@/components/home/new-year-banner";
 import { SectionNav } from "@/components/home/section-nav";
 import { SiteAbout } from "@/components/home/site-about";
 import { TransferGames } from "@/components/home/transfer-games";
@@ -16,6 +17,7 @@ import { getI18n, getLocale } from "@/i18n/server";
 import { SITE } from "@/lib/site";
 import { getHomeShelves, getLobby } from "@/server/lobby";
 import { getBanners, getHomeAbout, getPromotions, getRecentWins, getSiteInfo, getTicker, getTournamentBoard, type Promotion } from "@/server/public";
+import { getThemeId } from "@/server/theme";
 
 /** The offer the top of the page leads with: the first live once-per-member deposit bonus open to everyone, if staff switched one on. */
 function firstDepositOffer(promotions: Promotion[]): FirstDepositOffer | null {
@@ -30,7 +32,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HomePage() {
   const { locale, t } = await getI18n();
-  const [banners, wins, providers, site, ticker, board, about, promotions, shelves] = await Promise.all([
+  const [banners, wins, providers, site, ticker, board, about, promotions, shelves, theme] = await Promise.all([
     getBanners(locale),
     getRecentWins(),
     getLobby(),
@@ -40,6 +42,7 @@ export default async function HomePage() {
     getHomeAbout(locale),
     getPromotions(locale),
     getHomeShelves(),
+    getThemeId(),
   ]);
   const brand = site?.brand.name ?? SITE.name;
   return (
@@ -48,6 +51,8 @@ export default async function HomePage() {
       <JoinOpener />
       {/* The page opens like a game portal: the news under the header, staff's offers, the member's wallet, the app games, the games */}
       <WinTicker items={ticker} />
+      {/* Under the New Year theme, the countdown to the new year (then the greeting) */}
+      {theme === "newyear" ? <NewYearBanner /> : null}
       <PromoCarousel banners={banners} />
       <MemberWallet />
       <TransferGames />
