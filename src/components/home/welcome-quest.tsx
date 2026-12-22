@@ -6,7 +6,7 @@ import { useId, useState } from "react";
 import { useI18n } from "@/i18n/client";
 import { cx, formatMoney } from "@/lib/format";
 import { popup } from "@/lib/popup";
-import { sessionEnded, setMember, useAppState } from "@/lib/store";
+import { sessionEnded, setMember, useAppState, type Member } from "@/lib/store";
 import { claimWelcomeAction } from "@/server/actions";
 import { WELCOME_STEPS, type WelcomeStep } from "@/server/rules/activities";
 import { GameIcon, type GameIconName } from "../game-icon";
@@ -27,14 +27,17 @@ const STEPS: Record<WelcomeStep, { icon: GameIconName; to: string }> = {
  * for something, so gold-hemmed; it goes away once claimed or when the member's days run out.
  */
 export function WelcomeQuest() {
+  const { member } = useAppState();
+  // Drawn only once the member has loaded in the browser: the server never renders the card (nor reads a clock for it)
+  return member?.welcome ? <WelcomeCard w={member.welcome} /> : null;
+}
+
+function WelcomeCard({ w }: { w: NonNullable<Member["welcome"]> }) {
   const titleId = useId();
   const { t, href } = useI18n();
-  const { member } = useAppState();
   const [busy, setBusy] = useState(false);
-  // When the card first showed: the days left are counted from it (no clock read while rendering)
+  // When the card first showed: the days left are counted from it
   const [now] = useState(() => Date.now());
-  const w = member?.welcome;
-  if (!w) return null;
 
   const done = WELCOME_STEPS.filter((s) => w.steps[s]).length;
   const all = done === WELCOME_STEPS.length;
@@ -60,7 +63,7 @@ export function WelcomeQuest() {
       popup.reward({
         title: t("ภารกิจต้อนรับสำเร็จ"),
         amount: t("+฿{amount}", { amount: baht(r.data.reward) }),
-        message: w!.turnoverX > 0 ? t("เครดิตเข้ากระเป๋าแล้ว ทำยอดเล่น {x} เท่าก่อนถอน", { x: w!.turnoverX }) : t("เครดิตเข้ากระเป๋าแล้ว"),
+        message: w.turnoverX > 0 ? t("เครดิตเข้ากระเป๋าแล้ว ทำยอดเล่น {x} เท่าก่อนถอน", { x: w.turnoverX }) : t("เครดิตเข้ากระเป๋าแล้ว"),
       });
     } catch {
       popup.error({ title: t("ยังรับรางวัลไม่ได้"), message: t("เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง") });
