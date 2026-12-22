@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomBytes, randomInt, scrypt as scryptCallback, timingSafeEqual, type ScryptOptions } from "node:crypto";
-import { q, q1, run, tolerateMissingTable, touchMember, tx } from "@/server/db";
+import { q, q1, run, tolerateMissingColumn, tolerateMissingTable, touchMember, tx } from "@/server/db";
 import { isBlocked, memberBlocked } from "@/server/blocklist";
 import type { ClientInfo } from "@/server/request";
 
@@ -42,6 +42,10 @@ export const SESSION_COOKIE = process.env.NODE_ENV === "production" ? "__Host-ge
 export const SESSION_TTL = 30 * 86_400_000;
 /** The referral code a /r/<code> link remembers for the sign-up that follows (30 days). */
 export const REF_COOKIE = "genz_ref";
+/** The campaign link a visitor followed last (app/c/[code]), remembered for 30 days for the sign-up that follows. */
+export const CAMPAIGN_COOKIE = "genz_campaign";
+/** A campaign link's code, as the back office makes them (its domain/campaigns.ts): 2 to 24 capitals, digits and inner dashes. */
+export const CAMPAIGN_CODE = /^[A-Z0-9][A-Z0-9-]{0,22}[A-Z0-9]$/;
 const TOUCH_EVERY = 5 * 60_000;
 /** How long a device that lost its session can still be told why. */
 const END_KEPT = 35 * 86_400_000;
@@ -244,6 +248,26 @@ export async function registerMember(input: { phone: string; password: string; r
   } catch (error) {
     if ((error as { errno?: number }).errno === 1062) return { ok: false, error: "phoneTaken" };
     throw error;
+  }
+}
+
+/**
+ * Tag a new member with the campaign link they came by, if it still runs (one put away tags no one). Never in
+ * the way of the sign-up: before the back office's migration 34 made the table and the column, it does nothing.
+ */
+export async function tagCampaign(userId: number, code: string): Promise<void> {
+  if (!CAMPAIGN_CODE.test(code)) return;
+  try {
+    await tolerateMissingTable(
+      () =>
+        tolerateMissingColumn(
+          () => run("UPDATE users u JOIN campaigns c ON c.code = ? AND c.archived_at IS NULL SET u.campaign_id = c.id WHERE u.id = ? AND u.campaign_id IS NULL", code, userId),
+          undefined,
+        ),
+      undefined,
+    );
+  } catch (error) {
+    console.error("[campaign] tag failed:", error instanceof Error ? error.message : error);
   }
 }
 

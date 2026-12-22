@@ -1158,6 +1158,16 @@ const messages: Messages = {
   "อีก {d} วัน {h} ชม. {m} นาที": "{d} days {h} h {m} min to go",
   "อีก {h} ชม. {m} นาที {s} วินาที": "{h} h {m} min {s} s to go",
   "สวัสดีปีใหม่ {year}": "Happy New Year {year}",
+  // components/home/game-lobby.tsx: the member's own games
+  "เล่นล่าสุด": "Played last",
+  "เกมส์โปรด": "Favourites",
+  "เพิ่ม {name} ในเกมส์โปรด": "Add {name} to favourites",
+  "เอา {name} ออกจากเกมส์โปรด": "Remove {name} from favourites",
+  "เพิ่มในเกมส์โปรดแล้ว": "Added to favourites",
+  "เอาออกจากเกมส์โปรดแล้ว": "Removed from favourites",
+  "กดถี่เกินไป รอสักครู่แล้วลองใหม่": "Too many taps. Wait a moment and try again.",
+  "เกมส์โปรดเต็มแล้ว ({n} เกมส์) เอาบางเกมส์ออกก่อน": "Your favourites are full ({n} games). Remove some first.",
+  "บันทึกเกมส์โปรดไม่ได้ในตอนนี้ ลองใหม่อีกครั้ง": "Couldn't save your favourites right now. Please try again.",
 };
 
 export default messages;

@@ -1,7 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { authLog, changePassword, checkLogin, createSession, REF_COOKIE, registerMember, revokeSession } from "@/server/auth";
+import { authLog, CAMPAIGN_COOKIE, changePassword, checkLogin, createSession, REF_COOKIE, registerMember, revokeSession, tagCampaign } from "@/server/auth";
 import { checkIn, claimMission, redeemItem, spinWheel } from "@/server/activities";
 import { cancelDeposit, claimReward, confirmDeposit, createDeposit, redeemVoucher, requestWithdrawal, setBankAccount, attachSlip } from "@/server/finance";
 import { launchGame } from "@/server/games";
@@ -9,6 +9,7 @@ import { isProductId } from "@/lib/game-products";
 import { getLobby, getProviderGames, searchLobby, type FoundGame, type LobbyGame, type LobbyProvider } from "@/server/lobby";
 import { BLOCKED_MESSAGE, memberBlocked } from "@/server/blocklist";
 import { memberState, reviewWait, type MemberState } from "@/server/member";
+import { FAVORITES_MAX, myGames, recordPlay, setFavorite } from "@/server/member-games";
 import { historyPage } from "@/server/history";
 import { historyQuery, type HistoryPage } from "@/lib/history";
 import { limitLocal, limitShared } from "@/server/ratelimit";
@@ -88,8 +89,13 @@ export async function registerAction(input: { phone: string; password: string; r
       : no("ไม่สามารถสมัครด้วยเบอร์นี้ได้ กรุณาติดต่อแอดมิน");
   }
   await authLog("register", r.userId, phone, client);
+  // The advert they came by, if they followed a campaign link in the last 30 days (app/c/[code])
+  const jar = await cookies();
+  const campaign = jar.get(CAMPAIGN_COOKIE)?.value;
+  if (campaign) await tagCampaign(r.userId, campaign);
   await signIn(r.userId, client.ip, client.userAgent);
-  (await cookies()).delete(REF_COOKIE);
+  jar.delete(REF_COOKIE);
+  jar.delete(CAMPAIGN_COOKIE);
   return { ok: true, message: "สมัครสมาชิกสำเร็จ", member: await fresh(r.userId) };
 }
 
@@ -194,10 +200,39 @@ export async function launchGameAction(input: { productId: string; gameCode: str
   const client = await clientInfo();
   const lang = isLocale(input?.lang) ? input.lang : "th";
   const r = await launchGame(userId, productId, code, /Mobi|Android|iPhone|iPad/i.test(client.userAgent ?? ""), lang);
-  if (r.ok) return { ok: true, data: { url: r.url } };
+  if (r.ok) {
+    // To the front of the member's "played last" on the home page (never in the way of the game itself)
+    await recordPlay(userId, productId, code).catch((error) => console.error("[games] recent not saved:", error instanceof Error ? error.message : error));
+    return { ok: true, data: { url: r.url } };
+  }
   if (r.error === "blocked") return no("บัญชีนี้ยังเข้าเล่นไม่ได้ในตอนนี้ กรุณาติดต่อแอดมิน");
   if (r.error === "notFound") return no("ไม่พบเกมส์นี้");
   return no("เข้าเล่นไม่ได้ในตอนนี้ กรุณาลองใหม่อีกครั้ง");
+}
+
+/** The member's own rows on the home page: the games they opened last and their favourites (null: not yet kept). */
+export async function myGamesAction(): Promise<Result<{ recent: FoundGame[]; favorites: FoundGame[] } | null>> {
+  const userId = await member();
+  if (!userId) return signInFirst;
+  return { ok: true, data: await myGames(userId) };
+}
+
+/** Add a game to the member's favourites, or take it off. */
+export async function favoriteGameAction(input: { productId: string; gameCode: string; on: boolean }): Promise<Result<{ on: boolean }>> {
+  const userId = await member();
+  if (!userId) return signInFirst;
+  if (!limitLocal(`favorite:${userId}`, 60, 60_000).ok) return no("กดถี่เกินไป รอสักครู่แล้วลองใหม่");
+  const productId = String(input?.productId ?? "");
+  const code = String(input?.gameCode ?? "")
+    .trim()
+    .slice(0, 120);
+  const on = input?.on === true;
+  if (!isProductId(productId) || !code) return no("ไม่พบเกมส์นี้");
+  // Only a game members can open may be marked (taking a mark off always works, even for a game gone since)
+  if (on && !(await getProviderGames(productId)).some((g) => g.code === code)) return no("ไม่พบเกมส์นี้");
+  const r = await setFavorite(userId, productId, code, on);
+  if (!r.ok) return r.error === "full" ? no("เกมส์โปรดเต็มแล้ว ({n} เกมส์) เอาบางเกมส์ออกก่อน", { n: FAVORITES_MAX }) : no("บันทึกเกมส์โปรดไม่ได้ในตอนนี้ ลองใหม่อีกครั้ง");
+  return { ok: true, data: { on: r.on } };
 }
 
 /* ---------- money ---------- */

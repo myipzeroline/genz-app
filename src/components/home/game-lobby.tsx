@@ -1,8 +1,8 @@
 "use client";
 
-import { ChevronRight, Loader2, Search, Wrench, X } from "lucide-react";
+import { ChevronRight, Heart, Loader2, Search, Wrench, X } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useI18n } from "@/i18n/client";
 import { cx } from "@/lib/format";
@@ -10,7 +10,7 @@ import { optimisable } from "@/lib/game-images";
 import { CATEGORIES, searchKey } from "@/lib/game-products";
 import { refreshMember, useAppState } from "@/lib/store";
 import { useUI } from "@/lib/ui";
-import { launchGameAction, lobbyGamesAction, searchGamesAction } from "@/server/actions";
+import { favoriteGameAction, launchGameAction, lobbyGamesAction, myGamesAction, searchGamesAction } from "@/server/actions";
 import type { FoundGame, LobbyCategory, LobbyGame, LobbyProvider, ProviderShelf } from "@/server/lobby";
 import { GameIcon, type GameIconName } from "../game-icon";
 import { Picture } from "../picture";
@@ -176,6 +176,72 @@ function useLauncher(): Launcher {
   return { busy, start };
 }
 
+type MyGames = { recent: FoundGame[]; favorites: FoundGame[] };
+
+/** The signed-in member's favourites, for every game tile's heart; null for a guest. */
+type Favorites = { has: (productId: string, code: string) => boolean; toggle: (game: FoundGame) => void };
+const FavoritesContext = createContext<Favorites | null>(null);
+
+const keyOf = (productId: string, code: string) => `${productId}:${code}`;
+
+/**
+ * The signed-in member's own games, from the database (member-games): the ones they opened last and their
+ * favourites. Asked again whenever the page comes back into view (back from a game's tab, the game just played
+ * goes to the front). A heart changes at once and is put right if the server says no.
+ */
+function useMyGames(): { mine: MyGames | null; favorites: Favorites | null } {
+  const { t } = useI18n();
+  const { member } = useAppState();
+  const memberId = member?.id ?? null;
+  const [mine, setMine] = useState<{ memberId: number; games: MyGames } | null>(null);
+
+  const reload = useCallback((id: number) => {
+    myGamesAction().then(
+      (r) => {
+        // Null until the database keeps members' games: no rows, and no hearts to press
+        if (r.ok && r.data) setMine({ memberId: id, games: r.data });
+      },
+      () => {},
+    );
+  }, []);
+
+  useEffect(() => {
+    if (memberId === null) return;
+    reload(memberId);
+    const back = () => {
+      if (document.visibilityState === "visible") reload(memberId);
+    };
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, [memberId, reload]);
+
+  // What another member (or a guest) had stays out of sight
+  const games = memberId !== null && mine?.memberId === memberId ? mine.games : null;
+  if (memberId === null || games === null) return { mine: null, favorites: null };
+  const keys = new Set(games.favorites.map((g) => keyOf(g.productId, g.code)));
+  const toggle = (game: FoundGame) => {
+    const key = keyOf(game.productId, game.code);
+    const on = !keys.has(key);
+    setMine((m) =>
+      m && m.memberId === memberId
+        ? { ...m, games: { ...m.games, favorites: on ? [game, ...m.games.favorites] : m.games.favorites.filter((g) => keyOf(g.productId, g.code) !== key) } }
+        : m,
+    );
+    favoriteGameAction({ productId: game.productId, gameCode: game.code, on }).then(
+      (r) => {
+        if (r.ok) toast.success(t(on ? "เพิ่มในเกมส์โปรดแล้ว" : "เอาออกจากเกมส์โปรดแล้ว"));
+        else toast.error(t(r.message, r.vars));
+        reload(memberId);
+      },
+      () => {
+        toast.error(t("เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง"));
+        reload(memberId);
+      },
+    );
+  };
+  return { mine: games, favorites: { has: (productId, code) => keys.has(keyOf(productId, code)), toggle } };
+}
+
 /** Providers shown at first under a category; the rest open with "see all". */
 const FIRST_PROVIDERS = 9;
 
@@ -190,6 +256,7 @@ export function GameLobby({ providers, picks, shelves }: { providers: LobbyProvi
   const tabsId = useId();
   const { t } = useI18n();
   const launcher = useLauncher();
+  const { mine, favorites } = useMyGames();
   // Only the kinds with a provider in them (AMB has no fishing provider of its own, for one), in the usual order.
   const filled = LOBBY_TABS.filter((c) => providers.some((p) => p.category === c));
   const tabs: readonly LobbyCategory[] = filled.length > 0 ? filled : LOBBY_TABS;
@@ -236,8 +303,9 @@ export function GameLobby({ providers, picks, shelves }: { providers: LobbyProvi
     tabRefs.current[i]?.focus();
   };
 
+  const categoryOf = (id: string): LobbyCategory => byId.get(id)?.category ?? "slot";
   return (
-    <>
+    <FavoritesContext.Provider value={favorites}>
       <section id="games" aria-labelledby={titleId} className="scroll-mt-32 pt-5">
         {/* The games' signboard (as on the sister site): the pavilion in the theme's paint, every provider and game counted */}
         <div className="mb-3 px-4">
@@ -255,6 +323,14 @@ export function GameLobby({ providers, picks, shelves }: { providers: LobbyProvi
             {t("รวมทุกค่าย")}
           </SectionHeading>
         </div>
+
+        {/* The member's own games first: back to the one they played last, or a favourite, in one tap */}
+        {mine && mine.recent.length > 0 ? (
+          <GameRow title={t("เล่นล่าสุด")} icon="slot-machine" games={mine.recent} launcher={launcher} categoryOf={categoryOf} className="pt-1 pb-4" />
+        ) : null}
+        {mine && mine.favorites.length > 0 ? (
+          <GameRow title={t("เกมส์โปรด")} icon="crown" games={mine.favorites} launcher={launcher} categoryOf={categoryOf} className="pt-1 pb-4" />
+        ) : null}
 
         {providers.length === 0 ? (
           <p className="panel mx-4 px-5 py-9 text-center leading-relaxed text-pretty text-mist">{t("กำลังเตรียมห้องเล่น อีกสักครู่กลับมาใหม่นะ")}</p>
@@ -328,7 +404,7 @@ export function GameLobby({ providers, picks, shelves }: { providers: LobbyProvi
       </section>
 
       {/* Rows of games that scroll sideways: a mix from the first providers, then each of them on its own */}
-      {picks.length > 0 ? <GameRow title={t("เกมส์แนะนำ")} icon="fire" games={picks} launcher={launcher} categoryOf={(id) => byId.get(id)?.category ?? "slot"} /> : null}
+      {picks.length > 0 ? <GameRow title={t("เกมส์แนะนำ")} icon="fire" games={picks} launcher={launcher} categoryOf={categoryOf} /> : null}
       {shelves.map((shelf) => (
         <GameRow
           key={shelf.provider.id}
@@ -362,7 +438,7 @@ export function GameLobby({ providers, picks, shelves }: { providers: LobbyProvi
           />
         ) : null}
       </Sheet>
-    </>
+    </FavoritesContext.Provider>
   );
 }
 
@@ -375,6 +451,7 @@ function GameRow({
   launcher,
   categoryOf,
   onSeeAll,
+  className,
 }: {
   title: string;
   icon?: GameIconName;
@@ -383,11 +460,13 @@ function GameRow({
   launcher: Launcher;
   categoryOf: (productId: string) => LobbyCategory;
   onSeeAll?: () => void;
+  /** its spacing, when not the rows' usual space above */
+  className?: string;
 }) {
   const { t } = useI18n();
   const titleId = useId();
   return (
-    <section aria-labelledby={titleId} className="pt-8">
+    <section aria-labelledby={titleId} className={className ?? "pt-8"}>
       <div className="flex items-center justify-between gap-3 px-4">
         <h2 id={titleId} className="flex min-w-0 items-center gap-2 font-display text-[1.3125rem] leading-tight text-cream">
           {provider?.image ? (
@@ -487,24 +566,40 @@ function ProviderCard({ provider: p, busy, onOpen }: { provider: LobbyProvider; 
 
 function GameTile({ game, productId, provider, category, launcher }: { game: LobbyGame; productId: string; provider?: string; category: LobbyCategory; launcher: Launcher }) {
   const { t } = useI18n();
+  const favorites = useContext(FavoritesContext);
   const busy = launcher.busy === `${productId}:${game.code}`;
   const name = game.name !== game.code ? game.name : prettyCode(game.code);
+  const fav = favorites?.has(productId, game.code) ?? false;
   return (
-    <button type="button" onClick={() => launcher.start(productId, game.code)} aria-busy={busy || undefined} className="game-tile group">
-      <span className="game-art aspect-square" style={tint(category)}>
-        <span className="absolute inset-0 grid place-items-center">
-          <GameIcon name={TABS[category].icon} size={40} className="size-10 opacity-90" />
+    <div className="relative">
+      <button type="button" onClick={() => launcher.start(productId, game.code)} aria-busy={busy || undefined} className="game-tile group">
+        <span className="game-art aspect-square" style={tint(category)}>
+          <span className="absolute inset-0 grid place-items-center">
+            <GameIcon name={TABS[category].icon} size={40} className="size-10 opacity-90" />
+          </span>
+          {game.image ? <RemoteImage src={game.image} /> : null}
+          {busy ? (
+            <TileNotice tone="cream">
+              <Loader2 className="size-6 animate-spin text-gold-300" aria-label={t("กำลังเข้าเล่น")} />
+            </TileNotice>
+          ) : null}
         </span>
-        {game.image ? <RemoteImage src={game.image} /> : null}
-        {busy ? (
-          <TileNotice tone="cream">
-            <Loader2 className="size-6 animate-spin text-gold-300" aria-label={t("กำลังเข้าเล่น")} />
-          </TileNotice>
-        ) : null}
-      </span>
-      <span className="mt-1.5 line-clamp-2 text-xs leading-snug text-mist group-hover:text-cream">{name}</span>
-      {provider ? <span className="mt-0.5 block truncate text-xs leading-tight text-dust">{provider}</span> : null}
-    </button>
+        <span className="mt-1.5 line-clamp-2 text-xs leading-snug text-mist group-hover:text-cream">{name}</span>
+        {provider ? <span className="mt-0.5 block truncate text-xs leading-tight text-dust">{provider}</span> : null}
+      </button>
+      {/* For a member: the heart that keeps the game in their favourites (a row of its own on the home page) */}
+      {favorites ? (
+        <button
+          type="button"
+          aria-pressed={fav}
+          aria-label={t(fav ? "เอา {name} ออกจากเกมส์โปรด" : "เพิ่ม {name} ในเกมส์โปรด", { name })}
+          onClick={() => favorites.toggle({ ...game, productId, provider: provider ?? "" })}
+          className="fav-toggle"
+        >
+          <Heart aria-hidden />
+        </button>
+      ) : null}
+    </div>
   );
 }
 

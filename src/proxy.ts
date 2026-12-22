@@ -32,6 +32,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Pages only: skip Next internals, API routes, referral links (/r/CODE) and files such as /brand/icon.png
-  matcher: ["/((?!_next|api|r/|.*\\..*).*)"],
+  // Pages only: skip Next internals, API routes, referral links (/r/CODE), campaign links (/c/CODE) and files
+  // such as /brand/icon.png
+  matcher: ["/((?!_next|api|r/|c/|.*\\..*).*)"],
 };
