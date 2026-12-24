@@ -397,7 +397,7 @@ const messages: Messages = {
   "กดครั้งเดียว เข้าเว็บได้ทันที": "One tap and you're in",
   "เพิ่มปุ่มลัด": "Add shortcut",
   "เพิ่มปุ่มลัดไว้หน้าจอ": "Add to your home screen",
-  "กด {more} หรือปุ่มแชร์ {share} ที่แถบด้านล่างของ Safari": "Tap {more} or the Share button {share} in Safari's bottom bar",
+  "กด {more} หรือปุ่มแชร์ {share} ที่แถบด้านล่างของหน้าจอ": "Tap {more} or the Share button {share} in the bar at the bottom of the screen",
   "เลือก “เพิ่มไปยังหน้าจอโฮม” {add}": "Choose “Add to Home Screen” {add}",
   "กด “เพิ่ม” เป็นอันเสร็จ": "Tap “Add” and you're done",
   "กดเมนู {menu} มุมขวาบนของ Chrome": "Tap the menu {menu} at the top right of Chrome",

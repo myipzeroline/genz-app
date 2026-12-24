@@ -99,7 +99,7 @@ function GuideSteps({ guide, onDone }: { guide: Guide; onDone: () => void }) {
   const steps: ReactNode[] =
     guide === "ios"
       ? [
-          rich("กด {more} หรือปุ่มแชร์ {share} ที่แถบด้านล่างของ Safari", {
+          rich("กด {more} หรือปุ่มแชร์ {share} ที่แถบด้านล่างของหน้าจอ", {
             more: glyph(<Ellipsis className="size-4" aria-hidden />),
             share: glyph(<Share className="size-4" aria-hidden />),
           }),
