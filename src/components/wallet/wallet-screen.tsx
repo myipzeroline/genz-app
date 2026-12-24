@@ -16,6 +16,7 @@ import {
   KeyRound,
   Landmark,
   LoaderCircle,
+  LockKeyhole,
   QrCode,
   ShieldCheck,
   Ticket,
@@ -421,6 +422,17 @@ function DepositCard({ member, promotions }: { member: Member; promotions: Promo
   return (
     <Panel>
       <div className="flex flex-col gap-4">
+        {/* Under the credit guard's condition a deposit waits as held credit: said before the member pays */}
+        {member.guard?.condition ? (
+          <p className="flex items-start gap-2 rounded-2xl border border-gold-700/60 bg-velvet-950 p-3 text-sm leading-snug text-mist">
+            <LockKeyhole className="mt-0.5 size-4 shrink-0 text-gold-400" aria-hidden />
+            <span className="text-pretty">
+              {t("คุณติดเงื่อนไขอยู่: ยอดฝากจะเข้า “เครดิตรอเติม” ที่หน้าแรก กดเติมได้เมื่อเครดิตเหลือน้อยกว่า ฿{line}", {
+                line: (member.guard.line / 100).toLocaleString("en-US", { maximumFractionDigits: 2 }),
+              })}
+            </span>
+          </p>
+        ) : null}
         {options.gateway && options.bank ? <MethodPicker value={method} onChange={setPicked} qrLogo={options.gateway.logo} bankCode={options.bank.code} /> : null}
         {method === "gateway" && options.gateway ? (
           <QrDepositForm member={member} limits={options.gateway} amount={amount} setAmount={setAmount} promotionId={promotionId} promoPicker={promoPicker} busy={busy} run={run} />

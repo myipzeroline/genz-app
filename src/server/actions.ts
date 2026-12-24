@@ -15,6 +15,7 @@ import { birthDateOk } from "@/lib/promo-rules";
 import { historyPage } from "@/server/history";
 import { historyQuery, type HistoryPage } from "@/lib/history";
 import { limitLocal, limitShared } from "@/server/ratelimit";
+import { releaseHeld } from "@/server/credit-guard";
 import { clientInfo } from "@/server/request";
 import { clearSessionCookie, currentMemberId, sessionToken, setSessionCookie } from "@/server/session";
 import { getSettings } from "@/server/settings";
@@ -355,6 +356,25 @@ export async function claimAction(from: "cashback" | "affiliate"): Promise<Resul
     vars: { amount: (r.amount / 100).toLocaleString("en-US", { maximumFractionDigits: 2 }) },
     member: await fresh(userId),
   };
+}
+
+/**
+ * "เติมเครดิต": the credit held for the member while they were under the credit guard's condition (deposits, prizes)
+ * into their main balance, once they are free of it (their credit under the line).
+ */
+export async function topUpHeldAction(): Promise<Result> {
+  const userId = await member();
+  if (!userId) return signInFirst;
+  if (!limitLocal(`topup:${userId}`, 10, 60_000).ok) return no("ลองบ่อยเกินไป รอสักครู่");
+  const r = await releaseHeld(userId);
+  const baht = (satang: number) => (satang / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
+  if (!r.ok) {
+    // The screen reads the member's state again after a refusal: the card shows where they stand.
+    if (r.error === "none") return no("ไม่มีเครดิตรอเติม");
+    if (r.credit === null) return no("ตรวจเครดิตในเกมส์ Pussy888 / 918Kiss ไม่ได้ในตอนนี้ ลองใหม่อีกครั้ง");
+    return no("ยังเติมไม่ได้ ต้องมีเครดิตเหลือน้อยกว่า ฿{line} ก่อน (ตอนนี้ ฿{credit})", { line: baht(r.line), credit: baht(r.credit) });
+  }
+  return { ok: true, message: "เติมเครดิต ฿{amount} เข้ายูสแล้ว", vars: { amount: baht(r.amount) }, member: await fresh(userId) };
 }
 
 export async function voucherAction(code: string): Promise<Result> {

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownToLine, ArrowUpFromLine } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, LoaderCircle, LockKeyhole } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useId, useState, type CSSProperties, type FormEvent } from "react";
@@ -8,7 +8,9 @@ import { useI18n } from "@/i18n/client";
 import { cx, formatMoney } from "@/lib/format";
 import { useTier } from "@/lib/levels";
 import { useReveal } from "@/lib/reveal";
-import { totalBalance, useAppState, type Member } from "@/lib/store";
+import { popup } from "@/lib/popup";
+import { refreshMember, sessionEnded, setMember, totalBalance, useAppState, type Member } from "@/lib/store";
+import { topUpHeldAction } from "@/server/actions";
 import { useScene } from "@/lib/theme-art-context";
 import { useUI } from "@/lib/ui";
 import { GameIcon, type GameIconName } from "../game-icon";
@@ -184,6 +186,7 @@ function Wallet({ member }: { member: Member }) {
             </span>
           </div>
         </div>
+        <GuardStrip member={member} />
         <div className="mt-4 grid grid-cols-2 gap-3">
           <Link href={href("/wallet#deposit")} className="btn btn-ruby">
             <ArrowDownToLine className="size-5" aria-hidden />
@@ -195,6 +198,84 @@ function Wallet({ member }: { member: Member }) {
           </Link>
         </div>
       </section>
+    </div>
+  );
+}
+
+/** The member site's words for the condition a member is under, by what put them there. */
+const CONDITION: Record<string, string> = {
+  promotion: "ติดเงื่อนไขโปรโมชั่น",
+  cashback: "ติดเงื่อนไขยอดเสียคืน",
+  activity: "ติดเงื่อนไขกิจกรรม",
+};
+
+/** Satang as baht with its satang only when there are some: 150000 -> "1,500", 50050 -> "500.50". */
+const thb = (satang: number) => formatMoney(satang / 100, satang % 100 === 0 ? 0 : 2);
+
+/**
+ * The credit guard on the wallet card (server/credit-guard): credit held for the member while they were under a
+ * condition (deposits, prizes), which they top up themselves once their credit is under the line, and the condition
+ * they are under. Hidden while there is neither.
+ */
+function GuardStrip({ member }: { member: Member }) {
+  const { t, locale } = useI18n();
+  const [busy, setBusy] = useState(false);
+  const { held, heldTurnover, condition, line } = member.guard ?? { held: 0, heldTurnover: 0, condition: null, line: 0 };
+  if (held <= 0 && !condition) return null;
+  // What put them there (a promotion's title, written in Thai): shown to members reading Thai, or when it has no Thai.
+  const note = condition?.note && (locale === "th" || !/[\u0E00-\u0E7F]/.test(condition.note)) ? condition.note : null;
+
+  async function topUp() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const r = await topUpHeldAction();
+      if (!r.ok) {
+        if (r.login) void sessionEnded();
+        else {
+          popup.error({ title: t("ยังเติมเครดิตไม่ได้"), message: t(r.message, r.vars) });
+          void refreshMember();
+        }
+        return;
+      }
+      setMember(r.member);
+      popup.reward({ title: t("เติมเครดิตแล้ว"), amount: t("+฿{amount}", { amount: String(r.vars?.amount ?? "") }), message: t("พร้อมเล่นทุกค่าย") });
+    } catch {
+      popup.error({ title: t("ยังเติมเครดิตไม่ได้"), message: t("เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง") });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-3 rounded-sm border border-gold-700/60 bg-velvet-950/70 p-3">
+      {held > 0 ? (
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm text-mist">{t("เครดิตรอเติม")}</p>
+            <p className="mt-0.5 text-xl leading-tight font-semibold text-gold-300 tabular-nums">฿{thb(held)}</p>
+            {heldTurnover > 0 ? <p className="text-xs text-dust">{t("เติมแล้วมีเทิร์น ฿{amount}", { amount: thb(heldTurnover) })}</p> : null}
+          </div>
+          <button type="button" onClick={topUp} disabled={busy || condition !== null} className="btn btn-gold shrink-0">
+            {busy ? <LoaderCircle className="size-5 animate-spin" aria-hidden /> : <GameIcon name="coin" size={20} className="size-5" />}
+            {t("เติมเครดิต")}
+          </button>
+        </div>
+      ) : null}
+      {condition ? (
+        <p className={cx("flex items-start gap-2 text-sm leading-snug text-mist", held > 0 && "mt-2.5")}>
+          <LockKeyhole className="mt-0.5 size-4 shrink-0 text-gold-400" aria-hidden />
+          <span className="min-w-0">
+            <span className="font-semibold text-cream">{t(CONDITION[condition.source] ?? "ติดเงื่อนไขอยู่")}</span>
+            {note ? <span className="text-mist"> · {note}</span> : null}
+            <span className="block text-pretty">
+              {held > 0
+                ? t("เติมได้เมื่อเครดิตเหลือน้อยกว่า ฿{line}", { line: thb(line) })
+                : t("ยอดฝากจะเข้าเครดิตรอเติม จนกว่าเครดิตเหลือน้อยกว่า ฿{line}", { line: thb(line) })}
+            </span>
+          </span>
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -1226,6 +1226,25 @@ const messages: Messages = {
   "วันเกิดไม่ถูกต้อง ต้องมีอายุ 18 ปีขึ้นไป": "That birthday isn't valid: you must be 18 or older",
   "ยังบันทึกวันเกิดไม่ได้ในตอนนี้ กรุณาลองใหม่ภายหลัง": "Your birthday can't be saved right now. Please try again later.",
   "คุณกรอกวันเกิดไว้แล้ว ถ้าต้องการแก้ กรุณาติดต่อแอดมิน": "Your birthday is already saved. To change it, contact support.",
+  // the credit guard: server/finance.ts, server/actions.ts, components/home/join-card.tsx, components/wallet/wallet-screen.tsx
+  "ตรวจเครดิตในเกมส์ Pussy888 / 918Kiss ไม่ได้ในตอนนี้ ลองใหม่อีกครั้ง": "We couldn't check your Pussy888 / 918Kiss credit just now. Please try again.",
+  "คุณติดเงื่อนไขอยู่ ต้องมีเครดิตเหลือน้อยกว่า ฿{line} ก่อน จึงจะรับเครดิตเพิ่มได้ (ตอนนี้ ฿{credit})": "You're under a condition: your credit must be under ฿{line} before you can get more (now ฿{credit}).",
+  "ไม่มีเครดิตรอเติม": "There is no credit on hold",
+  "ยังเติมไม่ได้ ต้องมีเครดิตเหลือน้อยกว่า ฿{line} ก่อน (ตอนนี้ ฿{credit})": "Not yet: your credit must be under ฿{line} first (now ฿{credit}).",
+  "เติมเครดิต ฿{amount} เข้ายูสแล้ว": "฿{amount} topped up into your credit",
+  "ติดเงื่อนไขโปรโมชั่น": "Under a promotion's condition",
+  "ติดเงื่อนไขยอดเสียคืน": "Under a cashback condition",
+  "ติดเงื่อนไขกิจกรรม": "Under an activity's condition",
+  "ติดเงื่อนไขอยู่": "Under a condition",
+  "ยังเติมเครดิตไม่ได้": "Can't top up yet",
+  "เติมเครดิตแล้ว": "Credit topped up",
+  "พร้อมเล่นทุกค่าย": "Ready to play every provider",
+  "เครดิตรอเติม": "Credit on hold",
+  "เติมแล้วมีเทิร์น ฿{amount}": "Topped up, it comes with ฿{amount} turnover",
+  "เติมเครดิต": "Top up",
+  "เติมได้เมื่อเครดิตเหลือน้อยกว่า ฿{line}": "You can top up once your credit is under ฿{line}",
+  "ยอดฝากจะเข้าเครดิตรอเติม จนกว่าเครดิตเหลือน้อยกว่า ฿{line}": "Deposits wait as credit on hold until your credit is under ฿{line}",
+  "คุณติดเงื่อนไขอยู่: ยอดฝากจะเข้า “เครดิตรอเติม” ที่หน้าแรก กดเติมได้เมื่อเครดิตเหลือน้อยกว่า ฿{line}": "You're under a condition: deposits go to “Credit on hold” on the home page. You can top it up once your credit is under ฿{line}.",
 };
 
 export default messages;
