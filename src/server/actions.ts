@@ -22,7 +22,8 @@ import { getSettings } from "@/server/settings";
 import { saveSlip } from "@/server/uploads";
 import { q1, run, tolerateMissingColumn } from "@/server/db";
 import { cancelGatewayDeposit, createGatewayDeposit, depositStatus } from "@/server/gateway-deposits";
-import { isLocale } from "@/i18n/config";
+import { DEFAULT_LOCALE, isLocale } from "@/i18n/config";
+import { getSiteInfo } from "@/server/public";
 import { cleanSubscription, dropDevice, pushPublicKey, saveDevice } from "@/server/push";
 import { SITE } from "@/lib/site";
 import { isTransferGameId, MIN_MOVE_BAHT, parseMoveBaht, readTransferGames } from "@/lib/transfer-games";
@@ -69,7 +70,7 @@ async function signIn(userId: number, ip: string | null, userAgent: string | nul
   await setSessionCookie(session.token, session.expiresAt);
 }
 
-export async function registerAction(input: { phone: string; password: string; referral?: string }): Promise<Result> {
+export async function registerAction(input: { phone: string; password: string; referral?: string; source?: number | null }): Promise<Result> {
   const phone = String(input?.phone ?? "").replace(/\D/g, "");
   const password = String(input?.password ?? "");
   if (!PHONE.test(phone)) return no("เบอร์มือถือต้องมี 10 หลัก ขึ้นต้นด้วย 06, 08 หรือ 09", undefined, "phone");
@@ -85,7 +86,14 @@ export async function registerAction(input: { phone: string; password: string; r
     return no("ไม่พบรหัสผู้แนะนำนี้ ตรวจสอบอีกครั้ง หรือเว้นว่างไว้", undefined, "referral");
   }
   const referral = typed || (await cookies()).get(REF_COOKIE)?.value || null;
-  const r = await registerMember({ phone, password, refCode: referral });
+  // Where they heard of the site: one of the sources staff keep, required while staff ask for one and there are any.
+  const sourceId = Number.isInteger(input?.source) && Number(input?.source) > 0 ? Number(input?.source) : null;
+  // Only the ids matter here, so any language's list will do: the page's language (next/root-params) can't be read
+  // in a server action at all.
+  const sources = (await getSiteInfo(DEFAULT_LOCALE))?.sources ?? [];
+  if (sourceId !== null && !sources.some((x) => x.id === sourceId)) return no("ตัวเลือกนี้ใช้ไม่ได้แล้ว เลือกอีกครั้ง", undefined, "source");
+  if (sourceId === null && site.sourceRequired !== false && sources.length > 0) return no("เลือกว่ารู้จักเราจากที่ไหน", undefined, "source");
+  const r = await registerMember({ phone, password, refCode: referral, sourceId });
   if (!r.ok) {
     return r.error === "phoneTaken"
       ? no("เบอร์นี้สมัครแล้ว กรุณาเข้าสู่ระบบ", undefined, "phone")

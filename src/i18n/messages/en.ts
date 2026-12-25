@@ -1256,6 +1256,11 @@ const messages: Messages = {
   "เติมได้เมื่อเครดิตเหลือน้อยกว่า ฿{line}": "You can top up once your credit is under ฿{line}",
   "ยอดฝากจะเข้าเครดิตรอเติม จนกว่าเครดิตเหลือน้อยกว่า ฿{line}": "Deposits wait as credit on hold until your credit is under ฿{line}",
   "คุณติดเงื่อนไขอยู่: ยอดฝากจะเข้า “เครดิตรอเติม” ที่หน้าแรก กดเติมได้เมื่อเครดิตเหลือน้อยกว่า ฿{line}": "You're under a condition: deposits go to “Credit on hold” on the home page. You can top it up once your credit is under ฿{line}.",
+  // sign-up sources (the back office's Sign-up sources page)
+  "เลือกว่ารู้จักเราจากที่ไหน": "Tell us where you heard of us",
+  "ตัวเลือกนี้ใช้ไม่ได้แล้ว เลือกอีกครั้ง": "That choice is no longer available. Pick again.",
+  "รู้จักเราจากที่ไหน": "Where did you hear of us?",
+  "รู้จักเราจากที่ไหน (ไม่บังคับ)": "Where did you hear of us? (optional)",
 };
 
 export default messages;

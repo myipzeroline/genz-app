@@ -3,6 +3,7 @@ import { isBirthdayScope, timeWindow, type BirthdayScope } from "@/lib/promo-rul
 import { pushPublicKey } from "./push";
 import { cacheLife, cacheTag } from "next/cache";
 import { isImageRef } from "@/lib/media-ref";
+import { readSourceI18n, sourceName } from "@/lib/signup-sources";
 import { json, q } from "@/server/db";
 import { addDays, dayKey } from "@/server/rules/time";
 import { readSettings } from "@/server/settings";
@@ -216,17 +217,34 @@ function transferGamesFor(v: unknown): Record<TransferGameId, TransferGameInfo> 
   return out;
 }
 
+/** The sign-up sources members may pick (the back office's Sign-up sources page), named in `locale`. Before migration 39: none. */
+async function signupSourcesFor(locale: Locale): Promise<{ id: number; name: string }[]> {
+  try {
+    const rows = await q<{ id: number; name: string; i18n: string | null }>(
+      "SELECT id, name, i18n FROM signup_sources WHERE archived_at IS NULL AND active = 1 ORDER BY sort, id",
+    );
+    return rows.map((r) => ({ id: Number(r.id), name: sourceName({ name: r.name, i18n: readSourceI18n(r.i18n) }, locale) }));
+  } catch (error) {
+    if ((error as { errno?: number }).errno === 1146) return [];
+    throw error;
+  }
+}
+
 /** Settings a screen needs, safe to send to every visitor. Money in satang. */
 export async function getSiteInfo(locale: Locale) {
   "use cache";
   cacheTag("settings");
   cacheLife("minutes");
   try {
-    const [s, brand, gateways] = await Promise.all([readSettings(), readBrand(locale), publicGateways()]);
+    const [s, brand, gateways, sources] = await Promise.all([readSettings(), readBrand(locale), publicGateways(), signupSourcesFor(locale)]);
     const a = s.activities;
     return {
       brand,
       lineId: s.site.lineId,
+      /** where members may say they heard of the site when they sign up, in the visitor's language */
+      sources,
+      /** picking one is required (while there are any) */
+      sourceRequired: s.site.sourceRequired !== false,
       phone: s.site.phone,
       announcement: (locale !== "th" && s.site.announcementI18n?.[wordsIn(locale, (l) => s.site.announcementI18n?.[l]?.trim())]?.trim()) || s.site.announcement,
       registrationOpen: s.site.registrationOpen,

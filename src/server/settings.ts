@@ -38,6 +38,8 @@ export interface SiteSettings {
   demoMode: boolean;
   otpRequired: boolean;
   registrationOpen: boolean;
+  /** a member must say where they heard of the site (a sign-up source) to sign up, while there are any */
+  sourceRequired: boolean;
   lineId: string;
   phone: string;
   announcement: string;
@@ -62,6 +64,7 @@ const DEFAULTS = {
     demoMode: false,
     otpRequired: false,
     registrationOpen: true,
+    sourceRequired: true,
     lineId: "@pussykh",
     phone: "02-000-0000",
     announcement: "",
