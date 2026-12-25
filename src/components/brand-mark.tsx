@@ -31,11 +31,13 @@ export function BrandMark({ place, eager }: { place: keyof typeof SIZES; eager?:
   const name = brand?.hideName ? null : (brand?.name ?? (uploaded ? null : SITE.name));
 
   return (
-    <span className="inline-flex min-w-0 items-center gap-2">
+    <span className="inline-flex max-w-full min-w-0 items-center gap-2">
       {/* The name is read out once: from the text when it shows, else from the picture */}
       {uploaded ? (
+        // Shrinks with the room the header leaves it (min-w-0), scaled whole and held to the left, rather than
+        // spilling under the language and sign-in buttons when their words are long (Burmese) or the phone narrow.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={uploaded} alt={name ? "" : (brand?.name ?? "")} className={`${size.uploaded} w-auto max-w-44 object-contain`} />
+        <img src={uploaded} alt={name ? "" : (brand?.name ?? "")} className={`${size.uploaded} w-auto min-w-0 max-w-44 object-contain object-left`} />
       ) : (
         <Image src={logo} alt={name ? "" : (brand?.name ?? SITE.name)} sizes={`${size.width}px`} preload={eager} draggable={false} className={cx("block shrink-0", size.builtIn)} />
       )}

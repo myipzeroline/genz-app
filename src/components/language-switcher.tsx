@@ -15,6 +15,8 @@ const LANGUAGE_NAMES: Record<Locale, string> = {
   en: "ภาษาอังกฤษ",
   lo: "ภาษาลาว",
   km: "ภาษาเขมร",
+  my: "ภาษาพม่า",
+  zh: "ภาษาจีน",
 };
 
 /** The proxy sends unprefixed URLs to this language from now on. */
@@ -23,7 +25,7 @@ function rememberLocale(locale: Locale) {
 }
 
 /**
- * Compact header control: the language icon and the current language in its own script (ไทย, ខ្មែរ, ລາວ),
+ * Compact header control: the language icon and the current language in its own script (ไทย, ខ្មែរ, ລາວ, မြန်မာ, 中文),
  * so a Thai or Khmer visitor sees at a glance that the site speaks theirs. English shows its code.
  */
 export function LanguageButton() {
@@ -38,7 +40,7 @@ export function LanguageButton() {
     >
       <Languages className="size-4 text-gold-400" aria-hidden />
       {/* On a narrow phone the header also carries sign-in and sign-up: the globe alone says "language" there */}
-      <span lang={locale} className="max-[399px]:sr-only">
+      <span lang={LOCALE_INFO[locale].tag} className="max-[399px]:sr-only">
         {locale === "en" ? LOCALE_INFO[locale].code : LOCALE_INFO[locale].native}
       </span>
     </button>
@@ -67,7 +69,7 @@ export function LanguageSheet() {
                */}
               <a
                 href={localizePath(locale, path)}
-                hrefLang={locale}
+                hrefLang={LOCALE_INFO[locale].tag}
                 aria-current={active ? "true" : undefined}
                 onClick={(event) => {
                   if (active) {
@@ -94,7 +96,7 @@ export function LanguageSheet() {
                   {LOCALE_INFO[locale].code}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span lang={locale} className={cx("block text-lg leading-snug font-semibold", active ? "text-gold-300" : "text-cream")}>
+                  <span lang={LOCALE_INFO[locale].tag} className={cx("block text-lg leading-snug font-semibold", active ? "text-gold-300" : "text-cream")}>
                     {native}
                   </span>
                   {!active && name !== native ? <span className="block text-sm text-mist">{name}</span> : null}

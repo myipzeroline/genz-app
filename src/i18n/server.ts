@@ -8,6 +8,8 @@ const LOADERS: Record<Exclude<Locale, "th">, () => Promise<Messages>> = {
   en: () => import("./messages/en").then((module) => module.default),
   lo: () => import("./messages/lo").then((module) => module.default),
   km: () => import("./messages/km").then((module) => module.default),
+  my: () => import("./messages/my").then((module) => module.default),
+  zh: () => import("./messages/zh").then((module) => module.default),
 };
 
 /** Locale of the current request: the [lang] root segment. */

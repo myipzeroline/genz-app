@@ -424,6 +424,8 @@ const messages: Messages = {
   "ภาษาอังกฤษ": "English",
   "ภาษาลาว": "Lao",
   "ภาษาเขมร": "Khmer",
+  "ภาษาพม่า": "Burmese",
+  "ภาษาจีน": "Chinese",
   "เปลี่ยนภาษา": "Change language",
   "เลือกภาษา": "Choose language",
   // components/login-popup.tsx

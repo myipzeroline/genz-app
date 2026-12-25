@@ -13,8 +13,9 @@ import { liveMissions, placings, tournamentWeek } from "@/server/rules/activitie
 import { providerOf } from "@/server/payments/providers";
 import { gatewayLogoSrc } from "@/server/gateway-deposits";
 import { parseTesters } from "@/server/payments/rules";
-import { interleave, liveNotes, mixNotes, noteText, quickness, tickerNotes } from "@/server/rules/ticker";
-import { hasContent, liveSlides, popupStamp, readLoginPopup, slideWords } from "@/server/rules/login-popup";
+import { interleave, liveNotes, mixNotes, noteText, quickness, tickerNotes, type TickerNote } from "@/server/rules/ticker";
+import { hasContent, liveSlides, popupStamp, readLoginPopup, slideWords, type PopupSlide } from "@/server/rules/login-popup";
+import type { Locale } from "@/i18n/config";
 
 /**
  * What every visitor sees, cached for a minute: banners, promotions, the site's contact details and
@@ -22,10 +23,26 @@ import { hasContent, liveSlides, popupStamp, readLoginPopup, slideWords } from "
  * back office; a change shows here within the cache time.
  */
 
-type Locale = "th" | "en" | "lo" | "km";
 type Texts = Record<string, Record<string, string>>;
 
-const pick = (i18n: Texts, locale: Locale, key: string, thai: string) => (locale !== "th" && i18n[locale]?.[key]?.trim()) || thai;
+/**
+ * Where staff wrote nothing in a visitor's language, Burmese and Chinese visitors read the English (the back
+ * office has no Chinese fields, and few Burmese or Chinese players read Thai), everyone else the Thai.
+ */
+const FALLBACK: Partial<Record<Locale, Locale>> = { my: "en", zh: "en" };
+
+const pick = (i18n: Texts, locale: Locale, key: string, thai: string) => {
+  if (locale === "th") return thai;
+  const second = FALLBACK[locale];
+  return i18n[locale]?.[key]?.trim() || (second && i18n[second]?.[key]?.trim()) || thai;
+};
+
+/** The language staff's words are read in: the visitor's where staff wrote it, else as FALLBACK says. */
+const wordsIn = (locale: Locale, written: (l: string) => unknown): Locale => (written(locale) ? locale : (FALLBACK[locale] ?? locale));
+/** A ticker message (rules/ticker's noteText, kept identical to the back office's, so the fallback is chosen here) */
+const noteIn = (n: TickerNote, locale: Locale) => noteText(n, wordsIn(locale, (l) => (n.i18n as Record<string, string | undefined>)[l]?.trim()));
+/** A popup slide's words (rules/login-popup's slideWords, likewise) */
+const slideIn = (s: PopupSlide, locale: Locale) => slideWords(s, wordsIn(locale, (l) => (s.i18n as Record<string, unknown>)[l]));
 
 export interface Banner {
   id: number;
@@ -175,7 +192,7 @@ function loginPopupFor(stored: unknown, locale: Locale) {
   if (slides.length === 0) return null;
   return {
     stamp: popupStamp(slides),
-    slides: slides.map((s) => ({ id: s.id, image: s.image, width: s.width, height: s.height, href: s.href, ...slideWords(s, locale) })),
+    slides: slides.map((s) => ({ id: s.id, image: s.image, width: s.width, height: s.height, href: s.href, ...slideIn(s, locale) })),
   };
 }
 
@@ -211,7 +228,7 @@ export async function getSiteInfo(locale: Locale) {
       brand,
       lineId: s.site.lineId,
       phone: s.site.phone,
-      announcement: (locale !== "th" && s.site.announcementI18n?.[locale]?.trim()) || s.site.announcement,
+      announcement: (locale !== "th" && s.site.announcementI18n?.[wordsIn(locale, (l) => s.site.announcementI18n?.[l]?.trim())]?.trim()) || s.site.announcement,
       registrationOpen: s.site.registrationOpen,
       /** bank codes members may pick when linking their account, in the back office's order */
       banks: memberBanks(s.banks),
@@ -327,7 +344,7 @@ export async function getTicker(locale: Locale): Promise<TickerItem[]> {
     const s = await readSettings();
     const t = s.ticker;
     const since = now - t.hours * 3_600_000;
-    const notes: TickerItem[] = liveNotes(tickerNotes(t, s.site), now).map((n) => ({ id: `n-${n.id}`, kind: "note", text: noteText(n, locale) }));
+    const notes: TickerItem[] = liveNotes(tickerNotes(t, s.site), now).map((n) => ({ id: `n-${n.id}`, kind: "note", text: noteIn(n, locale) }));
     type Row = { id: number; amount: number; phone: string | null; at: number; took: number | null };
     const [testers, withdrawals, deposits, spins, redeemed] = await Promise.all([
       tickerRows("testers", () => q<{ testers: string | null }>("SELECT testers FROM payment_gateways WHERE testers IS NOT NULL AND testers <> ''")),
@@ -456,7 +473,8 @@ const BRAND_FILE = /^brand-[a-z0-9-]{1,34}\.(webp|png)$/;
 /** The branding text staff wrote in this language, else the Thai one; null where they wrote none. */
 function brandText(v: unknown, locale: Locale): string | null {
   const t = (typeof v === "object" && v !== null ? (v as Record<string, unknown>) : {}) as Record<string, unknown>;
-  const s = (locale !== "th" && typeof t[locale] === "string" && (t[locale] as string).trim()) || (typeof t.th === "string" && t.th.trim()) || "";
+  const text = (l: Locale | undefined) => (l && typeof t[l] === "string" && (t[l] as string).trim()) || "";
+  const s = (locale !== "th" && (text(locale) || text(FALLBACK[locale]))) || text("th");
   return s || null;
 }
 

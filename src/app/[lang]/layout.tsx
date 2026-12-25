@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Anuphan, Kanit, Kantumruy_Pro, Noto_Sans_Lao_Looped } from "next/font/google";
+import { Anuphan, Kanit, Kantumruy_Pro, Noto_Sans_Lao_Looped, Noto_Sans_Myanmar } from "next/font/google";
 import { AppHeader } from "@/components/app-header";
 import { AppToaster } from "@/components/app-toaster";
 import { GamePopupHost } from "@/components/game-popup";
@@ -45,15 +45,18 @@ const kanit = Kanit({
 });
 
 /*
- * Lao and Khmer faces sit behind Anuphan and Kanit in the font stacks. Their @font-face rules carry a
- * unicode-range, so a phone only downloads them when Lao or Khmer text is on screen: no preload.
+ * Lao, Khmer and Burmese faces sit behind Anuphan and Kanit in the font stacks. Their @font-face rules carry
+ * a unicode-range, so a phone only downloads them when that script is on screen: no preload.
  * Looped Lao reads like the Phetsarath/Saysettha faces Lao readers know; Kantumruy Pro is the Khmer
- * text face Cambodian phones show every day.
+ * text face Cambodian phones show every day; Noto Sans Myanmar is the Unicode Burmese face Myanmar phones
+ * carry. Chinese uses the phone's own Simplified Chinese face (PingFang SC, Noto Sans CJK SC, Microsoft
+ * YaHei; see --font-sans): a webfont would be megabytes for the same letters.
  */
 const laoText = Noto_Sans_Lao_Looped({ subsets: ["lao"], variable: "--font-lao", display: "swap", preload: false });
 const khmerText = Kantumruy_Pro({ subsets: ["khmer"], variable: "--font-khmer", display: "swap", preload: false });
+const myanmarText = Noto_Sans_Myanmar({ subsets: ["myanmar"], weight: ["400", "600", "700"], variable: "--font-myanmar", display: "swap", preload: false });
 
-const fontVariables = [anuphan, kanit, laoText, khmerText].map((font) => font.variable).join(" ");
+const fontVariables = [anuphan, kanit, laoText, khmerText, myanmarText].map((font) => font.variable).join(" ");
 
 export async function generateStaticParams() {
   return LOCALES.map((lang) => ({ lang }));
@@ -101,7 +104,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
   const [messages, siteInfo, theme] = await Promise.all([getMessages(locale), getSiteInfo(locale), getThemeId()]);
 
   return (
-    <html lang={locale} className={fontVariables} data-theme={theme} data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html lang={LOCALE_INFO[locale].tag} className={fontVariables} data-theme={theme} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: MOTION_INIT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: INSTALL_INIT_SCRIPT }} />

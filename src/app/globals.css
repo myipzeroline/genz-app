@@ -48,9 +48,10 @@
   --color-line-green: oklch(0.72 0.19 148);
   --color-line-ink: oklch(0.22 0.06 150);
 
-  /* Thai and Latin come from Anuphan (text) and Kanit (titles, numbers, buttons); Lao and Khmer glyphs fall through to their own faces */
-  --font-sans: var(--font-anuphan), var(--font-lao), var(--font-khmer), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-kanit), var(--font-lao), var(--font-khmer), var(--font-anuphan), sans-serif;
+  /* Thai and Latin come from Anuphan (text) and Kanit (titles, numbers, buttons); Lao, Khmer and Burmese glyphs fall
+     through to their own faces, Chinese to the phone's (--font-cjk) */
+  --font-sans: var(--font-anuphan), var(--font-lao), var(--font-khmer), var(--font-myanmar), var(--font-cjk), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-kanit), var(--font-lao), var(--font-khmer), var(--font-myanmar), var(--font-anuphan), var(--font-cjk), sans-serif;
 
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
@@ -69,6 +70,8 @@
  * the look of PussyMobi, the site this one was copied from.
  */
 :root {
+  /* Chinese: the phone's own Simplified Chinese faces (no webfont): Apple's, Android's, then Windows' */
+  --font-cjk: "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei";
   --velvet-h: 18;
   --velvet-c: 1;
   --velvet-l: 0;
@@ -468,10 +471,11 @@
     letter-spacing: 0;
   }
 
-  /* Khmer stacks consonants under the line and Lao carries tall vowels: their titles need more room
-     between lines than Thai does, or the marks of one line touch the next. */
+  /* Khmer stacks consonants under the line, Lao carries tall vowels and Burmese both: their titles need more
+     room between lines than Thai does, or the marks of one line touch the next. */
   :lang(km) :is(h1, h2, h3, .font-display),
-  :lang(lo) :is(h1, h2, h3, .font-display) {
+  :lang(lo) :is(h1, h2, h3, .font-display),
+  :lang(my) :is(h1, h2, h3, .font-display) {
     line-height: 1.5;
   }
 
