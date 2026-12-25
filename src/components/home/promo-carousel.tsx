@@ -127,9 +127,10 @@ export function PromoCarousel({ banners }: { banners: Banner[] }) {
       }}
     >
       <div className="relative">
+        {/* A size container, so each slide's height and heading can follow its width (cqi) */}
         <div
           ref={viewportRef}
-          className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-2xl shadow-[0_1rem_2rem_oklch(0.05_0.03_var(--velvet-h)/0.5)]"
+          className="no-scrollbar @container flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-2xl shadow-[0_1rem_2rem_oklch(0.05_0.03_var(--velvet-h)/0.5)]"
         >
           {slides.map((slide, i) => (
             <Slide key={slide.id} slide={slide} position={i} total={slides.length} animate={i === index && !userPaused}>
@@ -233,10 +234,10 @@ function Slide({
       aria-roledescription={t("สไลด์")}
       aria-label={t("{n} จาก {total}", { n: position + 1, total })}
       data-tone={slide.tone}
-      // 2:1, or taller when the words need it: clip rather than hidden, so the box can grow to its content,
-      // and the rest of the row stretches to match. (A min-height here would stop that growth, so PussyMobi's
-      // 12rem floor sits on the words' column below.)
-      className="promo relative aspect-[2/1] w-full shrink-0 snap-center snap-always overflow-clip"
+      // At least 2:1 (half the carousel's width) and PussyMobi's 12rem, taller when the words need it, and the
+      // rest of the row stretches to match. A min-height, not aspect-ratio: Safari will not grow an
+      // aspect-ratio box that clips, so the words ran past the frame and the button out of sight.
+      className="promo relative flex min-h-[max(12rem,50cqi)] w-full shrink-0 snap-center snap-always overflow-clip"
     >
       {slide.image ? (
         // Uploaded in the back office; served by /media from the shared database.
@@ -260,9 +261,12 @@ function Slide({
         />
       </div>
 
-      <div className="relative flex min-h-[max(100%,12rem)] max-w-[60%] flex-col justify-center gap-1.5 py-4 pr-2 pl-5" aria-hidden>
+      <div className="relative flex w-[60%] flex-col justify-center gap-1.5 py-4 pr-2 pl-5" aria-hidden>
         {slide.tag ? <span className="w-fit rounded-full bg-gold-400 px-2.5 py-0.5 text-xs font-semibold text-gold-ink">{t(slide.tag)}</span> : null}
-        <p className="gold-type line-clamp-2 font-display text-[1.375rem] leading-[1.2] font-bold">
+        {/* The heading's size follows the slide's width, so a narrow phone keeps it to two lines. It is not
+            line-clamped: Safari miscounts a clamped block's lines around an inline-block (a false "…" after
+            the bracketed phrase, or a third line). The words staff write are all shown; the slide grows. */}
+        <p className="gold-type font-display text-[clamp(1.125rem,5.5cqi,1.375rem)] leading-[1.2] font-bold">
           {/* Thai breaks between words, so "ครบทุกสนาม [จบในเว็บเดียว]" could leave "จบใน" behind on the first line */}
           {slide.heading.split(/(\[[^\]]*\])/).map((part, i) =>
             part.startsWith("[") && part.endsWith("]") ? (
@@ -274,8 +278,9 @@ function Slide({
             ),
           )}
         </p>
-        <p className="text-sm leading-snug text-cream">{t(slide.body)}</p>
-        <span className="mt-1 inline-flex w-fit items-center gap-1 rounded-full bg-cream px-3 py-1 text-[0.8125rem] font-semibold text-ruby-800">
+        {/* Staff may write up to 140 characters: three lines at most, so the offer stays a banner */}
+        <p className="line-clamp-3 text-sm leading-snug text-cream">{t(slide.body)}</p>
+        <span className="mt-1 inline-flex w-fit max-w-full items-center gap-1 rounded-full bg-cream px-3 py-1 text-[0.8125rem] font-semibold text-ruby-800">
           {t(slide.cta)}
           <ChevronRight className="size-3.5" aria-hidden />
         </span>

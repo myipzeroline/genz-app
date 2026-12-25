@@ -3,7 +3,7 @@
 import { Check } from "lucide-react";
 import type { ArtName } from "@/lib/theme-art";
 import { ArtImage } from "@/lib/theme-art-context";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useI18n } from "@/i18n/client";
 import { cx, formatMoney } from "@/lib/format";
 import { useTier } from "@/lib/levels";
@@ -66,8 +66,8 @@ export interface ActivityCard {
   title: string;
   art: ArtName;
   status: string;
-  /** a second line (the wide card) */
-  sub?: string;
+  /** what the activity gives, in the back office's own figures (lit gold), under the title */
+  sub?: ReactNode;
   tone: Tone;
   wide?: boolean;
 }
@@ -75,6 +75,12 @@ export interface ActivityCard {
 /** Satang as whole baht: 300000 → "฿3,000" */
 const baht = (satang: number) => `฿${formatMoney(Math.round(satang / 100), 0)}`;
 const count = (n: number) => n.toLocaleString("en-US");
+/** Basis points as members read a rate: 80 → "0.8%" */
+const percent = (bp: number) => `${Math.round(bp) / 100}%`;
+/** A figure to win or earn, gold like every prize figure on the site */
+const gold = (figure: string) => (
+  <span className="font-semibold text-gold-300 tabular-nums">{figure}</span>
+);
 
 /**
  * The cards of the activities running now, in the order members know them from the page, each with where
@@ -88,14 +94,24 @@ export function useActivityCards(
   const site = useSiteInfo();
   const { member } = useAppState();
   const tier = useTier(member);
-  const { t } = useI18n();
+  const { t, rich } = useI18n();
   const now = useClockSeconds(clock && !!board);
   const cards: ActivityCard[] = [];
   const off = t("ปิดชั่วคราว");
 
   const wheel = site?.wheel;
   if (wheel && wheel.prizes.length >= 2) {
-    const card = { id: "wheel", title: t("กงล้อนำโชค"), art: "wheel" } as const;
+    const top = Math.max(...wheel.prizes);
+    const card = {
+      id: "wheel",
+      title: t("กงล้อนำโชค"),
+      art: "wheel",
+      // the wheel's top prize, while it turns
+      sub:
+        wheel.enabled && top > 0
+          ? rich("รางวัลใหญ่ {amount}", { amount: gold(baht(top)) })
+          : undefined,
+    } as const;
     const spinsLeft =
       member && wheel.dailyLimit > 0
         ? Math.max(0, wheel.dailyLimit - member.wheel.spinsToday)
@@ -124,10 +140,19 @@ export function useActivityCards(
 
   const checkin = site?.checkin ?? DEFAULT_ACTIVITIES.checkin;
   {
+    const round = checkin.rewards.reduce((sum, n) => sum + n, 0);
     const card = {
       id: "checkin",
       title: t("เช็คอินรายวัน"),
       art: "calendar",
+      // a whole round's points
+      sub:
+        checkin.enabled && round > 0
+          ? rich("{days} วัน รวม {n} แต้ม", {
+              days: count(checkin.rewards.length),
+              n: gold(count(round)),
+            })
+          : undefined,
     } as const;
     const c = member?.checkin;
     if (!checkin.enabled) cards.push({ ...card, status: off, tone: "off" });
@@ -150,10 +175,19 @@ export function useActivityCards(
 
   const missions = site?.missions ?? [];
   if (missions.length > 0) {
+    const points = missions.reduce((sum, m) => sum + m.points, 0);
     const card = {
       id: "missions",
       title: t("ภารกิจวันนี้"),
       art: "chest",
+      // the day's missions, all done
+      sub:
+        points > 0
+          ? rich("ทำครบ {count} ภารกิจ รับ {n} แต้ม", {
+              count: count(missions.length),
+              n: gold(count(points)),
+            })
+          : undefined,
     } as const;
     if (!member)
       cards.push({ ...card, status: t("ทำภารกิจ รับแต้มเพิ่ม"), tone: "idle" });
@@ -188,15 +222,24 @@ export function useActivityCards(
 
   const shop = site?.shop;
   if (shop?.enabled && shop.items.length > 0) {
+    const first = shop.items.reduce((a, b) => (b.points < a.points ? b : a));
     const card = {
       id: "shop",
       title: t("แลกแต้มเป็นเครดิต"),
       art: "gifts",
+      // the first trade within reach
+      sub:
+        first.credit > 0
+          ? rich("{points} แต้ม แลกได้ {amount}", {
+              points: gold(count(first.points)),
+              amount: gold(baht(first.credit)),
+            })
+          : undefined,
     } as const;
     if (!member)
       cards.push({ ...card, status: t("สะสมแต้มแลกเครดิต"), tone: "idle" });
     else {
-      const cheapest = Math.min(...shop.items.map((i) => i.points));
+      const cheapest = first.points;
       const underLimit =
         shop.perMemberDaily <= 0 || member.shop.mineToday < shop.perMemberDaily;
       const deposited =
@@ -212,11 +255,32 @@ export function useActivityCards(
 
   if (site?.levels) {
     const card = { id: "vip", title: t("ระดับ VIP"), art: "crown" } as const;
+    const best = Math.max(...site.levels.tiers.map((x) => x.cashbackBp));
     if (!tier)
-      cards.push({ ...card, status: t("เลื่อนระดับ รับโบนัส"), tone: "idle" });
+      cards.push({
+        ...card,
+        // the weekly cashback of the top level
+        sub:
+          best > 0
+            ? rich("คืนยอดเสียสูงสุด {rate}", { rate: gold(percent(best)) })
+            : undefined,
+        status: t("เลื่อนระดับ รับโบนัส"),
+        tone: "idle",
+      });
     else
       cards.push({
         ...card,
+        // the next level's bonus, else the cashback the member's level pays
+        sub:
+          tier.next && tier.next.bonus > 0
+            ? rich("เลื่อนระดับ รับโบนัส {amount}", {
+                amount: gold(baht(tier.next.bonus)),
+              })
+            : tier.tier.cashbackBp > 0
+              ? rich("คืนยอดเสีย {rate}", {
+                  rate: gold(percent(tier.tier.cashbackBp)),
+                })
+              : undefined,
         status: tier.next
           ? `${tier.tier.name} → ${tier.next.name}`
           : t("{tier} สูงสุดแล้ว", { tier: tier.tier.name }),
@@ -226,10 +290,18 @@ export function useActivityCards(
 
   const rate = site?.rewards.aff1Bp ?? 0;
   if (rate > 0) {
+    const second = site?.rewards.aff2Bp ?? 0;
     cards.push({
       id: "referral",
       title: t("ชวนเพื่อน รับค่าคอม"),
       art: "megaphone",
+      // the second tier: friends of friends
+      sub:
+        second > 0
+          ? rich("รับเพิ่ม {rate} จากเพื่อนของเพื่อน", {
+              rate: gold(percent(second)),
+            })
+          : t("จ่ายค่าคอมเข้ากระเป๋าทุกวัน"),
       status:
         member && member.invited > 0
           ? t("ชวนแล้ว {n} คน", { n: count(member.invited) })
@@ -273,9 +345,12 @@ export function useActivityCards(
         : leader
           ? t("อันดับ 1 ยอดเล่น {amount}", { amount: baht(leader.bets) })
           : t("ยังไม่มีใครติดอันดับ"),
-      sub: [t("รางวัลรวม {amount}", { amount: baht(pool) }), ends]
-        .filter(Boolean)
-        .join(" · "),
+      sub: (
+        <>
+          {rich("รางวัลรวม {amount}", { amount: gold(baht(pool)) })}
+          {ends ? ` · ${ends}` : null}
+        </>
+      ),
       tone: "idle",
     });
   }
@@ -531,61 +606,97 @@ function ActivityTabs({
 }
 
 /**
- * One activity on the board, a navy card: its painted piece in the corner, its name, and where the member
- * stands. One with something to take now is ringed twice in gold.
+ * One activity on the board, a navy card: its name and where the member stands at the top, then what it
+ * gives beside its painted piece, which stands in the corner a little over the edge. The piece keeps its
+ * own room: on a card too narrow for both, the words go above it (flex-wrap), never over it. A wide card
+ * sets the piece beside all its words. One with something to take now is ringed twice in gold.
  */
 function Tile({ card: c, onOpen }: { card: ActivityCard; onOpen: () => void }) {
   const ready = c.tone === "ready";
+  const title = (
+    <span
+      className={cx(
+        "font-display text-[1.0625rem] leading-tight text-balance text-cream",
+        // clear of the red dot in the corner
+        ready && "pr-3",
+      )}
+    >
+      {c.title}
+    </span>
+  );
+  const status = (
+    <span
+      className={cx(
+        "inline-flex max-w-full items-center gap-1 rounded-sm px-2 py-1 text-xs leading-tight font-semibold tabular-nums",
+        c.wide ? "mt-3" : "mt-1.5",
+        TONE[c.tone],
+      )}
+    >
+      {c.tone === "done" ? (
+        <Check className="size-3.5 shrink-0" aria-hidden />
+      ) : null}
+      {c.status}
+    </span>
+  );
+  // Balanced, so a narrow line breaks "ครบ 7 วัน / รับรวม 10 แต้ม" rather than leaving "แต้ม" alone.
+  const sub = (place: string) =>
+    c.sub ? (
+      <span
+        className={cx(
+          "text-[0.8125rem] leading-snug text-balance text-mist",
+          place,
+        )}
+      >
+        {c.sub}
+      </span>
+    ) : null;
+  const art = (place: string) => (
+    <ArtImage
+      name={c.art}
+      sizes={c.wide ? "6rem" : "4.5rem"}
+      className={cx(
+        "pointer-events-none h-auto shrink-0 drop-shadow-[0_0.5rem_0.625rem_oklch(0.06_0.02_18/0.65)] transition-transform duration-300 ease-out group-hover:-translate-y-1 group-hover:-rotate-3 motion-reduce:transition-none",
+        place,
+      )}
+    />
+  );
   return (
     <button
       type="button"
       onClick={onOpen}
       aria-haspopup="dialog"
       className={cx(
-        "group relative isolate flex h-full w-full flex-col items-start overflow-hidden rounded-xl border p-3.5 text-left",
+        "group relative isolate flex h-full w-full overflow-hidden rounded-xl border p-3.5 text-left",
         "bg-[linear-gradient(150deg,var(--color-velvet-800),var(--color-velvet-900)_55%,var(--color-velvet-950))]",
         "transition-[transform,border-color] duration-200 ease-out hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.985] motion-reduce:transition-none motion-reduce:hover:translate-y-0",
         ready
           ? "border-gold-500 shadow-[0_0_0_3px_var(--color-velvet-950),0_0_0_4px_var(--color-gold-700)]"
           : "border-velvet-700 hover:border-gold-700",
-        c.wide ? "min-h-28" : "min-h-36",
+        c.wide ? "min-h-28 items-end gap-3" : "min-h-36 flex-col items-start",
       )}
     >
-      <ArtImage
-        name={c.art}
-        sizes="7rem"
-        className={cx(
-          "pointer-events-none absolute -z-10 h-auto drop-shadow-[0_0.5rem_0.625rem_oklch(0.06_0.02_18/0.65)] transition-transform duration-300 ease-out group-hover:-translate-y-1 group-hover:-rotate-3 motion-reduce:transition-none",
-          c.wide
-            ? "right-4 bottom-1.5 w-24"
-            : "-right-1.5 -bottom-1.5 w-[5.75rem]",
-        )}
-      />
-      <span
-        className={cx(
-          "font-display text-[1.0625rem] leading-tight text-balance text-cream",
-          c.wide ? "max-w-[66%]" : "max-w-[80%]",
-        )}
-      >
-        {c.title}
-      </span>
-      {c.sub ? (
-        <span className="mt-1 max-w-[66%] text-xs leading-snug text-mist tabular-nums">
-          {c.sub}
-        </span>
-      ) : null}
-      <span
-        className={cx(
-          "inline-flex max-w-full items-center gap-1 rounded-sm px-2 py-1 text-xs leading-tight font-semibold tabular-nums",
-          c.wide ? "mt-3" : "mt-auto",
-          TONE[c.tone],
-        )}
-      >
-        {c.tone === "done" ? (
-          <Check className="size-3.5 shrink-0" aria-hidden />
-        ) : null}
-        {c.status}
-      </span>
+      {c.wide ? (
+        <>
+          <span className="flex min-w-0 flex-1 flex-col items-start self-start">
+            {title}
+            {sub("mt-1")}
+            {status}
+          </span>
+          {art("-mb-2 mr-0.5 w-24 self-end")}
+        </>
+      ) : (
+        <>
+          {title}
+          {status}
+          {/* What it gives, beside the piece standing at the foot (past the padding, a little over the
+              edge); a line too narrow for the words (under 6rem) puts them above it. The row fills the card,
+              so the words stay under the status and the piece at the foot. */}
+          <span className="flex w-full grow flex-wrap items-start gap-x-1.5 gap-y-1 pt-2">
+            {sub("min-w-24 flex-1 basis-0")}
+            {art("-mr-5 -mb-5 ml-auto w-[4.5rem] self-end")}
+          </span>
+        </>
+      )}
       {ready ? <ReadyDot className="absolute top-3 right-3" /> : null}
     </button>
   );
