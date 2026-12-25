@@ -5,6 +5,8 @@ import Image from "next/image";
 import { useId, useState, type ReactNode } from "react";
 import { useI18n } from "@/i18n/client";
 import { INSTALL_DISMISS_MS, INSTALL_DONE_MS, INSTALL_HIDE_KEY } from "@/lib/install-script";
+import { imageSrc } from "@/lib/media-ref";
+import { useSiteInfo } from "@/lib/site-info";
 import { Sheet } from "./sheet";
 
 /**
@@ -42,6 +44,9 @@ function guideFor(ua: string): Guide {
 
 export function InstallBar() {
   const { t } = useI18n();
+  // The icon staff upload on the back office's branding page: the one the shortcut will carry (the manifest
+  // and the apple-touch icon use it too), else the built-in mark. 128 pixels for a 40px picture at 3x.
+  const icon = imageSrc(useSiteInfo()?.brand?.icon, 128);
   const titleId = useId();
   const [guide, setGuide] = useState<Guide | null>(null);
   const [shown, setShown] = useState<Guide | null>(null);
@@ -71,7 +76,12 @@ export function InstallBar() {
           >
             <X className="size-5" aria-hidden />
           </button>
-          <Image src="/brand/icon-192.png" alt="" width={40} height={40} className="size-10 shrink-0 rounded-[0.625rem]" />
+          {icon ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={icon} alt="" width={40} height={40} className="size-10 shrink-0 rounded-[0.625rem] object-cover" />
+          ) : (
+            <Image src="/brand/icon-192.png" alt="" width={40} height={40} className="size-10 shrink-0 rounded-[0.625rem]" />
+          )}
           <div className="min-w-0 flex-1 leading-snug">
             <p className="truncate text-sm font-semibold text-cream">{t("เพิ่มปุ่มลัดไว้หน้าจอมือถือ")}</p>
             <p className="truncate text-xs text-mist">{t("กดครั้งเดียว เข้าเว็บได้ทันที")}</p>
