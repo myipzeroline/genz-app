@@ -1,7 +1,7 @@
 import "server-only";
 import { birthdayProblem, bkkDay, clockText, isBirthdayScope, streakProblem, timeWindow, windowOpen, type BirthdayProblem } from "@/lib/promo-rules";
 import { randomInt } from "node:crypto";
-import { json, q, q1, run, tolerateMissingColumn, tolerateMissingTable, touchMember, tx } from "@/server/db";
+import { json, q, q1, run, tolerateMissingColumn, tolerateMissingTable, touchMember, tx, withLock } from "@/server/db";
 import { normalizeAccount } from "@/server/rules/blocklist";
 import { BLOCKED_MESSAGE, isBlocked, memberBlocked } from "@/server/blocklist";
 import { BANKS, memberBanks } from "@/server/rules/banks";
@@ -10,10 +10,14 @@ import { getSettings } from "@/server/settings";
 import { memberGroupOf, receivingAccounts, takenToday, type ReceivingAccount } from "@/server/deposit-accounts";
 import { capApplies, groupsMatter, isFull, readDepositRules, skipReason, type DepositRules } from "@/server/rules/deposit-accounts";
 import { InsufficientFundsError, move } from "@/server/wallet";
-import { giveCredit, guarded, type Guard } from "@/server/credit-guard";
+import { gameCredit, giveCredit, guarded, guardSettings, type Guard } from "@/server/credit-guard";
+import { bonusBlocked, capCut, depositBlocked, depositOverMost, guardState, sourceOn, withdrawCap, type GuardSettings, type GuardSource } from "@/server/rules/credit-guard";
 import { levelOf, withdrawnSince } from "@/server/levels";
 import { numberRequest } from "@/server/request-refs";
-import { syncMemberDays } from "@/server/transfer-games";
+import { balancesOf, inFlight, moveLock, openMoves, syncMemberDays } from "@/server/transfer-games";
+import { getUser, PRODUCT_NAME, transferReady } from "@/server/transfer-api";
+import { withdrawHold, type GameHold } from "@/lib/transfer-games";
+import { withdrawLeast, withdrawUnderCap, withdrawableUnits } from "@/lib/withdraw";
 import { isComeback } from "@/lib/comeback";
 
 /**
@@ -23,7 +27,8 @@ import { isComeback } from "@/lib/comeback";
  * Bank-transfer deposits are approved by staff in the back office; deposits through a payment gateway are in
  * gateway-deposits.ts and credited by the back office's scheduler. Either way the money lands in the main
  * balance, which the games play with directly (AMB SuperAPI's seamless wallet). A withdrawal takes it from
- * the main balance and records the request; staff pay it from the back office.
+ * the main balance and records the request; staff pay it from the back office. A member under a condition with a
+ * withdrawal cap (อั้นถอน, server/rules/credit-guard) withdraws everything at once, and what is above the cap is cut.
  */
 
 export type Fail = { ok: false; message: string; vars?: Record<string, string | number> };
@@ -90,6 +95,9 @@ interface PromotionRow {
   window_to?: number | null;
   birthday?: string | null;
   streak_days?: number;
+  /** its migration 40: only with a member's first deposit; a fixed withdrawal most (satang, 0: none) */
+  first_deposit_only?: number;
+  withdraw_cap_max?: number;
   active: number;
 }
 
@@ -112,12 +120,78 @@ const BIRTHDAY_FAIL: Record<BirthdayProblem, string> = {
   claimed: "คุณรับโปรวันเกิดของปีนี้ไปแล้ว",
 };
 
+/* ---------- the credit guard's line and turnover (server/rules/credit-guard) ---------- */
+
+/** What each kind of bonus says when the member's credit is at or above the line. */
+const LINE_FAIL = {
+  promo: "รับโปรได้เมื่อเครดิตเหลือน้อยกว่า ฿{line} (ตอนนี้ ฿{credit}) ฝากแบบไม่รับโปรได้ตามปกติ",
+  coupon: "ใช้คูปองได้เมื่อเครดิตเหลือน้อยกว่า ฿{line} (ตอนนี้ ฿{credit})",
+  cashback: "รับยอดเงินคืนได้เมื่อเครดิตเหลือน้อยกว่า ฿{line} (ตอนนี้ ฿{credit})",
+  affiliate: "รับค่าแนะนำได้เมื่อเครดิตเหลือน้อยกว่า ฿{line} (ตอนนี้ ฿{credit})",
+} as const;
+export type BonusKind = keyof typeof LINE_FAIL;
+const SOURCE_OF: Record<BonusKind, GuardSource> = { promo: "promotion", coupon: "promotion", cashback: "cashback", affiliate: "affiliate" };
+
+/** The member's credit is at or above the line (null: a game's could not be read). */
+function lineFail(kind: BonusKind, line: number, credit: number | null): Fail {
+  if (credit === null) return fail("ตรวจเครดิตในเกมส์ Pussy888 / 918Kiss ไม่ได้ในตอนนี้ ลองใหม่อีกครั้ง");
+  return fail(LINE_FAIL[kind], { line: baht(line), credit: baht(credit) });
+}
+
+/**
+ * Why this kind of bonus can't go to the member now: the guard and the kind are on and their credit is at or above
+ * the line (the main balance, with Pussy888's and 918Kiss's credit when the main balance alone is under it), or null.
+ * A first look, for what the member is about to ask for; the credit is judged again, locked, where it is given.
+ */
+export async function bonusLineFail(userId: number, kind: BonusKind): Promise<Fail | null> {
+  const g = await guardSettings();
+  if (!sourceOn(g, SOURCE_OF[kind])) return null;
+  const main = Number((await q1<{ balance: number }>("SELECT balance FROM users WHERE id = ?", userId))?.balance ?? 0);
+  let credit: number | null = main;
+  if (main < g.threshold && (await hasTransferAccount(userId))) {
+    const games = await gameCredit(userId);
+    credit = games === null ? null : main + games;
+  }
+  return bonusBlocked(g, SOURCE_OF[kind], credit) ? lineFail(kind, g.threshold, credit) : null;
+}
+
+/**
+ * Why the member may not start a deposit now, or null: under the credit guard's condition with a bonus's turnover
+ * still owed (the owner's rule, as on WinMega). Credit under the line frees them (busted), as the next credit decides
+ * for good; money that arrives anyway waits as held credit.
+ */
+export async function depositHoldFail(userId: number): Promise<Fail | null> {
+  const g = await guardSettings();
+  if (!g.enabled) return null;
+  const row = await tolerateMissingColumn(
+    () => q1<{ balance: number; turnover_required: number; condition_source: string | null }>("SELECT balance, turnover_required, condition_source FROM users WHERE id = ?", userId),
+    undefined,
+  );
+  if (!row) return null;
+  const turnover = Number(row.turnover_required);
+  const credit = Number(row.balance) + (await inFlight(userId));
+  if (!depositBlocked(g, { source: row.condition_source, credit, turnover })) return null;
+  return fail("ยังมียอดเทิร์นจากโบนัสเหลืออีก ฿{amount} ฝากเพิ่มได้เมื่อเล่นครบ หรือเมื่อเครดิตเหลือน้อยกว่า ฿{line}", {
+    amount: baht(turnover),
+    line: baht(g.threshold),
+  });
+}
+
 export async function promotionProblem(userId: number, promotionId: number, amount: number): Promise<Fail | null> {
   const p = await q1<PromotionRow>("SELECT * FROM promotions WHERE id = ?", promotionId);
   if (!p || !p.active) return fail("โปรโมชั่นนี้ปิดแล้ว");
   if (p.bonus_percent <= 0) return fail("โปรโมชั่นนี้ไม่ได้ให้โบนัสเงินฝาก");
   if (amount < Number(p.min_deposit)) return fail("โปรนี้ต้องฝากขั้นต่ำ {amount} บาท", { amount: baht(Number(p.min_deposit)) });
+  // A fixed withdrawal most under the deposit would cut the member's own money at withdrawal: no promotion for it, while
+  // the guard keeps caps for promotions (rules/credit-guard depositOverMost). A bank transfer's tail comes after: what
+  // the member asks for is what is checked (the back office allows the tail as it credits, payments/rules askedAmount).
+  const most = sourceOn(await guardSettings(), "promotion") ? Number(p.withdraw_cap_max ?? 0) : 0;
+  if (depositOverMost(amount, most)) return fail("โปรนี้ฝากได้ไม่เกิน {amount} บาท", { amount: baht(most) });
   if (p.once_per_user && (await q1("SELECT 1 FROM promotion_claims WHERE user_id = ? AND promotion_id = ?", userId, promotionId))) return fail("คุณรับโปรโมชั่นนี้ไปแล้ว");
+  // Only with the member's first deposit: none of theirs credited yet (the back office checks again as it credits).
+  if (Number(p.first_deposit_only ?? 0) === 1 && (await q1("SELECT 1 AS x FROM deposits WHERE user_id = ? AND status = 'approved' LIMIT 1", userId))) {
+    return fail("โปรนี้สำหรับยอดฝากแรกเท่านั้น");
+  }
   const away = Number(p.away_days ?? 0);
   if (away > 0) {
     const last = await q1<{ at: number | null }>("SELECT MAX(COALESCE(reviewed_at, created_at)) AS at FROM deposits WHERE user_id = ? AND status = 'approved'", userId);
@@ -147,13 +221,15 @@ export async function promotionProblem(userId: number, promotionId: number, amou
       if (problem === "claimed") return fail("คุณรับโปรฝากติดต่อกันรอบนี้ไปแล้ว");
     }
   }
-  return null;
+  // Last, as it may ask the games: no bonus at or above the credit guard's line.
+  return bonusLineFail(userId, "promo");
 }
 
 /**
  * Start a deposit: the member transfers the amount (plus a few satang that make it unique on the receiving
- * account, so its bank notification can be matched to this deposit alone) before it expires. The tail is a
- * whole number of credit hundredths, so the whole deposit can go into the game.
+ * account, so its bank notification can be matched to this deposit alone) before it expires. What the member asked
+ * for is kept beside it (requested_amount, the back office's migration 40): a promotion is judged on that
+ * (payments/rules askedAmount), so the tail never costs them a promotion whose fixed most is what they asked.
  *
  * From the back office's migration 19 the amount is held (match_slot = 1) and MariaDB refuses a second held
  * deposit asking for the same amount on the same account; the back office lets it go a while after the
@@ -175,6 +251,8 @@ export async function createDeposit(userId: number, baseAmount: number, promotio
   if (!payer || payer.status !== "active") return fail("บัญชีของคุณใช้งานไม่ได้ในตอนนี้ กรุณาติดต่อแอดมิน");
   if (!payer.bank_code || !payer.bank_account || !payer.bank_name) return fail("เพิ่มบัญชีธนาคารของคุณก่อน ฝากได้จากบัญชีนั้นเท่านั้น");
   if (await isBlocked({ phone: payer.phone, bankCode: payer.bank_code, bankAccount: payer.bank_account, name: payer.name, bankName: payer.bank_name })) return fail(BLOCKED_MESSAGE);
+  const hold = await depositHoldFail(userId);
+  if (hold) return hold;
   if (promotionId !== null) {
     const problem = await promotionProblem(userId, promotionId, baseAmount);
     if (problem) return problem;
@@ -225,6 +303,8 @@ export async function createDeposit(userId: number, baseAmount: number, promotio
         throw error;
       }
       await numberRequest("DP", id, now);
+      // What the member asked for, before its tail (the back office's migration 40): a promotion is judged on it.
+      await tolerateMissingColumn(() => run("UPDATE deposits SET requested_amount = ? WHERE id = ?", baseAmount, id), undefined);
       return { ok: true as const, id };
     }
     return fail("ตอนนี้ฝากยอดนี้ไม่ได้ ลองเปลี่ยนยอด หรือรอสักครู่แล้วลองใหม่");
@@ -282,11 +362,103 @@ export async function cancelDeposit(userId: number, depositId: number): Promise<
 
 /* ---------- withdrawals ---------- */
 
-export async function requestWithdrawal(userId: number, amount: number, ip: string | null, now = Date.now()): Promise<{ ok: true; id: number } | Fail> {
+/**
+ * A withdrawal made: its request, what it took, the limit that held part of a withdrawal of everything back (null: none,
+ * or an amount typed), and the credit cut above the member's withdrawal cap with it (0: none).
+ */
+export type WithdrawalMade = { ok: true; id: number; amount: number; capped: "max" | "day" | null; cut: number };
+
+/**
+ * The withdrawal cap of the condition the member is under (server/rules/credit-guard), with the room it leaves: the cap
+ * less what was withdrawn since the condition began (requests not turned down), plus the member's own money refunded
+ * meanwhile from a withdrawal made before it began (turned down since: it came back into the balance, never under the
+ * cap). Null while there is none: no cap kept (or the back office's migration 40 not yet run), or the condition is over
+ * (its source switched off, the credit under the line). Read inside the withdrawal's transaction, the member's row locked.
+ */
+export async function withdrawalCap(
+  userId: number,
+  g: GuardSettings,
+  balance: number,
+): Promise<{ cap: number; withdrawn: number; refunded: number; room: number } | null> {
+  const row = await tolerateMissingColumn(
+    () =>
+      q1<{ condition_source: string | null; condition_since: number | null; condition_cap: number | null }>(
+        "SELECT condition_source, condition_since, condition_cap FROM users WHERE id = ?",
+        userId,
+      ),
+    undefined,
+  );
+  if (!row || row.condition_cap === null || row.condition_since === null) return null;
+  if (!guardState(g, { source: row.condition_source, credit: balance, turnover: 0, capped: true }).bound) return null;
+  const cap = Number(row.condition_cap);
+  const since = Number(row.condition_since);
+  const sums = await q1<{ withdrawn: number | null; refunded: number | null }>(
+    `SELECT SUM(CASE WHEN created_at >= ? AND status <> 'rejected' THEN amount ELSE 0 END) AS withdrawn,
+            SUM(CASE WHEN created_at < ? AND status = 'rejected' AND reviewed_at >= ? THEN amount ELSE 0 END) AS refunded
+     FROM withdrawals WHERE user_id = ?`,
+    since,
+    since,
+    since,
+    userId,
+  );
+  const withdrawn = Number(sums?.withdrawn ?? 0);
+  const refunded = Number(sums?.refunded ?? 0);
+  return { cap, withdrawn, refunded, room: capCut(balance, cap, withdrawn, refunded).room };
+}
+
+/** A move in or out of a game not finished: its credit is on its way somewhere. */
+const moving = () => fail("มีรายการโยกเครดิตกับเกมส์ที่ยังไม่เสร็จ รอให้เสร็จก่อนแล้วค่อยถอน");
+
+/**
+ * Why Pussy888 or 918Kiss keep a withdrawal of everything back, or null (lib/transfer-games withdrawHold): a move in or
+ * out not finished, credit in them (under a cap it would escape the cut; the member moves it back first), or a game
+ * that does not answer. A game this site has no API for is left out: its credit can be neither read nor moved from
+ * here. An account the game no longer has holds nothing; balancesOf cannot tell that from no answer, so the game is
+ * asked again.
+ */
+async function gamesHolding(userId: number): Promise<Fail | null> {
+  if (!(await hasTransferAccount(userId))) return null;
+  const [games, moves] = await Promise.all([balancesOf(userId), openMoves(userId)]);
+  const states = await Promise.all(
+    games
+      .filter((g) => transferReady(g.product))
+      .map(async (g): Promise<GameHold> => {
+        if (g.ok) return { product: g.product, state: "credit", credit: g.balance };
+        try {
+          const user = await getUser(g.product, g.username);
+          return user ? { product: g.product, state: "credit", credit: user.balance } : { product: g.product, state: "gone" };
+        } catch {
+          return { product: g.product, state: "silent" };
+        }
+      }),
+  );
+  const hold = withdrawHold(states, moves.length);
+  if (!hold) return null;
+  if (hold.why === "moving") return moving();
+  if (hold.why === "silent") return fail("ตรวจเครดิตใน {game} ไม่ได้ในตอนนี้ ลองใหม่อีกสักครู่", { game: PRODUCT_NAME[hold.product] });
+  return fail("มีเครดิตค้างอยู่ใน {games} รวม ฿{amount} โยกกลับกระเป๋าหลักก่อนถอน", {
+    games: hold.products.map((p) => PRODUCT_NAME[p]).join(" / "),
+    amount: baht(hold.credit),
+  });
+}
+
+/**
+ * A member withdraws `amount` (whole baht, as typed), at most the maximum per withdrawal and what is left of their VIP
+ * level's day. While the condition they are under carries a withdrawal cap (อั้นถอน, withdrawalCap) they withdraw
+ * everything instead (`amount` "all", lib/withdraw withdrawUnderCap): what is above the room the cap leaves is cut with
+ * the withdrawal, the rest of a bigger balance waits for the next one, and nothing goes while credit sits in Pussy888
+ * or 918Kiss (read under the transfer lock, so no move into a game slips in before the money is taken). A typed amount
+ * under a cap, or "all" without one, is refused: the screen was out of date. The cap and the amount are judged under
+ * the member's row lock.
+ */
+export async function requestWithdrawal(userId: number, amount: number | "all", ip: string | null, now = Date.now()): Promise<WithdrawalMade | Fail> {
   const { wallet: w, activities } = await getSettings();
-  if (!Number.isInteger(amount) || amount % 100 !== 0) return fail("กรอกจำนวนเงินเป็นบาทเต็ม");
-  if (amount < w.withdrawMin) return fail("ถอนขั้นต่ำ {amount} บาท", { amount: baht(w.withdrawMin) });
-  if (amount > w.withdrawMax) return fail("ถอนได้สูงสุด {amount} บาทต่อครั้ง", { amount: baht(w.withdrawMax) });
+  const all = amount === "all";
+  if (!all) {
+    if (!Number.isInteger(amount) || amount % 100 !== 0) return fail("กรอกจำนวนเงินเป็นบาทเต็ม");
+    if (amount < w.withdrawMin) return fail("ถอนขั้นต่ำ {amount} บาท", { amount: baht(w.withdrawMin) });
+    if (amount > w.withdrawMax) return fail("ถอนได้สูงสุด {amount} บาทต่อครั้ง", { amount: baht(w.withdrawMax) });
+  }
 
   type User = { status: string; balance: number; turnover_required: number; bank_code: string | null; bank_account: string | null; bank_name: string | null; phone: string | null; name: string };
   const read = () =>
@@ -304,53 +476,107 @@ export async function requestWithdrawal(userId: number, amount: number, ip: stri
     await syncMemberDays(userId).catch((error) => console.error("[finance] transfer bets:", error instanceof Error ? error.message : error));
     turnover = Number((await read())?.turnover_required ?? turnover);
   }
-  if (turnover > 0) return fail("ต้องทำยอดเล่นอีก ฿{amount} จากโบนัสโปรโมชั่นก่อนถอน", { amount: baht(turnover) });
+  const turnoverFail = (owed: number) => fail("ต้องทำยอดเล่นอีก ฿{amount} จากโบนัสโปรโมชั่นก่อนถอน", { amount: baht(owed) });
+  if (turnover > 0) return turnoverFail(turnover);
 
   // The member's VIP level may cap what goes out per day (0 = no cap beyond the wallet settings).
   const level = await levelOf(userId, activities.levels);
   const cap = level && level.tier.withdrawDaily > 0 ? level : null;
   const capFail = (left: number) =>
     fail("ระดับ {level} ถอนได้วันละไม่เกิน ฿{limit} วันนี้ถอนได้อีก ฿{left}", { level: cap!.tier.name, limit: baht(cap!.tier.withdrawDaily), left: baht(left) });
+  const today = async () =>
+    Number((await q1<{ n: number }>("SELECT COUNT(*) AS n FROM withdrawals WHERE user_id = ? AND created_at >= ? AND status <> 'rejected'", userId, dayStartMs(dayKey(now))))?.n ?? 0);
+  const perDay = () => fail("ถอนได้วันละ {n} ครั้ง", { n: w.withdrawPerDay });
 
-  /** Inside the transaction that takes the money: the checks that a race could change. */
-  const record = async (): Promise<number> => {
+  /** Inside the transaction that takes the money: the cap, the amount, and the checks that a race could change. */
+  const record = async (): Promise<WithdrawalMade> => {
     const u = (await q1<User>("SELECT status, balance, turnover_required, bank_code, bank_account, bank_name, phone, name FROM users WHERE id = ? FOR UPDATE", userId))!;
     if (u.status !== "active" || !u.bank_code || !u.bank_account || !u.bank_name) throw new Refusal(fail("บัญชีของคุณใช้งานไม่ได้ในตอนนี้ กรุณาติดต่อแอดมิน"));
-    const today = Number(
-      (await q1<{ n: number }>("SELECT COUNT(*) AS n FROM withdrawals WHERE user_id = ? AND created_at >= ? AND status <> 'rejected'", userId, dayStartMs(dayKey(now))))?.n ?? 0,
-    );
-    if (today >= w.withdrawPerDay) throw new Refusal(fail("ถอนได้วันละ {n} ครั้ง", { n: w.withdrawPerDay }));
+    if ((await today()) >= w.withdrawPerDay) throw new Refusal(perDay());
     // Under the member's row lock: two requests at once cannot both fit in the level's daily limit.
-    if (cap) {
-      const left = cap.tier.withdrawDaily - (await withdrawnSince(userId, dayStartMs(dayKey(now))));
-      if (amount > left) throw new Refusal(capFail(Math.max(0, left)));
+    const left = cap ? cap.tier.withdrawDaily - (await withdrawnSince(userId, dayStartMs(dayKey(now)))) : null;
+    const balance = Number(u.balance);
+    // A withdrawal cap (อั้นถอน) has the member withdraw everything; without one they withdraw what they typed.
+    const capped = await withdrawalCap(userId, await guardSettings(), balance);
+    if (capped && !all) throw new Refusal(fail("โปรที่รับไว้มีอั้นถอน ถอนได้แบบถอนทั้งหมดเท่านั้น ระบบแสดงยอดที่ถอนได้ให้แล้ว ลองอีกครั้ง"));
+    if (!capped && all) throw new Refusal(fail("อั้นถอนจบแล้ว ใส่ยอดที่ต้องการถอนได้ตามปกติ"));
+    if (capped) {
+      // Everything in the wallet is taken: a bonus with turnover that landed since the check above (while the games
+      // were read) must not go out with it. A bonus and its turnover are written together under this lock.
+      if (Number(u.turnover_required) > 0) throw new Refusal(turnoverFail(Number(u.turnover_required)));
+      // A move in or out of a game begun since the games were read (were the transfer lock ever lost) holds it back too.
+      if ((await openMoves(userId)).length > 0) throw new Refusal(moving());
+      // What is above the room the cap leaves is cut with this withdrawal, in this transaction, so a withdrawal refused
+      // below cuts nothing. The usual limits then apply to what is left.
+      const take = withdrawUnderCap(balance, capped.room, { min: w.withdrawMin, max: w.withdrawMax, left });
+      if (!take.ok) {
+        throw new Refusal(
+          take.short === "day"
+            ? capFail(withdrawableUnits(Math.max(0, left ?? 0)))
+            : take.short === "cap"
+              ? fail("อั้นถอนเหลือให้ถอนอีก ฿{room} น้อยกว่าขั้นต่ำการถอน ฿{min}", { room: baht(capped.room), min: baht(withdrawLeast(w.withdrawMin)) })
+              : fail("ยอดไม่พอถอน ต้องมีอย่างน้อย ฿{amount} จึงจะถอนได้", { amount: baht(withdrawLeast(w.withdrawMin)) }),
+        );
+      }
+      const id = (
+        await run(
+          "INSERT INTO withdrawals (user_id, amount, bank_code, bank_account, bank_name, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+          userId,
+          take.units,
+          u.bank_code,
+          u.bank_account,
+          u.bank_name,
+          now,
+        )
+      ).lastId;
+      const ref = await numberRequest("WD", id, now);
+      if (take.cut > 0) {
+        // Kept by the site, under the withdrawal's reference; the withdrawal row says how much went (staff and the
+        // member's history show it).
+        await move(userId, "balance", -take.cut, "cap_cut", { ref, note: "ตัดยอดเกินอั้นถอน", now });
+        await run("UPDATE withdrawals SET cap_cut = ? WHERE id = ?", take.cut, id);
+      }
+      await move(userId, "balance", -take.units, "withdraw", { ref, note: "ถอนเงิน", now });
+      return { ok: true, id, amount: take.units, capped: take.capped, cut: take.cut };
     }
+    const typed = amount as number;
+    if (left !== null && typed > left) throw new Refusal(capFail(Math.max(0, left)));
     const id = (
-      await run("INSERT INTO withdrawals (user_id, amount, bank_code, bank_account, bank_name, created_at) VALUES (?, ?, ?, ?, ?, ?)", userId, amount, u.bank_code, u.bank_account, u.bank_name, now)
+      await run("INSERT INTO withdrawals (user_id, amount, bank_code, bank_account, bank_name, created_at) VALUES (?, ?, ?, ?, ?, ?)", userId, typed, u.bank_code, u.bank_account, u.bank_name, now)
     ).lastId;
     const ref = await numberRequest("WD", id, now);
-    await move(userId, "balance", -amount, "withdraw", { ref, note: "ถอนเงิน", now });
-    return id;
+    await move(userId, "balance", -typed, "withdraw", { ref, note: "ถอนเงิน", now });
+    return { ok: true, id, amount: typed, capped: null, cut: 0 };
   };
 
-  const today = Number(
-    (await q1<{ n: number }>("SELECT COUNT(*) AS n FROM withdrawals WHERE user_id = ? AND created_at >= ? AND status <> 'rejected'", userId, dayStartMs(dayKey(now))))?.n ?? 0,
+  if ((await today()) >= w.withdrawPerDay) return perDay();
+  const attempt = async (): Promise<WithdrawalMade | Fail> => {
+    try {
+      return await tx(record);
+    } catch (error) {
+      if (error instanceof Refusal) return error.result;
+      if (error instanceof InsufficientFundsError) return fail("ยอดเงินไม่พอ");
+      throw error;
+    }
+  };
+  if (!all) {
+    if (cap) {
+      const left = cap.tier.withdrawDaily - (await withdrawnSince(userId, dayStartMs(dayKey(now))));
+      if (amount > left) return capFail(Math.max(0, left));
+    }
+    if (Number(user.balance) < amount) return fail("ยอดเงินไม่พอ");
+    return attempt();
+  }
+  // Everything under a cap: the games first (their credit is the member's too, and would escape the cut).
+  const outcome = await withLock(
+    moveLock(userId),
+    async (): Promise<WithdrawalMade | Fail> => {
+      const held = await gamesHolding(userId);
+      return held ?? attempt();
+    },
+    10,
   );
-  if (today >= w.withdrawPerDay) return fail("ถอนได้วันละ {n} ครั้ง", { n: w.withdrawPerDay });
-
-  if (cap) {
-    const left = cap.tier.withdrawDaily - (await withdrawnSince(userId, dayStartMs(dayKey(now))));
-    if (amount > left) return capFail(Math.max(0, left));
-  }
-
-  if (Number(user.balance) < amount) return fail("ยอดเงินไม่พอ");
-  try {
-    return { ok: true, id: await tx(record) };
-  } catch (error) {
-    if (error instanceof Refusal) return error.result;
-    if (error instanceof InsufficientFundsError) return fail("ยอดเงินไม่พอ");
-    throw error;
-  }
+  return outcome.ran ? outcome.value : fail("มีรายการโยกเครดิตกำลังทำอยู่ ลองใหม่อีกสักครู่");
 }
 
 class Refusal extends Error {
@@ -373,33 +599,44 @@ export function boundFail(guard: Guard): Fail {
   });
 }
 
-/** Cashback or referral earnings to the main wallet (playable at once). Claimed cashback puts the member under its condition. */
-export async function claimReward(userId: number, from: "cashback" | "affiliate", now = Date.now()): Promise<{ ok: true; amount: number } | Fail> {
+/**
+ * Cashback or referral earnings to the main wallet (playable at once), only while the member's credit is under the
+ * credit guard's line. Claiming puts the member under its condition, with the withdrawal cap the settings give it
+ * (what was claimed times rewards.cashbackCapX / affiliateCapX). `cap`: that cap in satang, null for none.
+ */
+export async function claimReward(userId: number, from: "cashback" | "affiliate", now = Date.now()): Promise<{ ok: true; amount: number; cap: number | null } | Fail> {
   const col = from === "cashback" ? "cashback_balance" : "affiliate_balance";
   const type = from === "cashback" ? "cashback_claim" : "aff_transfer";
   if (await memberBlocked(userId)) return fail(BLOCKED_MESSAGE);
+  const { rewards } = await getSettings();
+  const capX = Number((from === "cashback" ? rewards.cashbackCapX : rewards.affiliateCapX) ?? 0);
   return guarded(
     userId,
-    async (guard): Promise<{ ok: true; amount: number } | Fail> => {
+    async (guard): Promise<{ ok: true; amount: number; cap: number | null } | Fail> => {
       const row = await q1<{ v: number }>(`SELECT ${col} AS v FROM users WHERE id = ? FOR UPDATE`, userId);
       const amount = Number(row?.v ?? 0);
       if (amount < 1_00) return fail("ยอดที่รับได้ต้องมีอย่างน้อย 1 บาท");
-      // Under a condition: the earnings stay where they are until the member is free.
+      // Under a condition, or at or above the line: the earnings stay where they are until the member is under it.
       if (guard.bound) return boundFail(guard);
+      if (bonusBlocked(guard.settings, from, guard.credit)) return lineFail(from, guard.settings.threshold, guard.credit);
+      const cap = withdrawCap(amount, capX);
       await move(userId, from, -amount, type, { note: "โอนเข้ากระเป๋าหลัก", now });
-      await giveCredit(guard, userId, amount, type, { note: from === "cashback" ? "รับยอดเงินคืน" : "รับรายได้แนะนำเพื่อน", source: from === "cashback" ? "cashback" : null });
-      return { ok: true as const, amount };
+      await giveCredit(guard, userId, amount, type, { note: from === "cashback" ? "รับยอดเงินคืน" : "รับรายได้แนะนำเพื่อน", source: from, cap });
+      return { ok: true as const, amount, cap: sourceOn(guard.settings, from) ? cap : null };
     },
-    { now },
+    { now, bonusFrom: from },
   );
 }
 
-/** A coupon's credit (a promotion: it puts the member under its condition); refused while the member is under one. */
-export async function redeemVoucher(userId: number, rawCode: string, now = Date.now()): Promise<{ ok: true; amount: number } | Fail> {
+/**
+ * A coupon's credit (a promotion: it puts the member under its condition, with the coupon's withdrawal cap: its value
+ * times withdraw_cap_x); refused while the member is under one, or with credit at or above the credit guard's line.
+ */
+export async function redeemVoucher(userId: number, rawCode: string, now = Date.now()): Promise<{ ok: true; amount: number; cap: number | null } | Fail> {
   const code = rawCode.trim().toUpperCase();
   if (!/^[A-Z0-9]{4,20}$/.test(code)) return fail(code ? "ไม่พบรหัสคูปองนี้" : "กรอกรหัสคูปอง");
   if (await memberBlocked(userId)) return fail(BLOCKED_MESSAGE);
-  return guarded(userId, async (guard): Promise<{ ok: true; amount: number } | Fail> => {
+  return guarded(userId, async (guard): Promise<{ ok: true; amount: number; cap: number | null } | Fail> => {
     if (guard.bound) return boundFail(guard);
     const v = await q1<{ id: number; value: number; max_uses: number; used: number; expires_at: number | null; active: number }>(
       "SELECT id, value, max_uses, used, expires_at, active FROM vouchers WHERE code = ? FOR UPDATE",
@@ -409,11 +646,15 @@ export async function redeemVoucher(userId: number, rawCode: string, now = Date.
     if (v.expires_at !== null && Number(v.expires_at) < now) return fail("คูปองนี้หมดอายุแล้ว");
     if (await q1("SELECT 1 FROM voucher_redemptions WHERE voucher_id = ? AND user_id = ?", v.id, userId)) return fail("คุณใช้คูปองนี้ไปแล้ว");
     if (Number(v.used) >= Number(v.max_uses)) return fail("คูปองนี้ถูกใช้ครบจำนวนแล้ว");
+    if (bonusBlocked(guard.settings, "promotion", guard.credit)) return lineFail("coupon", guard.settings.threshold, guard.credit);
+    // The coupon's withdrawal cap (the back office's migration 40; none before it).
+    const capX = Number((await tolerateMissingColumn(() => q1<{ x: number }>("SELECT withdraw_cap_x AS x FROM vouchers WHERE id = ?", v.id), undefined))?.x ?? 0);
+    const cap = withdrawCap(Number(v.value), capX);
     await run("INSERT INTO voucher_redemptions (voucher_id, user_id, created_at) VALUES (?, ?, ?)", v.id, userId, now);
     await run("UPDATE vouchers SET used = used + 1 WHERE id = ?", v.id);
-    await giveCredit(guard, userId, Number(v.value), "voucher", { ref: code, note: `คูปอง ${code}`, source: "promotion" });
-    return { ok: true as const, amount: Number(v.value) };
-  }, { now });
+    await giveCredit(guard, userId, Number(v.value), "voucher", { ref: code, note: `คูปอง ${code}`, source: "promotion", cap });
+    return { ok: true as const, amount: Number(v.value), cap: sourceOn(guard.settings, "promotion") ? cap : null };
+  }, { now, bonusFrom: "promotion" });
 }
 
 /** Whether the member has a Pussy888 or 918Kiss account (none before the back office's migration 33). */

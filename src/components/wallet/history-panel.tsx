@@ -399,6 +399,7 @@ function Entry({ tab, item, when, doneWhen }: { tab: HistoryTab; item: HistoryIt
   if (item.kind === "game_in" || item.kind === "game_out") facts.push({ label: t("ทำรายการโดย"), value: item.byStaff ? t("เจ้าหน้าที่ทำให้") : t("คุณ") });
   if (item.status === "returned") facts.push({ label: t("ผล"), value: t("โยกไม่สำเร็จ คืนเงินเข้ากระเป๋าหลักแล้ว") });
   if (item.kind === "withdraw" && item.status === "failed") facts.push({ label: t("ผล"), value: t("คืนเงินเข้ากระเป๋าหลักแล้ว") });
+  if (item.kind === "withdraw" && item.cut > 0) facts.push({ label: t("ตัดยอดเกินอั้นถอน"), value: baht(item.cut) });
   if (item.kind === "cashback_earn") facts.push({ label: t("เข้ากระเป๋า"), value: t("เงินคืน (กดรับได้ที่แท็บรางวัล)") });
   if (item.kind === "aff_earn") facts.push({ label: t("เข้ากระเป๋า"), value: t("ค่าแนะนำ (กดรับได้ที่แท็บรางวัล)") });
   if (doneWhen && item.status !== "pending") facts.push({ label: item.kind === "withdraw" && item.status === "done" ? t("โอนเมื่อ") : t("เสร็จเมื่อ"), value: doneWhen });

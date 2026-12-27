@@ -12,7 +12,8 @@ import { pointsOf } from "@/server/points";
 import { levelOf } from "@/server/levels";
 import { depositOptions, gatewayLogoOf, type DepositOptions } from "@/server/gateway-deposits";
 import { memberNumbersQuery } from "@/server/member-numbers";
-import { guardState, readGuard } from "@/server/rules/credit-guard";
+import { guardState, readGuard, sourceOn } from "@/server/rules/credit-guard";
+import { withdrawalCap } from "@/server/finance";
 
 /** What the member's screens show, in satang unless named otherwise. Sent to the browser as JSON. */
 export interface MemberState {
@@ -91,6 +92,10 @@ export interface MemberState {
     condition: { source: string; note: string | null; since: number | null } | null;
     held: number;
     heldTurnover: number;
+    /** the withdrawal cap (อั้นถอน) of the condition the member is under: the cap and what may still be withdrawn (satang) */
+    cap: { total: number; left: number } | null;
+    /** the line a member's credit must be under to take a deposit promotion (the guard and its promotion source on); null: none */
+    promoLine: number | null;
   };
 }
 
@@ -105,8 +110,14 @@ async function guardOf(userId: number, balance: number, turnover: number, inFlig
       ),
     undefined,
   );
-  if (!row) return { line: g.threshold, condition: null, held: 0, heldTurnover: 0 };
-  const state = guardState(g, { source: row.condition_source, credit: balance + inFlight, turnover });
+  const promoLine = sourceOn(g, "promotion") ? g.threshold : null;
+  if (!row) return { line: g.threshold, condition: null, held: 0, heldTurnover: 0, cap: null, promoLine };
+  // A condition with a withdrawal cap is never ended by turnover done (server/rules/credit-guard): judged as the
+  // server judges it, so the cap and what a withdrawal would cut show (none before the back office's migration 40).
+  const capRow = await tolerateMissingColumn(() => q1<{ condition_cap: number | null }>("SELECT condition_cap FROM users WHERE id = ?", userId), undefined);
+  const capped = capRow?.condition_cap !== null && capRow?.condition_cap !== undefined;
+  const state = guardState(g, { source: row.condition_source, credit: balance + inFlight, turnover, capped });
+  const limit = state.bound && row.condition_source && capped ? await withdrawalCap(userId, g, balance + inFlight) : null;
   return {
     line: g.threshold,
     condition:
@@ -115,6 +126,8 @@ async function guardOf(userId: number, balance: number, turnover: number, inFlig
         : null,
     held: Number(row.held_balance),
     heldTurnover: Number(row.held_turnover),
+    cap: limit ? { total: limit.cap, left: limit.room } : null,
+    promoLine,
   };
 }
 

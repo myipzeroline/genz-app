@@ -60,6 +60,8 @@ export type HistoryItem = {
   bank: { code: string; last: string } | null;
   /** game moves staff made for the member */
   byStaff: boolean;
+  /** withdrawals: credit cut above the member's withdrawal cap with it (satang; 0 for none) */
+  cut: number;
   /** what the member should read with it: the reason a deposit or withdrawal was refused, a reward's note */
   note: string | null;
   /** when it was reviewed or finished */

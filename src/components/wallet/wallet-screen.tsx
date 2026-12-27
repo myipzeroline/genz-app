@@ -30,8 +30,8 @@ import { Fragment, useEffect, useId, useRef, useState, type FormEvent, type Keyb
 import { toast } from "sonner";
 import { popup, type PopupInput } from "@/lib/popup";
 import { useI18n } from "@/i18n/client";
-import { isComeback } from "@/lib/comeback";
-import { birthdayProblem, clockText, streakProblem, streakSoFar, windowNextOpen, windowOpen } from "@/lib/promo-rules";
+import { promoBlock, promoSoon } from "@/lib/promo-offer";
+import { withdrawableUnits, withdrawLeast, withdrawUnderCap } from "@/lib/withdraw";
 import { PushNudge } from "../push-setting";
 import { accountDigits, cx, formatAccountNo, formatCountdown, formatMoney } from "@/lib/format";
 import { useTier } from "@/lib/levels";
@@ -56,14 +56,18 @@ import {
   uploadSlipAction,
   voucherAction,
   withdrawAction,
+  withdrawAllAction,
   type Result,
 } from "@/server/actions";
 import type { Promotion } from "@/server/public";
 import { BANKS, BANK_NAMES, BANK_SHORT } from "@/server/rules/banks";
+import { depositOverMost } from "@/server/rules/credit-guard";
 import { BankLogo } from "@/components/bank-logo";
 import { ArtImage } from "@/lib/theme-art-context";
 
 const baht = (satang: number, decimals: 0 | 2 = 2) => formatMoney(satang / 100, decimals);
+/** A promotion's amounts with the satang they have (฿300.50 is not ฿301). */
+const amountText = (satang: number) => formatMoney(satang / 100, satang % 100 === 0 ? 0 : 2);
 
 /**
  * Run an action and take the member state it returns. A refusal pops up (signed out: why, with the way
@@ -363,26 +367,54 @@ function DepositCard({ member, promotions }: { member: Member; promotions: Promo
   const [amount, setAmount] = useState("");
   // Rendered only in the browser (after the member loads), so the address can choose the promotion: /wallet?promo=3#deposit
   const [{ now, wanted }] = useState(() => ({ now: Date.now(), wanted: Number(new URLSearchParams(window.location.search).get("promo")) }));
+  // The credit guard (server/credit-guard): a bonus's turnover owed under its condition stops a new deposit, and credit
+  // at or above its line takes no promotion. The server judges both again (with Pussy888's and 918Kiss's credit).
+  const guard = member.guard;
+  const turnoverHold = !!guard?.condition && member.turnoverRequired > 0;
+  const credit = totalBalance(member) + member.transfer.inFlight;
+  const overLine = guard?.promoLine !== null && guard?.promoLine !== undefined && credit >= guard.promoLine;
   // The promotions this member can take now, as the server judges them: coming back after a while, the hour
-  // (happy hour), their birthday, a deposit streak (lib/comeback, lib/promo-rules)
+  // (happy hour), their birthday, a deposit streak, a first deposit (lib/promo-offer)
   const why = (p: Promotion) => promoBlock(p, member, now);
-  const bonusPromos = promotions.filter((p) => p.bonusPercent > 0 && why(p) === null);
+  const bonusPromos = overLine ? [] : promotions.filter((p) => p.bonusPercent > 0 && why(p) === null);
   const wantedPromo = promotions.find((p) => p.id === wanted && p.bonusPercent > 0 && !bonusPromos.includes(p));
   const notYours = wantedPromo ? why(wantedPromo) : null;
   // What the member could take soon: a happy hour later today, a streak under way, a birthday to enter
   const soon = promotions.filter((p) => p.bonusPercent > 0 && p.id !== wantedPromo?.id && !bonusPromos.includes(p) && promoSoon(p, member, now)).slice(0, 3);
   const [promotionId, setPromotionId] = useState<number | null>(() => (bonusPromos.some((p) => p.id === wanted) ? wanted : null));
+  // A promotion with a fixed withdrawal most takes a deposit up to it (rules/credit-guard depositOverMost): said as the
+  // amount is typed, and the deposit isn't made with it until the amount or the choice changes. The server checks too.
+  const chosen = bonusPromos.find((p) => p.id === promotionId) ?? null;
+  const typed = /^\d+$/.test(amount) ? Number(amount) * 100 : null;
+  const tooMuch = chosen !== null && typed !== null && depositOverMost(typed, chosen.withdrawCapMax);
   const options = member.depositOptions;
   const [picked, setPicked] = useState<Method>("gateway");
   const method: Method = options.gateway && (picked === "gateway" || !options.bank) ? "gateway" : "bank";
   const pending = member.pendingDeposit;
   const wallet = site?.wallet;
-  const promoPicker = (
+  const promoPicker = overLine ? (
+    promotions.some((p) => p.bonusPercent > 0) ? (
+      <p className="flex items-start gap-2 rounded-xl border border-velvet-700 bg-velvet-950 px-3 py-2.5 text-sm text-mist">
+        <LockKeyhole className="mt-0.5 size-4 shrink-0 text-gold-400" aria-hidden />
+        <span className="text-pretty">
+          {t("รับโปรได้เมื่อเครดิตเหลือน้อยกว่า ฿{line} (ตอนนี้ ฿{credit}) ฝากแบบไม่รับโปรได้ตามปกติ", {
+            line: baht(guard!.promoLine!, 0),
+            credit: baht(credit),
+          })}
+        </span>
+      </p>
+    ) : null
+  ) : (
     <>
       {notYours && wantedPromo ? (
         <p className="rounded-xl border border-velvet-700 bg-velvet-950 px-3 py-2.5 text-sm text-mist">{t(notYours.message, { title: wantedPromo.title, ...notYours.vars })}</p>
       ) : null}
       <PromoPicker promos={bonusPromos} value={promotionId} onChange={setPromotionId} />
+      {tooMuch && chosen ? (
+        <p role="alert" className="text-sm text-coral text-pretty">
+          {t("โปร {title} ฝากได้ไม่เกิน ฿{amount} ลดยอดฝาก หรือเลือกไม่รับโปร", { title: chosen.title, amount: baht(chosen.withdrawCapMax) })}
+        </p>
+      ) : null}
       {soon.length > 0 ? (
         <ul className="flex flex-col gap-1.5" aria-label={t("โปรที่ใกล้รับได้")}>
           {soon.map((p) => {
@@ -402,6 +434,7 @@ function DepositCard({ member, promotions }: { member: Member; promotions: Promo
 
   function submit(event: FormEvent) {
     event.preventDefault();
+    if (tooMuch) return;
     const value = Number(amount);
     if (!Number.isInteger(value) || value <= 0) {
       toast.error(t("กรอกจำนวนเงินเป็นบาทเต็ม"));
@@ -415,6 +448,22 @@ function DepositCard({ member, promotions }: { member: Member; promotions: Promo
       <Panel>
         {pending.method === "gateway" ? <PendingQr deposit={pending} busy={busy} run={run} /> : <PendingDeposit deposit={pending} payer={member.bank} busy={busy} run={run} />}
         <PushNudge className="mt-4" />
+      </Panel>
+    );
+  }
+
+  if (turnoverHold) {
+    return (
+      <Panel>
+        <p role="status" className="flex items-start gap-2 rounded-2xl border border-gold-700/60 bg-velvet-950 p-3 text-sm leading-snug text-mist">
+          <LockKeyhole className="mt-0.5 size-4 shrink-0 text-gold-400" aria-hidden />
+          <span className="text-pretty">
+            {t("ยังมียอดเทิร์นจากโบนัสเหลืออีก ฿{amount} ฝากเพิ่มได้เมื่อเล่นครบ หรือเมื่อเครดิตเหลือน้อยกว่า ฿{line}", {
+              amount: baht(member.turnoverRequired),
+              line: baht(guard!.line),
+            })}
+          </span>
+        </p>
       </Panel>
     );
   }
@@ -435,7 +484,17 @@ function DepositCard({ member, promotions }: { member: Member; promotions: Promo
         ) : null}
         {options.gateway && options.bank ? <MethodPicker value={method} onChange={setPicked} qrLogo={options.gateway.logo} bankCode={options.bank.code} /> : null}
         {method === "gateway" && options.gateway ? (
-          <QrDepositForm member={member} limits={options.gateway} amount={amount} setAmount={setAmount} promotionId={promotionId} promoPicker={promoPicker} busy={busy} run={run} />
+          <QrDepositForm
+            member={member}
+            limits={options.gateway}
+            amount={amount}
+            setAmount={setAmount}
+            promotionId={promotionId}
+            promoPicker={promoPicker}
+            promoHeld={tooMuch}
+            busy={busy}
+            run={run}
+          />
         ) : !member.bank ? (
           <BankForm intro={t("ผูกบัญชีธนาคารของคุณก่อน ฝากได้จากบัญชีนี้เท่านั้น และใช้รับเงินถอน ชื่อบัญชีต้องตรงกับชื่อของคุณ ตั้งได้ครั้งเดียว")} />
         ) : (
@@ -456,7 +515,7 @@ function DepositCard({ member, promotions }: { member: Member; promotions: Promo
               }
             />
             {promoPicker}
-            <button type="submit" disabled={busy !== null} className="btn btn-lg btn-gold w-full">
+            <button type="submit" disabled={busy !== null || tooMuch} className="btn btn-lg btn-gold w-full">
               {busy === "create" ? <LoaderCircle className="size-5 animate-spin" aria-hidden /> : <ArrowDownToLine className="size-5" aria-hidden />}
               {t("สร้างรายการฝาก")}
             </button>
@@ -555,49 +614,6 @@ function AmountField({
   );
 }
 
-type PromoBlock = { message: string; vars?: Record<string, string | number> };
-
-/**
- * Why a promotion can't go with a deposit made now, in words for the member (null: it can). The server checks the
- * same rules again when the deposit is made and when it is credited.
- */
-function promoBlock(p: Promotion, member: Member, now: number): PromoBlock | null {
-  if (!isComeback(member.lastDepositAt, now, p.awayDays)) return { message: "โปร {title} สำหรับสมาชิกที่ไม่ได้ฝากมา {days} วันขึ้นไป", vars: { days: p.awayDays } };
-  if (!windowOpen(p.hours, now)) {
-    const from = clockText(p.hours!.from);
-    const to = clockText(p.hours!.to);
-    const minutes = Math.max(1, Math.ceil(((windowNextOpen(p.hours, now) ?? now) - now) / 60_000));
-    const h = Math.floor(minutes / 60);
-    return h > 0
-      ? { message: "โปร {title} เปิดเฉพาะ {from}–{to} น. เปิดอีกครั้งใน {h} ชม. {m} นาที", vars: { from, to, h, m: minutes % 60 } }
-      : { message: "โปร {title} เปิดเฉพาะ {from}–{to} น. เปิดอีกครั้งใน {m} นาที", vars: { from, to, m: minutes } };
-  }
-  const claimed = member.promoClaims[p.id] ?? null;
-  if (p.birthday) {
-    const problem = birthdayProblem({ birthDate: member.birthday?.date ?? null, birthDateSetAt: member.birthday?.setAt ?? null }, p.birthday, claimed, now);
-    if (problem === "noBirthday") return { message: "โปร {title} สำหรับวันเกิด กรอกวันเกิดที่แท็บบัญชีก่อน" };
-    if (problem === "notNow") return { message: "โปร {title} รับได้ในช่วงวันเกิดของคุณ" };
-    if (problem === "tooLate") return { message: "โปร {title}: วันเกิดต้องกรอกไว้ล่วงหน้าอย่างน้อย 30 วัน" };
-    if (problem === "claimed") return { message: "คุณรับโปร {title} ของปีนี้แล้ว" };
-  }
-  if (p.streakDays > 0) {
-    const days = new Set(member.depositDays);
-    const problem = streakProblem(p.streakDays, days, claimed, now);
-    if (problem === "short") return { message: "โปร {title}: ฝากติดต่อกันแล้ว {n}/{days} วัน ฝากทุกวันจนถึงวันที่ {days} เพื่อรับโบนัส", vars: { n: streakSoFar(days, now), days: p.streakDays } };
-    if (problem === "claimed") return { message: "คุณรับโปร {title} รอบนี้แล้ว เริ่มนับรอบใหม่ได้เลย" };
-  }
-  return null;
-}
-
-/** Worth telling the member about now: a happy hour later on, a streak under way, a birthday promotion to enter for. */
-function promoSoon(p: Promotion, member: Member, now: number): boolean {
-  if (!isComeback(member.lastDepositAt, now, p.awayDays)) return false;
-  if (!windowOpen(p.hours, now)) return true;
-  if (p.streakDays > 0) return streakProblem(p.streakDays, new Set(member.depositDays), member.promoClaims[p.id] ?? null, now) === "short";
-  if (p.birthday) return !member.birthday;
-  return false;
-}
-
 function PromoPicker({ promos, value, onChange }: { promos: Promotion[]; value: number | null; onChange: (id: number | null) => void }) {
   const { t } = useI18n();
   if (promos.length === 0) return null;
@@ -620,12 +636,16 @@ function PromoPicker({ promos, value, onChange }: { promos: Promotion[]; value: 
               {p.streakDays > 0 ? (
                 <span className="ml-2 inline-block rounded-full bg-gold-400 px-2 text-[0.6875rem] font-semibold text-gold-ink">{t("ฝากครบ {n} วัน", { n: p.streakDays })}</span>
               ) : null}
+              {p.firstDepositOnly ? <span className="ml-2 inline-block rounded-full bg-gold-400 px-2 text-[0.6875rem] font-semibold text-gold-ink">{t("ฝากแรก")}</span> : null}
             </span>
             <span className="block text-xs text-mist">
               {t("โบนัส {pct}%", { pct: p.bonusPercent })}
-              {p.maxBonus > 0 ? ` · ${t("สูงสุด ฿{amount}", { amount: baht(p.maxBonus, 0) })}` : ""}
-              {p.minDeposit > 0 ? ` · ${t("ฝากขั้นต่ำ ฿{amount}", { amount: baht(p.minDeposit, 0) })}` : ""}
+              {p.maxBonus > 0 ? ` · ${t("สูงสุด ฿{amount}", { amount: amountText(p.maxBonus) })}` : ""}
+              {p.minDeposit > 0 ? ` · ${t("ฝากขั้นต่ำ ฿{amount}", { amount: amountText(p.minDeposit) })}` : ""}
               {p.turnoverX > 0 ? ` · ${t("ทำยอดเล่น {x} เท่าก่อนถอน", { x: p.turnoverX })}` : ""}
+              {p.withdrawCapX > 0 ? ` · ${t("ถอนได้สูงสุด {x} เท่าของยอดฝาก", { x: p.withdrawCapX })}` : ""}
+              {p.withdrawCapMax > 0 ? ` · ${t("ถอนได้สูงสุด ฿{amount}", { amount: amountText(p.withdrawCapMax) })}` : ""}
+              {p.withdrawCapMax > 0 ? ` · ${t("ฝากได้ไม่เกิน ฿{amount}", { amount: amountText(p.withdrawCapMax) })}` : ""}
             </span>
           </span>
         </label>
@@ -696,6 +716,7 @@ function QrDepositForm({
   setAmount,
   promotionId,
   promoPicker,
+  promoHeld = false,
   busy,
   run,
 }: {
@@ -705,6 +726,8 @@ function QrDepositForm({
   setAmount: (v: string) => void;
   promotionId: number | null;
   promoPicker: ReactNode;
+  /** the chosen promotion doesn't take this amount (said under the picker): nothing is sent */
+  promoHeld?: boolean;
   busy: string | null;
   run: ReturnType<typeof useRun>["run"];
 }) {
@@ -734,6 +757,7 @@ function QrDepositForm({
       setMissing(true);
       return;
     }
+    if (promoHeld) return;
     void run("qr", () => createGatewayDepositAction({ amount: value, promotionId, lang: locale, accepted }), (r) => window.location.assign(r.data.payUrl));
   }
 
@@ -771,7 +795,7 @@ function QrDepositForm({
         }}
         missing={missing}
       />
-      <button type="submit" disabled={busy !== null} className="btn btn-lg btn-gold w-full">
+      <button type="submit" disabled={busy !== null || promoHeld} className="btn btn-lg btn-gold w-full">
         {busy === "qr" ? <LoaderCircle className="size-5 animate-spin" aria-hidden /> : <QrCode className="size-5" aria-hidden />}
         {/* The amount on the button: one last look before paying. */}
         {ready ? t("ชำระ ฿{amount} ด้วย QR", { amount: value.toLocaleString("en-US") }) : t("ชำระเงินด้วย QR")}
@@ -1214,6 +1238,7 @@ function WithdrawCard({ member }: { member: Member }) {
         </p>
       ) : null}
       <GameCreditNote member={member} />
+      {member.guard?.cap ? <CapNote cap={member.guard.cap} available={available} /> : null}
       {member.turnoverRequired > 0 ? (
         // Why a withdrawal may be refused, where the member is about to ask for one, and which bonuses it comes from
         <div className="mb-3 rounded-2xl border border-gold-700 bg-velvet-950 px-3 py-2.5 text-sm leading-relaxed text-mist">
@@ -1241,17 +1266,11 @@ function WithdrawCard({ member }: { member: Member }) {
           ) : null}
         </div>
       ) : null}
-      {member.bank ? (
+      {member.bank && member.guard?.cap ? (
+        <WithdrawAllForm member={member} bank={member.bank} capLeft={member.guard.cap.left} timesLeft={timesLeft} />
+      ) : member.bank ? (
         <form onSubmit={submit} className="flex flex-col gap-3">
-          <div className="flex items-center gap-3 rounded-2xl bg-velvet-950 p-3 text-sm">
-            <BankLogo code={member.bank.code} size={36} />
-            <div className="min-w-0">
-              <p className="font-semibold text-cream">{t(BANK_NAMES[member.bank.code] ?? member.bank.code)}</p>
-              <p className="text-mist tabular-nums">
-                {member.bank.account} · {member.bank.name}
-              </p>
-            </div>
-          </div>
+          <PayoutAccount bank={member.bank} />
           <label className="block">
             <span className="mb-1.5 block text-[0.9375rem] font-medium text-cream">{t("จำนวนเงินที่ถอน (บาท)")}</span>
             <input
@@ -1288,6 +1307,108 @@ function WithdrawCard({ member }: { member: Member }) {
         <BankForm />
       )}
     </Panel>
+  );
+}
+
+/** The account a withdrawal is paid to. */
+function PayoutAccount({ bank }: { bank: NonNullable<Member["bank"]> }) {
+  const { t } = useI18n();
+  return (
+    <div className="flex items-center gap-3 rounded-2xl bg-velvet-950 p-3 text-sm">
+      <BankLogo code={bank.code} size={36} />
+      <div className="min-w-0">
+        <p className="font-semibold text-cream">{t(BANK_NAMES[bank.code] ?? bank.code)}</p>
+        <p className="text-mist tabular-nums">
+          {bank.account} · {bank.name}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/** The withdrawal cap (อั้นถอน) of the condition the member is under, and what a withdrawal now would cut. */
+function CapNote({ cap, available }: { cap: { total: number; left: number }; available: number }) {
+  const { t } = useI18n();
+  const cut = Math.max(0, available - cap.left);
+  return (
+    <div role="status" className="mb-3 rounded-2xl border border-gold-700 bg-velvet-950 px-3 py-2.5 text-sm leading-relaxed text-mist">
+      <p className="text-pretty">{t("อั้นถอน: ถอนได้สูงสุดอีก ฿{amount} จากโบนัสที่รับ ระหว่างนี้ถอนได้แบบถอนทั้งหมดเท่านั้น", { amount: baht(cap.left) })}</p>
+      {cut > 0 ? <p className="mt-1 text-coral text-pretty">{t("ยอดที่เกิน ฿{amount} จะถูกตัดทิ้งเมื่อกดถอน", { amount: baht(cut) })}</p> : null}
+    </div>
+  );
+}
+
+/**
+ * Withdraw everything, for a member under a withdrawal cap (อั้นถอน): nothing to type. The card shows what goes (in
+ * whole baht: the satang stay) and what is cut above the room the cap leaves, the same reckoning the server makes
+ * (lib/withdraw withdrawUnderCap); the server works it out again as the request is made, within the maximum per
+ * withdrawal and the VIP level's day (the rest then waits for the next withdrawal). The cut is gone for good, so the
+ * member says yes first. Credit in Pussy888 or 918Kiss holds it back until moved to the main wallet.
+ */
+function WithdrawAllForm({ member, bank, capLeft, timesLeft }: { member: Member; bank: NonNullable<Member["bank"]>; capLeft: number; timesLeft: number }) {
+  const { t } = useI18n();
+  const site = useSiteInfo();
+  const { busy, run } = useRun();
+  const wallet = site?.wallet;
+  const available = totalBalance(member);
+  const take = wallet ? withdrawUnderCap(available, capLeft, { min: wallet.withdrawMin, max: wallet.withdrawMax }) : null;
+  const cut = Math.max(0, available - capLeft);
+  const dust = available - cut - withdrawableUnits(available - cut);
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!take?.ok) return;
+    if (cut > 0 && !window.confirm(t("ถอน ฿{amount} และตัดยอดที่เกินอั้นถอน ฿{cut} ทิ้ง ยืนยันหรือไม่", { amount: baht(take.units), cut: baht(cut) }))) return;
+    void run("withdraw", () => withdrawAllAction(), undefined, (ok) => ({
+      tone: "info",
+      title: t("ส่งคำขอถอนแล้ว"),
+      amount: `฿${baht(ok.data.amount)}`,
+      message:
+        ok.data.cut > 0
+          ? ok.data.capped
+            ? t("รอเจ้าหน้าที่โอนเข้าบัญชีของคุณ ตัดยอดที่เกินอั้นถอน ฿{cut} แล้ว ยอดที่เหลือถอนได้ครั้งถัดไป", { cut: baht(ok.data.cut) })
+            : t("รอเจ้าหน้าที่โอนเข้าบัญชีของคุณ ตัดยอดที่เกินอั้นถอน ฿{cut} แล้ว", { cut: baht(ok.data.cut) })
+          : ok.data.capped
+            ? t("รอเจ้าหน้าที่โอนเข้าบัญชีของคุณ ยอดที่เหลือถอนได้ครั้งถัดไป")
+            : t("รอเจ้าหน้าที่โอนเข้าบัญชีของคุณ ระบบจะแจ้งทันทีเมื่อโอนเสร็จ"),
+    }));
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-3">
+      <PayoutAccount bank={bank} />
+      <div className="rounded-2xl border border-velvet-700 bg-velvet-950 p-3">
+        <p className="text-sm text-mist">{t("ถอนทั้งหมด")}</p>
+        {take?.ok ? (
+          <>
+            <p className="mt-0.5 text-2xl font-semibold text-cream tabular-nums">{`฿${baht(take.units)}`}</p>
+            {take.capped === "max" ? <p className="mt-1.5 text-sm text-gold-300 text-pretty">{t("ครั้งนี้ถอนได้สูงสุด ฿{amount} ยอดที่เหลือถอนครั้งถัดไป", { amount: baht(take.units) })}</p> : null}
+            {dust > 0 ? <p className="mt-1 text-xs text-dust text-pretty">{t("เศษ ฿{amount} ที่ไม่ถึง 1 บาท ไม่ถอน จะอยู่ในกระเป๋าต่อ", { amount: baht(dust) })}</p> : null}
+          </>
+        ) : take && take.short === "cap" && wallet ? (
+          // The cap leaves less than the minimum: nothing can be withdrawn (nor cut) until the condition ends.
+          <p className="mt-1 text-sm text-coral text-pretty">
+            {t("อั้นถอนเหลือให้ถอนอีก ฿{room} น้อยกว่าขั้นต่ำการถอน ฿{min}", { room: baht(capLeft), min: baht(withdrawLeast(wallet.withdrawMin), 0) })}
+          </p>
+        ) : wallet ? (
+          <p className="mt-1 text-sm text-coral text-pretty">{t("ยอดไม่พอถอน ต้องมีอย่างน้อย ฿{amount} จึงจะถอนได้", { amount: baht(withdrawLeast(wallet.withdrawMin), 0) })}</p>
+        ) : null}
+      </div>
+      {wallet ? (
+        <p className={cx("-mt-1 text-sm", timesLeft > 0 ? "text-mist" : "text-coral")}>
+          {timesLeft > 0 ? t("วันนี้ถอนได้อีก {n} ครั้ง", { n: timesLeft }) : t("ถอนได้วันละ {n} ครั้ง", { n: wallet.withdrawPerDay })}
+        </p>
+      ) : null}
+      <button type="submit" disabled={busy !== null || !take?.ok || timesLeft <= 0} className="btn btn-lg btn-outline w-full">
+        {busy === "withdraw" ? <LoaderCircle className="size-5 animate-spin" aria-hidden /> : <ArrowUpFromLine className="size-5" aria-hidden />}
+        {t("ถอนทั้งหมด")}
+      </button>
+      <ul className="flex flex-col gap-1 text-xs text-dust">
+        <li>{t("ออกจากหน้าเล่นที่เปิดค้างไว้ และโยกเครดิตจาก Pussy888 / 918Kiss กลับกระเป๋าหลักก่อนกดถอน")}</li>
+        {wallet ? <li>{t("ถอนได้ครั้งละ ฿{min} ถึง ฿{max} วันละ {n} ครั้ง", { min: baht(wallet.withdrawMin, 0), max: baht(wallet.withdrawMax, 0), n: wallet.withdrawPerDay })}</li> : null}
+        <li>{t("เงินโอนเข้าบัญชีที่ผูกไว้เท่านั้น ต้องการเปลี่ยนบัญชีกรุณาติดต่อแอดมิน")}</li>
+      </ul>
+    </form>
   );
 }
 

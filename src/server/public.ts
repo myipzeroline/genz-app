@@ -7,6 +7,7 @@ import { readSourceI18n, sourceName } from "@/lib/signup-sources";
 import { json, q } from "@/server/db";
 import { addDays, dayKey } from "@/server/rules/time";
 import { readSettings } from "@/server/settings";
+import { readGuard, sourceOn } from "@/server/rules/credit-guard";
 import { readTransferGames, TRANSFER_GAME_IDS, type TransferGameId } from "@/lib/transfer-games";
 import { bahtPerCredit, reportsReady, transferReady } from "@/server/transfer-api";
 import { memberBanks } from "@/server/rules/banks";
@@ -106,17 +107,25 @@ export interface Promotion {
   birthday: BirthdayScope | null;
   /** the deposit that makes this many days in a row (0: not a streak promotion) */
   streakDays: number;
+  /** withdrawals capped at the deposit times this while the bonus's condition lasts (0: no cap) */
+  withdrawCapX: number;
+  /** a fixed most withdrawn under it (satang; 0: none); with the multiple too, the tighter applies */
+  withdrawCapMax: number;
+  /** only with the member's first deposit */
+  firstDepositOnly: boolean;
   /** picture reference (src/lib/media-ref), or null */
   image: string | null;
 }
 
 export async function getPromotions(locale: Locale): Promise<Promotion[]> {
   "use cache";
-  cacheTag("content");
+  // The settings too: a withdrawal cap applies only while the credit guard and its promotion source are on.
+  cacheTag("content", "settings");
   cacheLife("minutes");
   try {
     // away_days comes with the back office's migration 23.
-    // window_from, window_to, birthday and streak_days come with its migration 35.
+    // window_from, window_to, birthday and streak_days come with its migration 35; the caps and first deposit only
+    // with its migration 40.
     const rows = await q<{
       id: number;
       title: string;
@@ -132,11 +141,16 @@ export async function getPromotions(locale: Locale): Promise<Promotion[]> {
       window_to?: number | null;
       birthday?: string | null;
       streak_days?: number;
+      withdraw_cap_x?: number;
+      withdraw_cap_max?: number;
+      first_deposit_only?: number;
       i18n: string | null;
       image: string | null;
     }>(
       "SELECT * FROM promotions WHERE active = 1 ORDER BY sort, id",
     );
+    // A withdrawal cap is kept only while the credit guard and its promotion source are on: none shows otherwise.
+    const capsOn = sourceOn(readGuard((await readSettings()).guard), "promotion");
     return rows.map((r) => {
       const i18n = json.parse<Texts>(r.i18n, {});
       return {
@@ -153,6 +167,9 @@ export async function getPromotions(locale: Locale): Promise<Promotion[]> {
         hours: timeWindow(r.window_from === null || r.window_from === undefined ? null : Number(r.window_from), r.window_to === null || r.window_to === undefined ? null : Number(r.window_to)),
         birthday: isBirthdayScope(r.birthday) ? r.birthday : null,
         streakDays: Number(r.streak_days ?? 0),
+        withdrawCapX: capsOn ? Number(r.withdraw_cap_x ?? 0) : 0,
+        withdrawCapMax: capsOn ? Number(r.withdraw_cap_max ?? 0) : 0,
+        firstDepositOnly: Number(r.first_deposit_only ?? 0) === 1,
         image: isImageRef(r.image) ? r.image : null,
       };
     });
@@ -259,7 +276,12 @@ export async function getSiteInfo(locale: Locale) {
       wallet: { depositMin: s.wallet.depositMin, depositMax: s.wallet.depositMax, withdrawMin: s.wallet.withdrawMin, withdrawMax: s.wallet.withdrawMax, withdrawPerDay: s.wallet.withdrawPerDay, slipRequired: s.wallet.slipRequired, depositWindowMin: s.wallet.depositWindowMin },
       /** Pussy888 and 918Kiss: whether members can play them now, and where they get the apps */
       transferGames: transferGamesFor(s.transferGames),
-      rewards: s.rewards,
+      // A claim's withdrawal cap applies only while the credit guard and that source are on: shown as none otherwise.
+      rewards: {
+        ...s.rewards,
+        cashbackCapX: sourceOn(readGuard(s.guard), "cashback") ? s.rewards.cashbackCapX : 0,
+        affiliateCapX: sourceOn(readGuard(s.guard), "affiliate") ? s.rewards.affiliateCapX : 0,
+      },
       points: s.points,
       wheel: { enabled: a.wheel.enabled, cost: a.wheel.cost, dailyLimit: a.wheel.dailyLimit, turnoverX: a.wheel.turnoverX, prizes: a.wheel.prizes.map((p) => p.amount) },
       checkin: { enabled: a.checkin.enabled, rewards: a.checkin.rewards, requireDeposit: a.checkin.requireDeposit, withinDays: a.checkin.withinDays, minDeposit: a.checkin.minDeposit },

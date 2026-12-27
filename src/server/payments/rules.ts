@@ -36,3 +36,22 @@ export function parseTesters(text: string): string[] | null {
   }
   return out.length > MAX_TESTERS ? null : out;
 }
+
+/**
+ * The most a bank transfer's matching tail adds to what the member asked: the member site's createDeposit adds 1 to 99
+ * satang, then up to ฿9.99 when those are all taken on the account.
+ */
+export const BANK_TAIL_MAX = 999;
+
+/**
+ * What the member asked to deposit, where the site added a tail of satang to a bank transfer to keep its amount unique
+ * on the receiving account (up to BANK_TAIL_MAX over what they asked, kept in deposits.requested_amount); else the
+ * deposit itself (more or less than that is what arrived). ZeroGatePay's QR asks exactly what the member typed. A
+ * promotion is judged and paid on it, so those satang never cost the member a promotion whose fixed withdrawal most
+ * is what they asked to deposit.
+ */
+export function askedAmount(amount: number, typed: number | null | undefined): number {
+  const asked = Number(typed ?? 0);
+  if (!Number.isSafeInteger(asked) || asked <= 0 || asked >= amount) return amount;
+  return amount - asked <= BANK_TAIL_MAX ? asked : amount;
+}

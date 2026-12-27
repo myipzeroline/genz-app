@@ -352,18 +352,48 @@ export async function withdrawAction(input: { amount: number }): Promise<Result>
   return { ok: true, message: "ส่งคำขอถอน ฿{amount} แล้ว รอเจ้าหน้าที่โอนเข้าบัญชีของคุณ", vars: { amount: Number(input.amount).toLocaleString("en-US") }, member: await fresh(userId) };
 }
 
+/**
+ * Withdraw everything in the main wallet, for a member under a withdrawal cap (อั้นถอน): the server works the amount
+ * and the cut out as the request is made (the screen's figures are a preview), within the limits; the rest of a bigger
+ * balance waits for the next withdrawal.
+ */
+export async function withdrawAllAction(): Promise<Result<{ amount: number; capped: "max" | "day" | null; cut: number }>> {
+  const userId = await member();
+  if (!userId) return signInFirst;
+  const limit = await limitShared(`withdraw:${userId}`, 6, 10 * 60_000);
+  if (!limit.ok) return no("ส่งคำขอถี่เกินไป ลองใหม่ในอีก {n} นาที", { n: minutes(limit.retryAfterMs) });
+  const client = await clientInfo();
+  const r = await requestWithdrawal(userId, "all", client.ip);
+  if (!r.ok) return r;
+  const baht = (satang: number) => (satang / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
+  const message =
+    r.cut > 0
+      ? r.capped
+        ? "ส่งคำขอถอน ฿{amount} แล้ว ตัดยอดเกินอั้นถอน ฿{cut} ยอดที่เหลือถอนได้ครั้งถัดไป"
+        : "ส่งคำขอถอน ฿{amount} แล้ว ตัดยอดเกินอั้นถอน ฿{cut}"
+      : r.capped
+        ? "ส่งคำขอถอน ฿{amount} แล้ว ยอดที่เหลือถอนได้ครั้งถัดไป"
+        : "ส่งคำขอถอน ฿{amount} แล้ว รอเจ้าหน้าที่โอนเข้าบัญชีของคุณ";
+  return { ok: true, message, vars: { amount: baht(r.amount), cut: baht(r.cut) }, data: { amount: r.amount, capped: r.capped, cut: r.cut }, member: await fresh(userId) };
+}
+
 export async function claimAction(from: "cashback" | "affiliate"): Promise<Result> {
   const userId = await member();
   if (!userId) return signInFirst;
   if (from !== "cashback" && from !== "affiliate") return no("ไม่พบรายการนี้");
   const r = await claimReward(userId, from);
   if (!r.ok) return r;
-  return {
-    ok: true,
-    message: from === "cashback" ? "รับยอดเงินคืน ฿{amount} เป็นเครดิตแล้ว" : "รับค่าแนะนำ ฿{amount} เป็นเครดิตแล้ว",
-    vars: { amount: (r.amount / 100).toLocaleString("en-US", { maximumFractionDigits: 2 }) },
-    member: await fresh(userId),
-  };
+  const baht = (satang: number) => (satang / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
+  // With a withdrawal cap, the member is told at once the most they can withdraw now.
+  const message =
+    from === "cashback"
+      ? r.cap !== null
+        ? "รับยอดเงินคืน ฿{amount} เป็นเครดิตแล้ว ถอนได้สูงสุด ฿{max}"
+        : "รับยอดเงินคืน ฿{amount} เป็นเครดิตแล้ว"
+      : r.cap !== null
+        ? "รับค่าแนะนำ ฿{amount} เป็นเครดิตแล้ว ถอนได้สูงสุด ฿{max}"
+        : "รับค่าแนะนำ ฿{amount} เป็นเครดิตแล้ว";
+  return { ok: true, message, vars: { amount: baht(r.amount), max: r.cap !== null ? baht(r.cap) : "" }, member: await fresh(userId) };
 }
 
 /**
@@ -392,7 +422,13 @@ export async function voucherAction(code: string): Promise<Result> {
   if (!limit.ok) return no("กรอกคูปองบ่อยเกินไป ลองใหม่ในอีก {n} นาที", { n: minutes(limit.retryAfterMs) });
   const r = await redeemVoucher(userId, String(code ?? "").slice(0, 30));
   if (!r.ok) return r;
-  return { ok: true, message: "ใช้คูปองแล้ว รับเครดิต ฿{amount}", vars: { amount: (r.amount / 100).toLocaleString("en-US", { maximumFractionDigits: 2 }) }, member: await fresh(userId) };
+  const baht = (satang: number) => (satang / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
+  return {
+    ok: true,
+    message: r.cap !== null ? "ใช้คูปองแล้ว รับเครดิต ฿{amount} ถอนได้สูงสุด ฿{max}" : "ใช้คูปองแล้ว รับเครดิต ฿{amount}",
+    vars: { amount: baht(r.amount), max: r.cap !== null ? baht(r.cap) : "" },
+    member: await fresh(userId),
+  };
 }
 
 /** A page of one of the member's histories (the wallet page's #history); the query is kept to lib/history's lists. */

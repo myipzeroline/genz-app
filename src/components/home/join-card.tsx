@@ -17,10 +17,11 @@ import { GameIcon, type GameIconName } from "../game-icon";
 import { RollingNumber } from "../rolling-number";
 import { TierBadge } from "../tier-badge";
 
-/** The first-deposit offer staff switched on (promotions: once per member, a bonus, for everyone), in satang. */
-export type FirstDepositOffer = { percent: number; maxBonus: number; minDeposit: number; turnoverX: number };
+/** The first-deposit offer staff switched on (lib/promo-offer pickFirstDepositOffer: a bonus, for everyone), in satang. */
+export type FirstDepositOffer = { percent: number; maxBonus: number; minDeposit: number; turnoverX: number; withdrawCapX: number; withdrawCapMax: number };
 
-const baht = (satang: number) => formatMoney(Math.round(satang / 100), 0);
+// The offer's amounts with the satang they have (฿300.50 is not ฿301).
+const baht = (satang: number) => formatMoney(satang / 100, satang % 100 === 0 ? 0 : 2);
 
 /**
  * The member's wallet at the top of the home page: the balance, deposit and withdraw on a gold-edged card.
@@ -72,6 +73,9 @@ function Welcome({ offer, providers }: { offer: FirstDepositOffer | null; provid
         offer.maxBonus > 0 ? t("สูงสุด ฿{amount}", { amount: baht(offer.maxBonus) }) : null,
         offer.minDeposit > 0 ? t("ฝากขั้นต่ำ ฿{amount}", { amount: baht(offer.minDeposit) }) : null,
         offer.turnoverX > 0 ? t("เทิร์น {x} เท่าของยอดฝาก+โบนัส", { x: offer.turnoverX }) : null,
+        offer.withdrawCapX > 0 ? t("ถอนได้สูงสุด {x} เท่าของยอดฝาก", { x: offer.withdrawCapX }) : null,
+        offer.withdrawCapMax > 0 ? t("ถอนได้สูงสุด ฿{amount}", { amount: baht(offer.withdrawCapMax) }) : null,
+        offer.withdrawCapMax > 0 ? t("ฝากได้ไม่เกิน ฿{amount}", { amount: baht(offer.withdrawCapMax) }) : null,
       ].filter((line): line is string => line !== null)
     : [];
 
@@ -206,6 +210,7 @@ function Wallet({ member }: { member: Member }) {
 const CONDITION: Record<string, string> = {
   promotion: "ติดเงื่อนไขโปรโมชั่น",
   cashback: "ติดเงื่อนไขยอดเสียคืน",
+  affiliate: "ติดเงื่อนไขค่าแนะนำเพื่อน",
   activity: "ติดเงื่อนไขกิจกรรม",
 };
 
@@ -220,7 +225,7 @@ const thb = (satang: number) => formatMoney(satang / 100, satang % 100 === 0 ? 0
 function GuardStrip({ member }: { member: Member }) {
   const { t, locale } = useI18n();
   const [busy, setBusy] = useState(false);
-  const { held, heldTurnover, condition, line } = member.guard ?? { held: 0, heldTurnover: 0, condition: null, line: 0 };
+  const { held, heldTurnover, condition, line, cap } = member.guard ?? { held: 0, heldTurnover: 0, condition: null, line: 0, cap: null };
   if (held <= 0 && !condition) return null;
   // What put them there (a promotion's title, written in Thai): shown to members reading Thai, or when it has no Thai.
   const note = condition?.note && (locale === "th" || !/[\u0E00-\u0E7F]/.test(condition.note)) ? condition.note : null;
@@ -271,8 +276,11 @@ function GuardStrip({ member }: { member: Member }) {
             <span className="block text-pretty">
               {held > 0
                 ? t("เติมได้เมื่อเครดิตเหลือน้อยกว่า ฿{line}", { line: thb(line) })
-                : t("ยอดฝากจะเข้าเครดิตรอเติม จนกว่าเครดิตเหลือน้อยกว่า ฿{line}", { line: thb(line) })}
+                : member.turnoverRequired > 0
+                  ? t("ยังมีเทิร์นจากโบนัส ฝากเพิ่มได้เมื่อเล่นครบ หรือเมื่อเครดิตเหลือน้อยกว่า ฿{line}", { line: thb(line) })
+                  : t("ยอดฝากจะเข้าเครดิตรอเติม จนกว่าเครดิตเหลือน้อยกว่า ฿{line}", { line: thb(line) })}
             </span>
+            {cap ? <span className="block text-pretty text-gold-300">{t("อั้นถอน: ถอนได้สูงสุดอีก ฿{amount}", { amount: thb(cap.left) })}</span> : null}
           </span>
         </p>
       ) : null}

@@ -3,7 +3,7 @@ import { uuidv7 } from "@/lib/uuid";
 import { q1, run, tolerateMissingColumn, tolerateMissingTable, tx, withLock } from "@/server/db";
 import { shortLived } from "@/server/memo";
 import { numberRequest } from "@/server/request-refs";
-import { fail, promotionProblem, type Fail } from "@/server/finance";
+import { depositHoldFail, fail, promotionProblem, type Fail } from "@/server/finance";
 import { BLOCKED_MESSAGE, memberBlocked } from "@/server/blocklist";
 import { gatewayById, gatewaysForMember, type Gateway } from "@/server/payments/gateways";
 import { providerOf, type CreateOutcome, type Payin, type Provider } from "@/server/payments/providers";
@@ -227,6 +227,9 @@ export async function createGatewayDeposit(
       open = undefined;
     }
     if (open) return resume(userId, open, payer, returnUrl, now);
+    // A bonus's turnover still owed under the credit guard's condition: no new deposit (finance.ts depositHoldFail).
+    const hold = await depositHoldFail(userId);
+    if (hold) return hold;
 
     const found = await gatewayFor(phone);
     if (!found) return fail("ตอนนี้ฝากผ่าน QR ไม่ได้ ใช้การโอนผ่านบัญชีธนาคารแทน");
