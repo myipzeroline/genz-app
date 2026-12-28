@@ -11,6 +11,7 @@ import { useReveal } from "@/lib/reveal";
 import { popup } from "@/lib/popup";
 import { refreshMember, sessionEnded, setMember, totalBalance, useAppState, type Member } from "@/lib/store";
 import { topUpHeldAction } from "@/server/actions";
+import { depositMost, exactDeposit } from "@/lib/promo-offer";
 import { useScene } from "@/lib/theme-art-context";
 import { useUI } from "@/lib/ui";
 import { GameIcon, type GameIconName } from "../game-icon";
@@ -18,7 +19,7 @@ import { RollingNumber } from "../rolling-number";
 import { TierBadge } from "../tier-badge";
 
 /** The first-deposit offer staff switched on (lib/promo-offer pickFirstDepositOffer: a bonus, for everyone), in satang. */
-export type FirstDepositOffer = { percent: number; maxBonus: number; minDeposit: number; turnoverX: number; withdrawCapX: number; withdrawCapMax: number };
+export type FirstDepositOffer = { percent: number; maxBonus: number; minDeposit: number; turnoverX: number; withdrawCapX: number; withdrawCapMax: number; maxDeposit: number };
 
 // The offer's amounts with the satang they have (฿300.50 is not ฿301).
 const baht = (satang: number) => formatMoney(satang / 100, satang % 100 === 0 ? 0 : 2);
@@ -71,11 +72,15 @@ function Welcome({ offer, providers }: { offer: FirstDepositOffer | null; provid
   const conditions = offer
     ? [
         offer.maxBonus > 0 ? t("สูงสุด ฿{amount}", { amount: baht(offer.maxBonus) }) : null,
-        offer.minDeposit > 0 ? t("ฝากขั้นต่ำ ฿{amount}", { amount: baht(offer.minDeposit) }) : null,
+        exactDeposit(offer) !== null
+          ? t("ฝาก ฿{amount} พอดีเท่านั้น", { amount: baht(offer.minDeposit) })
+          : offer.minDeposit > 0
+            ? t("ฝากขั้นต่ำ ฿{amount}", { amount: baht(offer.minDeposit) })
+            : null,
         offer.turnoverX > 0 ? t("เทิร์น {x} เท่าของยอดฝาก+โบนัส", { x: offer.turnoverX }) : null,
         offer.withdrawCapX > 0 ? t("ถอนได้สูงสุด {x} เท่าของยอดฝาก", { x: offer.withdrawCapX }) : null,
         offer.withdrawCapMax > 0 ? t("ถอนได้สูงสุด ฿{amount}", { amount: baht(offer.withdrawCapMax) }) : null,
-        offer.withdrawCapMax > 0 ? t("ฝากได้ไม่เกิน ฿{amount}", { amount: baht(offer.withdrawCapMax) }) : null,
+        depositMost(offer) > 0 && exactDeposit(offer) === null ? t("ฝากได้ไม่เกิน ฿{amount}", { amount: baht(depositMost(offer)) }) : null,
       ].filter((line): line is string => line !== null)
     : [];
 
