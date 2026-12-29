@@ -23,7 +23,6 @@ export interface WalletSettings {
   withdrawPerDay: number;
   /** demo installs only: credit a deposit as soon as the member confirms it */
   depositAutoApprove: boolean;
-  slipRequired: boolean;
   depositWindowMin: number;
 }
 
@@ -59,7 +58,6 @@ const DEFAULTS = {
     withdrawMax: 50_000_00,
     withdrawPerDay: 5,
     depositAutoApprove: false,
-    slipRequired: true,
     depositWindowMin: 15,
   } as WalletSettings,
   rewards: { cashbackBp: 500, aff1Bp: 80, aff2Bp: 20, cashbackCapX: 0, affiliateCapX: 0 } as RewardSettings,

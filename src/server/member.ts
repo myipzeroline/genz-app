@@ -44,7 +44,6 @@ export interface MemberState {
     amount: number;
     expiresAt: number;
     status: "awaiting" | "pending";
-    hasSlip: boolean;
     bank: { bank: string; account: string; name: string } | null;
     /** "gateway": paid on the payment gateway's page (payUrl), credited automatically */
     method: "bank" | "gateway";
@@ -142,7 +141,6 @@ type PendingRow = {
   amount: number;
   expires_at: number;
   status: "awaiting" | "pending";
-  slip: string | null;
   to_bank: string | null;
   method?: string;
   pay_url?: string | null;
@@ -164,8 +162,8 @@ const autoMatched = async (accountId: number | null | undefined) => {
 /** The member's open deposit; before the back office's migration 17 there are no gateway columns to read. */
 function pendingOf(userId: number) {
   const where = "FROM deposits WHERE user_id = ? AND status IN ('awaiting','pending') ORDER BY id DESC LIMIT 1";
-  return q1<PendingRow>(`SELECT id, amount, expires_at, status, slip, to_bank, bank_account_id, method, pay_url, gateway_id ${where}`, userId).catch((error: { errno?: number }) =>
-    error?.errno === 1054 ? q1<PendingRow>(`SELECT id, amount, expires_at, status, slip, to_bank, bank_account_id ${where}`, userId) : Promise.reject(error),
+  return q1<PendingRow>(`SELECT id, amount, expires_at, status, to_bank, bank_account_id, method, pay_url, gateway_id ${where}`, userId).catch((error: { errno?: number }) =>
+    error?.errno === 1054 ? q1<PendingRow>(`SELECT id, amount, expires_at, status, to_bank, bank_account_id ${where}`, userId) : Promise.reject(error),
   );
 }
 
@@ -299,7 +297,6 @@ export async function memberState(userId: number): Promise<MemberState | null> {
           amount: Number(pending.amount),
           expiresAt: Number(pending.expires_at),
           status: pending.status,
-          hasSlip: !!pending.slip,
           bank: parseBank(pending.to_bank),
           method: pending.method === "gateway" ? ("gateway" as const) : ("bank" as const),
           payUrl: pending.pay_url?.startsWith("https://") ? pending.pay_url : null,

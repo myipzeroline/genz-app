@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { authLog, CAMPAIGN_COOKIE, changePassword, checkLogin, createSession, REF_COOKIE, registerMember, revokeSession, tagCampaign } from "@/server/auth";
 import { checkIn, claimMission, redeemItem, spinWheel } from "@/server/activities";
-import { cancelDeposit, claimReward, confirmDeposit, createDeposit, redeemVoucher, requestWithdrawal, setBankAccount, attachSlip } from "@/server/finance";
+import { cancelDeposit, claimReward, confirmDeposit, createDeposit, redeemVoucher, requestWithdrawal, setBankAccount } from "@/server/finance";
 import { launchGame } from "@/server/games";
 import { isProductId } from "@/lib/game-products";
 import { getLobby, getProviderGames, searchLobby, type FoundGame, type LobbyGame, type LobbyProvider } from "@/server/lobby";
@@ -19,7 +19,6 @@ import { releaseHeld } from "@/server/credit-guard";
 import { clientInfo } from "@/server/request";
 import { clearSessionCookie, currentMemberId, sessionToken, setSessionCookie } from "@/server/session";
 import { getSettings } from "@/server/settings";
-import { saveSlip } from "@/server/uploads";
 import { q1, run, tolerateMissingColumn } from "@/server/db";
 import { cancelGatewayDeposit, createGatewayDeposit, depositStatus } from "@/server/gateway-deposits";
 import { DEFAULT_LOCALE, isLocale } from "@/i18n/config";
@@ -265,22 +264,6 @@ export async function createDepositAction(input: { amount: number; promotionId?:
   const r = await createDeposit(userId, Math.round(Number(input?.amount) * 100), promotionId);
   if (!r.ok) return r;
   return { ok: true, member: await memberState(userId) };
-}
-
-export async function uploadSlipAction(form: FormData): Promise<Result> {
-  const userId = await member();
-  if (!userId) return signInFirst;
-  if (!limitLocal(`slip:${userId}`, 10, 10 * 60_000).ok) return no("อัปโหลดถี่เกินไป รอสักครู่");
-  const depositId = Number(form.get("depositId"));
-  const file = form.get("slip");
-  const saved = await saveSlip(file instanceof File ? file : null, userId);
-  if (!saved.ok) {
-    const why = { empty: "เลือกรูปสลิปก่อน", tooBig: "ไฟล์รูปต้องไม่เกิน 8 MB", type: "รองรับเฉพาะไฟล์ PNG JPG และ WEBP", corrupt: "อ่านรูปนี้ไม่ได้ ลองถ่ายหรือบันทึกรูปใหม่" }[saved.error];
-    return no(why);
-  }
-  const r = await attachSlip(userId, depositId, saved.name);
-  if (!r.ok) return r;
-  return { ok: true, message: "แนบสลิปแล้ว", member: await memberState(userId) };
 }
 
 export async function confirmDepositAction(depositId: number): Promise<Result> {

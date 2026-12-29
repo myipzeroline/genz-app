@@ -343,24 +343,19 @@ async function withRoom(open: ReceivingAccount[], rules: DepositRules, amount: n
   return null;
 }
 
-/** Attach (or replace) the transfer slip of a deposit that is not reviewed yet. */
-export async function attachSlip(userId: number, depositId: number, slipName: string): Promise<{ ok: true } | Fail> {
-  const changed = await run("UPDATE deposits SET slip = ? WHERE id = ? AND user_id = ? AND status IN ('awaiting','pending')", slipName, depositId, userId);
-  return changed.changes ? { ok: true } : fail("รายการนี้ดำเนินการไปแล้ว");
-}
-
-/** The member says the transfer is done: the deposit waits for staff. */
+/**
+ * The member says the transfer is done: the deposit waits for staff, who check the money in the bank's own records.
+ * No slip is asked for (the site takes none; a QR payment's slip goes to the payment gateway's own page).
+ */
 export async function confirmDeposit(userId: number, depositId: number, now = Date.now()): Promise<{ ok: true } | Fail> {
-  const { wallet } = await getSettings();
   return tx(async () => {
-    const d = await q1<{ status: string; expires_at: number; slip: string | null }>("SELECT status, expires_at, slip FROM deposits WHERE id = ? AND user_id = ? FOR UPDATE", depositId, userId);
+    const d = await q1<{ status: string; expires_at: number }>("SELECT status, expires_at FROM deposits WHERE id = ? AND user_id = ? FOR UPDATE", depositId, userId);
     if (!d) return fail("ไม่พบรายการฝาก");
     if (d.status !== "awaiting") return fail("รายการนี้ดำเนินการไปแล้ว");
     if (now > Number(d.expires_at)) {
       await run("UPDATE deposits SET status = 'expired' WHERE id = ?", depositId);
       return fail("รายการหมดเวลา กรุณาสร้างรายการฝากใหม่");
     }
-    if (wallet.slipRequired && !d.slip) return fail("แนบสลิปการโอนก่อนกดยืนยัน");
     await run("UPDATE deposits SET status = 'pending', confirmed_at = ? WHERE id = ?", now, depositId);
     return { ok: true as const };
   });

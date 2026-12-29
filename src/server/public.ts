@@ -278,7 +278,7 @@ export async function getSiteInfo(locale: Locale) {
       pushKey: pushPublicKey(),
       /** the announcements signed-in members see in a popup; null while there is none */
       loginPopup: loginPopupFor(s.loginPopup, locale),
-      wallet: { depositMin: s.wallet.depositMin, depositMax: s.wallet.depositMax, withdrawMin: s.wallet.withdrawMin, withdrawMax: s.wallet.withdrawMax, withdrawPerDay: s.wallet.withdrawPerDay, slipRequired: s.wallet.slipRequired, depositWindowMin: s.wallet.depositWindowMin },
+      wallet: { depositMin: s.wallet.depositMin, depositMax: s.wallet.depositMax, withdrawMin: s.wallet.withdrawMin, withdrawMax: s.wallet.withdrawMax, withdrawPerDay: s.wallet.withdrawPerDay, depositWindowMin: s.wallet.depositWindowMin },
       /** Pussy888 and 918Kiss: whether members can play them now, and where they get the apps */
       transferGames: transferGamesFor(s.transferGames),
       // A claim's withdrawal cap applies only while the credit guard and that source are on: shown as none otherwise.

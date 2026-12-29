@@ -12,7 +12,6 @@ import {
   Flame,
   Gift,
   History,
-  ImageUp,
   KeyRound,
   Landmark,
   LoaderCircle,
@@ -54,7 +53,6 @@ import {
   depositStatusAction,
   setBankAction,
   setBirthdayAction,
-  uploadSlipAction,
   voucherAction,
   withdrawAction,
   withdrawAllAction,
@@ -357,7 +355,7 @@ const QUICK = [100, 300, 500, 1000];
 type Method = "gateway" | "bank" | "wallet";
 
 /**
- * Deposit: through the payment gateway (QR, credited automatically), by bank transfer with a slip that staff check, or
+ * Deposit: through the payment gateway (QR, credited automatically), by bank transfer that staff check (no slip), or
  * from the member's own TrueMoney Wallet (no deposit to make: the money is credited to the phone it comes from). With more
  * than one on offer the member picks; the amount and promotion carry across the first two.
  */
@@ -557,15 +555,15 @@ function DepositCard({ member, promotions }: { member: Member; promotions: Promo
   );
 }
 
+/** Money staff check by hand: a bank account not read from LINE, or a TrueMoney Wallet whose automatic credit is off. No slip. */
+const STAFF_HINT = "เจ้าหน้าที่ตรวจแล้วเติมให้";
 const METHODS: { id: Method; Icon: LucideIcon; label: string; hint: string }[] = [
   { id: "gateway", Icon: QrCode, label: "ฝากผ่าน QR", hint: "เงินเข้าอัตโนมัติ" },
-  { id: "bank", Icon: Landmark, label: "โอนผ่านธนาคาร", hint: "แนบสลิป รอตรวจ" },
+  { id: "bank", Icon: Landmark, label: "โอนผ่านธนาคาร", hint: STAFF_HINT },
   { id: "wallet", Icon: Wallet, label: "ทรูมันนี่ วอลเล็ท", hint: "เงินเข้าอัตโนมัติ" },
 ];
-/** A transfer to an account read from its bank's LINE notifications is credited by itself, no slip, as its open deposit says. */
+/** A transfer to an account read from its bank's LINE notifications is credited by itself, as its open deposit says. */
 const BANK_AUTO_HINT = "เงินเข้าอัตโนมัติ";
-/** A TrueMoney Wallet staff check by hand (its automatic credit switched off). */
-const WALLET_STAFF_HINT = "เจ้าหน้าที่ตรวจแล้วเติมให้";
 
 /**
  * The ways to deposit on offer (two or three), as real radio buttons (arrow keys move between them) drawn like the
@@ -602,7 +600,7 @@ function MethodPicker({
     ) : (
       <Icon className="size-5 shrink-0" aria-hidden />
     );
-  const hintOf = (id: Method, hint: string) => (id === "bank" && bankAuto ? BANK_AUTO_HINT : id === "wallet" && !walletAuto ? WALLET_STAFF_HINT : hint);
+  const hintOf = (id: Method, hint: string) => (id === "bank" && bankAuto ? BANK_AUTO_HINT : id === "wallet" && !walletAuto ? STAFF_HINT : hint);
   return (
     <fieldset>
       <legend className="sr-only">{t("วิธีฝากเงิน")}</legend>
@@ -1048,11 +1046,8 @@ function PendingDeposit({
   run: ReturnType<typeof useRun>["run"];
 }) {
   const { t } = useI18n();
-  const site = useSiteInfo();
   const now = useClockSeconds(deposit.status === "awaiting");
   const left = now === null ? null : Math.max(0, Math.round(deposit.expiresAt / 1000 - now));
-  const [file, setFile] = useState<File | null>(null);
-  const inputId = useId();
   // Accounts read from the bank's LINE notifications credit the transfer by themselves: watch for it.
   useDepositWatch(deposit, false, deposit.auto && deposit.status === "awaiting" && left !== 0);
   const { openContact } = useUI();
@@ -1097,66 +1092,29 @@ function PendingDeposit({
 
   const bank = deposit.bank;
   const amountText = (deposit.amount / 100).toFixed(2);
-  const slipRequired = !!site?.wallet.slipRequired;
-  const needSlip = slipRequired && !deposit.hasSlip;
-  // Tell the staff, with a slip first when the back office asks for one: the way for accounts staff check by hand.
-  const slipSection = (
-    <>
-        {slipRequired ? (
-          <div className="flex flex-col gap-2">
-            <label htmlFor={inputId} className="btn btn-outline min-h-11 w-full cursor-pointer text-sm">
-              <ImageUp className="size-4" aria-hidden />
-              {deposit.hasSlip ? t("เปลี่ยนรูปสลิป") : file ? file.name : t("เลือกรูปสลิปการโอน")}
-            </label>
-            <input id={inputId} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-            {file ? (
-              <button
-                type="button"
-                disabled={busy !== null}
-                onClick={() => {
-                  const form = new FormData();
-                  form.set("depositId", String(deposit.id));
-                  form.set("slip", file);
-                  void run("slip", () => uploadSlipAction(form), () => setFile(null));
-                }}
-                className="btn btn-gold min-h-11 w-full text-sm"
-              >
-                {busy === "slip" ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <ImageUp className="size-4" aria-hidden />}
-                {t("อัปโหลดสลิป")}
-              </button>
-            ) : null}
-            {deposit.hasSlip ? (
-              <p className="flex items-center gap-1.5 text-sm text-jade">
-                <Check className="size-4" aria-hidden />
-                {t("แนบสลิปแล้ว")}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-
-        <button
-          type="button"
-          disabled={busy !== null || needSlip}
-          onClick={() =>
-            void run(
-              "confirm",
-              () => confirmDepositAction(deposit.id),
-              undefined,
-              () => ({
-                tone: "info",
-                title: t("แจ้งโอนแล้ว"),
-                amount: `฿${amountText}`,
-                message: t("รอเจ้าหน้าที่ตรวจสอบ เครดิตจะเข้าอัตโนมัติเมื่ออนุมัติ"),
-              }),
-            )
-          }
-          className="btn btn-lg btn-ruby gloss w-full"
-        >
-          {busy === "confirm" ? <LoaderCircle className="size-5 animate-spin" aria-hidden /> : <Check className="size-5" aria-hidden />}
-          {t("ฉันโอนแล้ว แจ้งเจ้าหน้าที่")}
-        </button>
-        {needSlip ? <p className="-mt-1 text-center text-xs text-dust">{t("แนบสลิปการโอนก่อนกดยืนยัน")}</p> : null}
-    </>
+  // Tell the staff the money is on its way: the way for accounts staff check by hand, against the bank itself (no slip).
+  const tellStaff = (
+    <button
+      type="button"
+      disabled={busy !== null}
+      onClick={() =>
+        void run(
+          "confirm",
+          () => confirmDepositAction(deposit.id),
+          undefined,
+          () => ({
+            tone: "info",
+            title: t("แจ้งโอนแล้ว"),
+            amount: `฿${amountText}`,
+            message: t("รอเจ้าหน้าที่ตรวจสอบ เครดิตจะเข้าอัตโนมัติเมื่ออนุมัติ"),
+          }),
+        )
+      }
+      className="btn btn-lg btn-ruby gloss w-full"
+    >
+      {busy === "confirm" ? <LoaderCircle className="size-5 animate-spin" aria-hidden /> : <Check className="size-5" aria-hidden />}
+      {t("ฉันโอนแล้ว แจ้งเจ้าหน้าที่")}
+    </button>
   );
   return (
     <div className="flex flex-col gap-3">
@@ -1193,7 +1151,7 @@ function PendingDeposit({
           </button>
         </>
       ) : (
-        slipSection
+        tellStaff
       )}
       <button type="button" disabled={busy !== null} onClick={() => void run("cancel", () => cancelDepositAction(deposit.id))} className="btn btn-ghost min-h-11 w-full text-sm">
         <X className="size-4" aria-hidden />
