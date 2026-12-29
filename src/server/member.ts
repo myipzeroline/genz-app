@@ -11,6 +11,7 @@ import { getSettings } from "@/server/settings";
 import { pointsOf } from "@/server/points";
 import { levelOf } from "@/server/levels";
 import { depositOptions, gatewayLogoOf, type DepositOptions } from "@/server/gateway-deposits";
+import { creditsFromLine } from "@/server/deposit-accounts";
 import { memberNumbersQuery } from "@/server/member-numbers";
 import { guardState, readGuard, sourceOn } from "@/server/rules/credit-guard";
 import { withdrawalCap } from "@/server/finance";
@@ -149,18 +150,16 @@ type PendingRow = {
   bank_account_id?: number | null;
 };
 
-/** Whether the account a bank deposit goes to is credited automatically from its bank's LINE notifications (migration 19). */
-const autoMatched = (accountId: number | null | undefined) =>
-  accountId
-    ? tolerateMissingColumn(
-        async () => {
-          // All columns: auto_credit (the back office's on/off switch, its migration 29) may not be there yet.
-          const row = await q1<{ auto_credit?: number }>("SELECT * FROM bank_accounts WHERE id = ? AND notify_source IS NOT NULL AND notify_mid IS NOT NULL AND archived_at IS NULL", accountId);
-          return !!row && Number(row.auto_credit ?? 1) === 1;
-        },
-        false,
-      )
-    : Promise.resolve(false);
+/**
+ * Whether the account a bank deposit goes to is credited automatically from its bank's LINE notifications, by the rule
+ * the deposit screen's bank-transfer choice follows too (deposit-accounts creditsFromLine).
+ */
+const autoMatched = async (accountId: number | null | undefined) => {
+  if (!accountId) return false;
+  // All columns: the LINE ones (the back office's migration 19) and auto_credit (its 29) may not be there yet.
+  const row = await q1<Record<string, unknown>>("SELECT * FROM bank_accounts WHERE id = ? AND archived_at IS NULL", accountId);
+  return !!row && creditsFromLine(row);
+};
 
 /** The member's open deposit; before the back office's migration 17 there are no gateway columns to read. */
 function pendingOf(userId: number) {

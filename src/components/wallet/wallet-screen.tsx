@@ -492,7 +492,9 @@ function DepositCard({ member, promotions }: { member: Member; promotions: Promo
             </span>
           </p>
         ) : null}
-        {options.gateway && options.bank ? <MethodPicker value={method} onChange={setPicked} qrLogo={options.gateway.logo} bankCode={options.bank.code} /> : null}
+        {options.gateway && options.bank ? (
+          <MethodPicker value={method} onChange={setPicked} qrLogo={options.gateway.logo} bankCode={options.bank.code} bankAuto={options.bank.auto} />
+        ) : null}
         {method === "gateway" && options.gateway ? (
           <QrDepositForm
             member={member}
@@ -544,9 +546,26 @@ const METHODS: { id: Method; Icon: LucideIcon; label: string; hint: string }[] =
   { id: "gateway", Icon: QrCode, label: "ฝากผ่าน QR", hint: "เงินเข้าอัตโนมัติ" },
   { id: "bank", Icon: Landmark, label: "โอนผ่านธนาคาร", hint: "แนบสลิป รอตรวจ" },
 ];
+/** A transfer to an account read from its bank's LINE notifications is credited by itself, no slip, as its open deposit says. */
+const BANK_AUTO_HINT = "เงินเข้าอัตโนมัติ";
 
-/** Two ways to deposit, as real radio buttons (arrow keys move between them) drawn like the wallet's tabs, each with its logo. */
-function MethodPicker({ value, onChange, qrLogo, bankCode }: { value: Method; onChange: (method: Method) => void; qrLogo: string | null; bankCode: string }) {
+/**
+ * Two ways to deposit, as real radio buttons (arrow keys move between them) drawn like the wallet's tabs, each with its logo.
+ * bankAuto: the account the member would transfer to is credited from LINE (DepositOptions).
+ */
+function MethodPicker({
+  value,
+  onChange,
+  qrLogo,
+  bankCode,
+  bankAuto,
+}: {
+  value: Method;
+  onChange: (method: Method) => void;
+  qrLogo: string | null;
+  bankCode: string;
+  bankAuto: boolean;
+}) {
   const { t } = useI18n();
   const name = useId();
   const mark = (id: Method, Icon: LucideIcon) =>
@@ -569,7 +588,7 @@ function MethodPicker({ value, onChange, qrLogo, bankCode }: { value: Method; on
               {mark(id, Icon)}
               {t(label)}
             </span>
-            <span className="text-xs leading-tight opacity-85">{t(hint)}</span>
+            <span className="text-xs leading-tight opacity-85">{t(id === "bank" && bankAuto ? BANK_AUTO_HINT : hint)}</span>
           </label>
         ))}
       </div>
@@ -963,7 +982,7 @@ function PendingDeposit({
   const inputId = useId();
   // Accounts read from the bank's LINE notifications credit the transfer by themselves: watch for it.
   useDepositWatch(deposit, false, deposit.auto && deposit.status === "awaiting" && left !== 0);
-  const [help, setHelp] = useState(false);
+  const { openContact } = useUI();
   const amountId = useId();
 
   async function copy(text: string, what: string) {
@@ -992,7 +1011,7 @@ function PendingDeposit({
       <div className="flex flex-col gap-3">
         <p role="status" className="rounded-2xl bg-velvet-950 p-3 text-sm text-mist">
           {deposit.auto
-            ? t("รายการฝาก ฿{amount} หมดเวลาโอนแล้ว ถ้าโอนไปแล้วไม่เกิน 30 นาที ระบบยังเติมเครดิตให้เอง หรือติดต่อแอดมินพร้อมสลิป", { amount: baht(deposit.amount) })
+            ? t("รายการฝาก ฿{amount} หมดเวลาโอนแล้ว ถ้าโอนไปแล้วไม่เกิน 30 นาที ระบบยังเติมเครดิตให้เอง หรือติดต่อแอดมิน", { amount: baht(deposit.amount) })
             : t("รายการฝาก ฿{amount} หมดเวลาโอนแล้ว ถ้าโอนไปแล้วกรุณาติดต่อแอดมินพร้อมสลิป", { amount: baht(deposit.amount) })}
         </p>
         <button type="button" disabled={busy !== null} onClick={() => void run("cancel", () => cancelDepositAction(deposit.id))} className="btn btn-lg btn-gold w-full">
@@ -1007,8 +1026,7 @@ function PendingDeposit({
   const amountText = (deposit.amount / 100).toFixed(2);
   const slipRequired = !!site?.wallet.slipRequired;
   const needSlip = slipRequired && !deposit.hasSlip;
-  // Tell the staff, with a slip first when the back office asks for one: the way for accounts staff check
-  // by hand, and the fallback for automatic ones.
+  // Tell the staff, with a slip first when the back office asks for one: the way for accounts staff check by hand.
   const slipSection = (
     <>
         {slipRequired ? (
@@ -1096,13 +1114,10 @@ function PendingDeposit({
             <LoaderCircle className="size-4 shrink-0 animate-spin text-gold-400" aria-hidden />
             {t("รอเงินเข้า เครดิตจะเข้าเองภายในไม่กี่วินาทีหลังโอน")}
           </p>
-          {help ? (
-            slipSection
-          ) : (
-            <button type="button" onClick={() => setHelp(true)} className="btn btn-ghost min-h-11 w-full text-sm">
-              {slipRequired ? t("โอนแล้วแต่เครดิตไม่เข้า? แนบสลิปให้เจ้าหน้าที่ตรวจ") : t("โอนแล้วแต่เครดิตไม่เข้า? แจ้งเจ้าหน้าที่ตรวจ")}
-            </button>
-          )}
+          {/* Credited from LINE, so no slip: a transfer that doesn't arrive is for staff to look into, in a chat (the contact sheet) */}
+          <button type="button" onClick={openContact} className="btn btn-ghost min-h-11 w-full text-sm">
+            {t("โอนแล้วแต่เครดิตไม่เข้า? ติดต่อเจ้าหน้าที่")}
+          </button>
         </>
       ) : (
         slipSection

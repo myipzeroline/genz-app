@@ -18,7 +18,8 @@ import {
  * today, and which group a member is in.
  */
 
-export type ReceivingAccount = DepositAccount & { bankCode: string; accountNo: string; accountName: string };
+/** auto: transfers to it are credited by themselves, from its bank's LINE notifications (creditsFromLine) */
+export type ReceivingAccount = DepositAccount & { bankCode: string; accountNo: string; accountName: string; auto: boolean };
 
 type Row = {
   id: number;
@@ -29,7 +30,18 @@ type Row = {
   show_from?: unknown;
   show_until?: unknown;
   daily_cap?: unknown;
+  notify_source?: unknown;
+  notify_mid?: unknown;
+  auto_credit?: unknown;
 };
+
+/**
+ * Whether the back office credits a transfer to this account by itself: it reads the account's bank's LINE notifications
+ * (notify_source and notify_mid, its migration 19) and staff have not switched automatic credit off (auto_credit, its
+ * migration 29; a row from before that credits, as the back office's bank-notices does). Else staff check each one.
+ */
+export const creditsFromLine = (row: { notify_source?: unknown; notify_mid?: unknown; auto_credit?: unknown }) =>
+  row.notify_source != null && row.notify_mid != null && Number(row.auto_credit ?? 1) === 1;
 
 /** The deposit accounts in use, in staff's order. All columns: the rule columns (the back office's migration 32) may not be there yet. */
 export async function receivingAccounts(): Promise<ReceivingAccount[]> {
@@ -41,6 +53,7 @@ export async function receivingAccounts(): Promise<ReceivingAccount[]> {
     bankCode: r.bank_code,
     accountNo: r.account_no,
     accountName: r.account_name,
+    auto: creditsFromLine(r),
   }));
 }
 

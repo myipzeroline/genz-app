@@ -70,8 +70,11 @@ export async function gatewayLogoOf(gatewayId: number): Promise<string | null> {
 export type DepositOptions = {
   /** limits in satang; logo: what the QR choice shows */
   gateway: { min: number; max: number; logo: string | null } | null;
-  /** the bank of the site's account members transfer to (its logo marks the bank-transfer choice) */
-  bank: { code: string } | null;
+  /**
+   * the bank of the site's account members transfer to (its logo marks the bank-transfer choice); auto: that account is
+   * credited from its bank's LINE notifications, so the choice says so instead of asking for a slip
+   */
+  bank: { code: string; auto: boolean } | null;
 };
 
 /** The deposit accounts in use and what the capped ones took today: the same for every member, so read once per 10 seconds per process. */
@@ -80,14 +83,14 @@ const accountsNow = shortLived(10_000, async () => {
   return { list, taken: await takenToday(list.filter((a) => a.rules.dailyCap !== null).map((a) => a.id), Date.now()) };
 });
 
-/** The bank of the account this member would be given now (server/rules/deposit-accounts.ts); null: none. */
-async function depositBankFor(userId: number): Promise<{ code: string } | null> {
+/** The bank of the account this member would be given now (server/rules/deposit-accounts.ts), and whether it credits by itself; null: none. */
+async function depositBankFor(userId: number): Promise<DepositOptions["bank"]> {
   const [{ list, taken }, { depositRules, activities }] = await Promise.all([accountsNow(), getSettings()]);
   const rules = readDepositRules(depositRules);
   const now = Date.now();
   const group = groupsMatter(list) ? await memberGroupOf(userId, rules, activities.levels, now) : null;
   const account = pickAccount(list, group, now, rules, (id) => taken.get(id) ?? 0);
-  return account ? { code: account.bankCode } : null;
+  return account ? { code: account.bankCode, auto: account.auto } : null;
 }
 
 /** How this member can deposit: through a gateway and/or by bank transfer. */
