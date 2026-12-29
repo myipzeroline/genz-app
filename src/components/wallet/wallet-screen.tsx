@@ -22,6 +22,7 @@ import {
   Ticket,
   TriangleAlert,
   UserRound,
+  Wallet,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -353,11 +354,12 @@ function BalanceCard({ member }: { member: Member }) {
 
 const QUICK = [100, 300, 500, 1000];
 
-type Method = "gateway" | "bank";
+type Method = "gateway" | "bank" | "wallet";
 
 /**
- * Deposit: through the payment gateway (QR, credited automatically) or by bank transfer with a slip
- * that staff check. With both on offer the member picks; the amount and promotion carry across.
+ * Deposit: through the payment gateway (QR, credited automatically), by bank transfer with a slip that staff check, or
+ * from the member's own TrueMoney Wallet (no deposit to make: the money is credited to the phone it comes from). With more
+ * than one on offer the member picks; the amount and promotion carry across the first two.
  */
 function DepositCard({ member, promotions }: { member: Member; promotions: Promotion[] }) {
   const { t } = useI18n();
@@ -396,7 +398,10 @@ function DepositCard({ member, promotions }: { member: Member; promotions: Promo
     window.confirm(t("ในบัญชีของคุณยังมีเครดิตคงเหลือ ฿{credit} จะไม่ได้รับโบนัสหากยืนยันการทำรายการ คุณต้องการยืนยันการทำรายการหรือไม่", { credit: baht(credit) }));
   const options = member.depositOptions;
   const [picked, setPicked] = useState<Method>("gateway");
-  const method: Method = options.gateway && (picked === "gateway" || !options.bank) ? "gateway" : "bank";
+  // The ways on offer now, in the picker's order: the member's pick while it is one of them, else the first (bank transfer
+  // when none is, which then says so).
+  const offered = METHODS.flatMap(({ id }) => ((id === "gateway" ? options.gateway : id === "bank" ? options.bank : options.wallet) ? [id] : []));
+  const method: Method = offered.includes(picked) ? picked : (offered[0] ?? "bank");
   const pending = member.pendingDeposit;
   const wallet = site?.wallet;
   const promoPicker = overLine ? (
@@ -492,10 +497,20 @@ function DepositCard({ member, promotions }: { member: Member; promotions: Promo
             </span>
           </p>
         ) : null}
-        {options.gateway && options.bank ? (
-          <MethodPicker value={method} onChange={setPicked} qrLogo={options.gateway.logo} bankCode={options.bank.code} bankAuto={options.bank.auto} />
+        {offered.length > 1 ? (
+          <MethodPicker
+            methods={offered}
+            value={method}
+            onChange={setPicked}
+            qrLogo={options.gateway?.logo ?? null}
+            bankCode={options.bank?.code ?? null}
+            bankAuto={options.bank?.auto ?? false}
+            walletAuto={options.wallet?.auto ?? false}
+          />
         ) : null}
-        {method === "gateway" && options.gateway ? (
+        {method === "wallet" && options.wallet ? (
+          <WalletDeposit wallet={options.wallet} phone={member.phone} />
+        ) : method === "gateway" && options.gateway ? (
           <QrDepositForm
             member={member}
             limits={options.gateway}
@@ -545,26 +560,34 @@ function DepositCard({ member, promotions }: { member: Member; promotions: Promo
 const METHODS: { id: Method; Icon: LucideIcon; label: string; hint: string }[] = [
   { id: "gateway", Icon: QrCode, label: "ฝากผ่าน QR", hint: "เงินเข้าอัตโนมัติ" },
   { id: "bank", Icon: Landmark, label: "โอนผ่านธนาคาร", hint: "แนบสลิป รอตรวจ" },
+  { id: "wallet", Icon: Wallet, label: "ทรูมันนี่ วอลเล็ท", hint: "เงินเข้าอัตโนมัติ" },
 ];
 /** A transfer to an account read from its bank's LINE notifications is credited by itself, no slip, as its open deposit says. */
 const BANK_AUTO_HINT = "เงินเข้าอัตโนมัติ";
+/** A TrueMoney Wallet staff check by hand (its automatic credit switched off). */
+const WALLET_STAFF_HINT = "เจ้าหน้าที่ตรวจแล้วเติมให้";
 
 /**
- * Two ways to deposit, as real radio buttons (arrow keys move between them) drawn like the wallet's tabs, each with its logo.
- * bankAuto: the account the member would transfer to is credited from LINE (DepositOptions).
+ * The ways to deposit on offer (two or three), as real radio buttons (arrow keys move between them) drawn like the
+ * wallet's tabs, each with its logo. bankAuto: the account the member would transfer to is credited from LINE;
+ * walletAuto: the TrueMoney Wallet credits by itself (DepositOptions).
  */
 function MethodPicker({
+  methods,
   value,
   onChange,
   qrLogo,
   bankCode,
   bankAuto,
+  walletAuto,
 }: {
+  methods: Method[];
   value: Method;
   onChange: (method: Method) => void;
   qrLogo: string | null;
-  bankCode: string;
+  bankCode: string | null;
   bankAuto: boolean;
+  walletAuto: boolean;
 }) {
   const { t } = useI18n();
   const name = useId();
@@ -572,27 +595,77 @@ function MethodPicker({
     id === "gateway" && qrLogo ? (
       // eslint-disable-next-line @next/next/no-img-element
       <img src={qrLogo} alt="" width={24} height={24} className="size-6 shrink-0 object-contain" />
-    ) : id === "bank" ? (
+    ) : id === "bank" && bankCode ? (
       <BankLogo code={bankCode} size={24} />
+    ) : id === "wallet" ? (
+      <BankLogo code="truemoney" size={24} />
     ) : (
       <Icon className="size-5 shrink-0" aria-hidden />
     );
+  const hintOf = (id: Method, hint: string) => (id === "bank" && bankAuto ? BANK_AUTO_HINT : id === "wallet" && !walletAuto ? WALLET_STAFF_HINT : hint);
   return (
     <fieldset>
       <legend className="sr-only">{t("วิธีฝากเงิน")}</legend>
-      <div className="grid grid-cols-2 gap-1 rounded-2xl border border-velvet-700 bg-velvet-950 p-1">
-        {METHODS.map(({ id, Icon, label, hint }) => (
+      <div className={cx("grid gap-1 rounded-2xl border border-velvet-700 bg-velvet-950 p-1", methods.length > 2 ? "grid-cols-3" : "grid-cols-2")}>
+        {METHODS.filter((m) => methods.includes(m.id)).map(({ id, Icon, label, hint }) => (
           <label key={id} className="game-tab relative flex min-h-16 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-2 text-center">
             <input type="radio" name={name} value={id} checked={value === id} onChange={() => onChange(id)} className="sr-only" />
-            <span className="flex items-center gap-1.5 text-[0.9375rem] leading-tight font-semibold">
+            <span className="flex flex-wrap items-center justify-center gap-1.5 text-[0.9375rem] leading-tight font-semibold">
               {mark(id, Icon)}
               {t(label)}
             </span>
-            <span className="text-xs leading-tight opacity-85">{t(id === "bank" && bankAuto ? BANK_AUTO_HINT : hint)}</span>
+            <span className="text-xs leading-tight opacity-85">{t(hintOf(id, hint))}</span>
           </label>
         ))}
       </div>
     </fieldset>
+  );
+}
+
+/** "0928966548" as people read a phone number: "092-896-6548". */
+const phoneText = (phone: string) => {
+  const d = phone.replace(/\D/g, "");
+  return d.length === 10 ? `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}` : phone;
+};
+
+/**
+ * Deposit from the member's own TrueMoney Wallet: no deposit to make and no slip. TrueMoney tells the site of the money and
+ * the back office credits it to the member who signed up with the phone it came from. The wallet to send to (its number one
+ * tap to copy), and the rule that the money must come from the wallet on the member's own number.
+ */
+function WalletDeposit({ wallet, phone }: { wallet: NonNullable<Member["depositOptions"]["wallet"]>; phone: string }) {
+  const { t } = useI18n();
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(accountDigits(wallet.account));
+      toast.success(t("คัดลอก{what}แล้ว", { what: t("เบอร์วอลเล็ท") }));
+    } catch {
+      toast.error(t("คัดลอกไม่สำเร็จ"));
+    }
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      <TransferTo bank={{ bank: "truemoney", account: wallet.account, name: wallet.name }} onCopy={() => void copy()} wallet />
+      <div className="flex gap-2.5 rounded-2xl border border-coral/45 bg-coral/10 p-3 text-sm leading-snug">
+        <TriangleAlert className="mt-0.5 size-5 shrink-0 text-coral" aria-hidden />
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <p className="font-semibold text-cream text-pretty">{t("โอนจากทรูมันนี่ วอลเล็ทเบอร์ที่สมัครไว้เท่านั้น")}</p>
+          {phone ? (
+            <p className="flex items-center gap-2 text-cream">
+              <BankLogo code="truemoney" size={20} />
+              <span className="min-w-0 tabular-nums">{t("เบอร์ของคุณ: {phone}", { phone: phoneText(phone) })}</span>
+            </p>
+          ) : null}
+          <p className="text-mist text-pretty">{t("ถ้าโอนจากเบอร์อื่น เครดิตจะไม่เข้าอัตโนมัติ และต้องรอเจ้าหน้าที่ตรวจสอบ")}</p>
+        </div>
+      </div>
+      <p className="text-sm text-mist text-pretty">
+        {wallet.auto
+          ? t("ไม่ต้องสร้างรายการฝาก โอนยอดที่ต้องการได้เลย เครดิตเข้าอัตโนมัติเมื่อเงินเข้าวอลเล็ท")
+          : t("ไม่ต้องสร้างรายการฝาก โอนยอดที่ต้องการได้เลย เจ้าหน้าที่ตรวจแล้วเติมเครดิตให้")}
+      </p>
+      <p className="text-xs text-dust">{t("ยอดฝากผ่านทรูมันนี่ วอลเล็ทไม่รับโปรโมชั่น")}</p>
+    </div>
   );
 }
 
@@ -1132,16 +1205,18 @@ function PendingDeposit({
 
 /**
  * Where the money goes: the bank, the account holder, and the number large enough to read across into a
- * banking app, with one tap to copy it (digits only, as banking apps take it).
+ * banking app, with one tap to copy it (digits only, as banking apps take it). `wallet`: a TrueMoney Wallet,
+ * numbered by its phone.
  */
-function TransferTo({ bank, onCopy }: { bank: { bank: string; account: string; name: string }; onCopy: () => void }) {
+function TransferTo({ bank, onCopy, wallet = false }: { bank: { bank: string; account: string; name: string }; onCopy: () => void; wallet?: boolean }) {
   const { t } = useI18n();
   const headingId = useId();
+  const Icon = wallet ? Wallet : Landmark;
   return (
     <section aria-labelledby={headingId} className="rounded-2xl border border-velvet-700 bg-velvet-950 p-3">
       <h3 id={headingId} className="flex items-center gap-2 text-[0.9375rem] font-semibold text-cream">
-        <Landmark className="size-5 text-gold-400" aria-hidden />
-        {t("โอนเข้าบัญชีนี้")}
+        <Icon className="size-5 text-gold-400" aria-hidden />
+        {t(wallet ? "โอนเข้าวอลเล็ทนี้" : "โอนเข้าบัญชีนี้")}
       </h3>
       <div className="mt-3 flex items-center gap-3">
         <BankLogo code={bank.bank} size={40} />
@@ -1161,11 +1236,13 @@ function TransferTo({ bank, onCopy }: { bank: { bank: string; account: string; n
           </p>
         </div>
       </div>
-      <p className="mt-3 text-sm text-mist">{t("เลขบัญชี")}</p>
-      <p className="font-display text-[1.625rem] leading-tight font-bold tracking-wide text-cream tabular-nums">{formatAccountNo(bank.account)}</p>
+      <p className="mt-3 text-sm text-mist">{t(wallet ? "เบอร์วอลเล็ท" : "เลขบัญชี")}</p>
+      <p className="font-display text-[1.625rem] leading-tight font-bold tracking-wide text-cream tabular-nums">
+        {wallet ? phoneText(bank.account) : formatAccountNo(bank.account)}
+      </p>
       <button type="button" onClick={onCopy} className="btn btn-outline mt-3 min-h-11 w-full text-sm">
         <Copy className="size-4" aria-hidden />
-        {t("คัดลอกเลขบัญชี")}
+        {t(wallet ? "คัดลอกเบอร์วอลเล็ท" : "คัดลอกเลขบัญชี")}
       </button>
     </section>
   );

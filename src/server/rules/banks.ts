@@ -26,9 +26,21 @@ export const BANKS: Bank[] = [
   { code: "tcrb", hue: 30 },
   { code: "citi", hue: 245 },
   { code: "hsbc", hue: 25 },
+  // A wallet, not a bank: its account number is the wallet's phone number (isWalletBank).
+  { code: "truemoney", hue: 50 },
 ];
 
 export const bankByCode = (code: string | null | undefined) => BANKS.find((b) => b.code === code);
+
+/**
+ * TrueMoney Wallet: its "account number" is the wallet's mobile number (0XXXXXXXXX), and money comes into it wallet to
+ * wallet, told by TrueMoney's webhook and matched to the member by the phone it came from (services/wallet-notices.ts),
+ * never by a bank transfer's exact amount.
+ */
+export const isWalletBank = (code: string | null | undefined) => code === "truemoney";
+
+/** A wallet's number as TrueMoney shows it: ten digits, 0 first. */
+export const isWalletNumber = (v: string) => /^0\d{9}$/.test(v);
 
 /**
  * Which banks members may pick when they link their account, and in what order (the back office's
@@ -88,6 +100,7 @@ export const BANK_NAMES: Record<string, string> = {
   tcrb: "ธนาคารไทยเครดิต",
   citi: "ธนาคารซิตี้แบงก์",
   hsbc: "ธนาคารเอชเอสบีซี",
+  truemoney: "ทรูมันนี่ วอลเล็ท",
 };
 
 /** Short Thai names for the bank picker's tiles (translated in messages like the full names). */
@@ -111,4 +124,5 @@ export const BANK_SHORT: Record<string, string> = {
   tcrb: "ไทยเครดิต",
   citi: "ซิตี้แบงก์",
   hsbc: "เอชเอสบีซี",
+  truemoney: "ทรูมันนี่",
 };

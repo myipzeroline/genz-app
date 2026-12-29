@@ -267,5 +267,12 @@ export function accountByGroup<A extends DepositAccount>(
   return Object.fromEntries(MEMBER_GROUPS.map((g) => [g, pickAccount(accounts, g, now, r, used)])) as Record<MemberGroup, A | null>;
 }
 
+/**
+ * TrueMoney Wallet accounts are given apart from the bank accounts: to a member who chooses to deposit by TrueMoney (money
+ * sent from their own wallet, matched to them by its number), never for a bank transfer, whose money is matched by its
+ * exact amount. Each list is tried in staff's order by the rules above.
+ */
+export const isWalletAccount = (a: { bankCode: string }) => a.bankCode === "truemoney";
+
 /** Whether any account is kept from some group: only then does a member's group need working out. */
 export const groupsMatter = (accounts: readonly DepositAccount[]) => accounts.some((a) => a.active && a.rules.groups !== null);

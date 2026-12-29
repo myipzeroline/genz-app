@@ -9,7 +9,7 @@ import { gatewayById, gatewaysForMember, type Gateway } from "@/server/payments/
 import { providerOf, type CreateOutcome, type Payin, type Provider } from "@/server/payments/providers";
 import { imageSrc } from "@/lib/media-ref";
 import { getSettings } from "@/server/settings";
-import { memberGroupOf, receivingAccounts, takenToday } from "@/server/deposit-accounts";
+import { depositAccountsInUse, memberGroupOf, takenToday } from "@/server/deposit-accounts";
 import { groupsMatter, pickAccount, readDepositRules } from "@/server/rules/deposit-accounts";
 
 /**
@@ -75,30 +75,44 @@ export type DepositOptions = {
    * credited from its bank's LINE notifications, so the choice says so instead of asking for a slip
    */
   bank: { code: string; auto: boolean } | null;
+  /**
+   * the site's TrueMoney Wallet this member would send to now (its number and name): no deposit to make, the money is
+   * credited to the member whose phone it comes from; auto: by itself (else staff check each)
+   */
+  wallet: { account: string; name: string; auto: boolean } | null;
 };
 
 /** The deposit accounts in use and what the capped ones took today: the same for every member, so read once per 10 seconds per process. */
 const accountsNow = shortLived(10_000, async () => {
-  const list = await receivingAccounts();
-  return { list, taken: await takenToday(list.filter((a) => a.rules.dailyCap !== null).map((a) => a.id), Date.now()) };
+  const { banks, wallets } = await depositAccountsInUse();
+  const capped = [...banks, ...wallets].filter((a) => a.rules.dailyCap !== null).map((a) => a.id);
+  return { banks, wallets, taken: await takenToday(capped, Date.now()) };
 });
 
-/** The bank of the account this member would be given now (server/rules/deposit-accounts.ts), and whether it credits by itself; null: none. */
-async function depositBankFor(userId: number): Promise<DepositOptions["bank"]> {
-  const [{ list, taken }, { depositRules, activities }] = await Promise.all([accountsNow(), getSettings()]);
+/**
+ * The bank account and the TrueMoney Wallet this member would be given now (server/rules/deposit-accounts.ts: each list
+ * in staff's order, by the same rules), and whether each credits by itself; null: none.
+ */
+async function receivingFor(userId: number): Promise<Pick<DepositOptions, "bank" | "wallet">> {
+  const [{ banks, wallets, taken }, { depositRules, activities }] = await Promise.all([accountsNow(), getSettings()]);
   const rules = readDepositRules(depositRules);
   const now = Date.now();
-  const group = groupsMatter(list) ? await memberGroupOf(userId, rules, activities.levels, now) : null;
-  const account = pickAccount(list, group, now, rules, (id) => taken.get(id) ?? 0);
-  return account ? { code: account.bankCode, auto: account.auto } : null;
+  const group = groupsMatter([...banks, ...wallets]) ? await memberGroupOf(userId, rules, activities.levels, now) : null;
+  const used = (id: number) => taken.get(id) ?? 0;
+  const account = pickAccount(banks, group, now, rules, used);
+  const wallet = pickAccount(wallets, group, now, rules, used);
+  return {
+    bank: account ? { code: account.bankCode, auto: account.auto } : null,
+    wallet: wallet ? { account: wallet.accountNo, name: wallet.accountName, auto: wallet.auto } : null,
+  };
 }
 
-/** How this member can deposit: through a gateway and/or by bank transfer. */
+/** How this member can deposit: through a gateway, by bank transfer, and/or from their TrueMoney Wallet. */
 export async function depositOptions(userId: number, phone: string | null): Promise<DepositOptions> {
-  const [found, bank] = await Promise.all([gatewayFor(phone), depositBankFor(userId)]);
+  const [found, receiving] = await Promise.all([gatewayFor(phone), receivingFor(userId)]);
   return {
     gateway: found ? { ...limitsOf(found.gw, found.provider), logo: gatewayLogoSrc(found.provider, found.gw.logo) } : null,
-    bank,
+    ...receiving,
   };
 }
 

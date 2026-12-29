@@ -61,8 +61,21 @@ async function deposits(userId: number, query: HistoryQuery, since: number, offs
   const where = `WHERE user_id = ? AND status <> 'awaiting' ${status} AND created_at >= ? ${find ? "AND (ref LIKE ? OR amount = ?)" : ""}`;
   const params = [userId, since, ...(find ? [find.like, find.satang] : [])];
   const [rows, [count]] = await Promise.all([
-    q<{ id: number; amount: number; bonus: number | null; status: string; method: string | null; ref: string | null; note: string | null; created_at: number; reviewed_at: number | null }>(
-      `SELECT id, amount, bonus, status, method, ref, note, created_at, reviewed_at FROM deposits ${where} ORDER BY id DESC LIMIT ? OFFSET ?`,
+    q<{
+      id: number;
+      amount: number;
+      bonus: number | null;
+      status: string;
+      method: string | null;
+      wallet: number | null;
+      ref: string | null;
+      note: string | null;
+      created_at: number;
+      reviewed_at: number | null;
+    }>(
+      // wallet: into one of the site's TrueMoney Wallets (from the member's own wallet), not a bank account
+      `SELECT id, amount, bonus, status, method, bank_account_id IN (SELECT id FROM bank_accounts WHERE bank_code = 'truemoney') AS wallet,
+         ref, note, created_at, reviewed_at FROM deposits ${where} ORDER BY id DESC LIMIT ? OFFSET ?`,
       ...params,
       HISTORY_PAGE_SIZE,
       offset,
@@ -81,7 +94,7 @@ async function deposits(userId: number, query: HistoryQuery, since: number, offs
         money: Number(d.amount),
         status: state,
         ref: d.ref,
-        method: d.method === "gateway" ? "gateway" : "bank",
+        method: d.method === "gateway" ? "gateway" : Number(d.wallet) === 1 ? "wallet" : "bank",
         bonus: Number(d.bonus ?? 0),
         note: state === "failed" ? d.note : null,
         doneAt: d.reviewed_at === null ? null : Number(d.reviewed_at),

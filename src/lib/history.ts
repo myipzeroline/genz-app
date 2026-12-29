@@ -53,8 +53,8 @@ export type HistoryItem = {
   status: HistoryStatus;
   /** the reference to quote to staff */
   ref: string | null;
-  /** deposits: by bank transfer or a payment gateway's QR; the bonus paid with it (satang) */
-  method: "bank" | "gateway" | null;
+  /** deposits: by bank transfer, a payment gateway's QR, or from the member's TrueMoney Wallet; the bonus paid with it (satang) */
+  method: "bank" | "gateway" | "wallet" | null;
   bonus: number;
   /** withdrawals: the bank code and the account's last digits it was paid to */
   bank: { code: string; last: string } | null;

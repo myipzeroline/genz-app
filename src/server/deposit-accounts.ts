@@ -2,9 +2,11 @@ import "server-only";
 import { q, q1 } from "@/server/db";
 import { levelOf } from "@/server/levels";
 import type { LevelSettings } from "@/server/rules/activities";
+import { openWebhookSecret } from "@/server/payments/truemoney";
 import {
   bangkokDayStart,
   COUNTS_TODAY,
+  isWalletAccount,
   memberGroup,
   readAccountRules,
   type DepositAccount,
@@ -18,7 +20,10 @@ import {
  * today, and which group a member is in.
  */
 
-/** auto: transfers to it are credited by themselves, from its bank's LINE notifications (creditsFromLine) */
+/**
+ * auto: transfers to it are credited by themselves, from its bank's LINE notifications (creditsFromLine), or for a TrueMoney
+ * Wallet from TrueMoney's webhook (creditsFromWebhook)
+ */
 export type ReceivingAccount = DepositAccount & { bankCode: string; accountNo: string; accountName: string; auto: boolean };
 
 type Row = {
@@ -33,6 +38,7 @@ type Row = {
   notify_source?: unknown;
   notify_mid?: unknown;
   auto_credit?: unknown;
+  webhook_secret?: string | null;
 };
 
 /**
@@ -43,18 +49,44 @@ type Row = {
 export const creditsFromLine = (row: { notify_source?: unknown; notify_mid?: unknown; auto_credit?: unknown }) =>
   row.notify_source != null && row.notify_mid != null && Number(row.auto_credit ?? 1) === 1;
 
-/** The deposit accounts in use, in staff's order. All columns: the rule columns (the back office's migration 32) may not be there yet. */
-export async function receivingAccounts(): Promise<ReceivingAccount[]> {
+/** Whether the back office credits a transfer into this TrueMoney Wallet by itself: automatic credit is on (its webhook is set). */
+export const creditsFromWebhook = (row: { auto_credit?: unknown }) => Number(row.auto_credit ?? 1) === 1;
+
+/**
+ * Whether a TrueMoney Wallet account is set up to be given to members: the secret key the TrueMoney app gave for its webhook
+ * is kept and opens (the back office's migration 43), so a transfer into it is told to the site and believed. Until then
+ * money sent to it would reach no one, and it is not offered.
+ */
+const walletReady = (row: Row) => openWebhookSecret(Number(row.id), row.webhook_secret) !== null;
+
+/**
+ * The deposit accounts in use, in staff's order: the bank accounts a bank transfer is given, and the TrueMoney Wallets
+ * given to a member who deposits by TrueMoney (set up only, walletReady). All columns: the rule columns (the back office's
+ * migration 32) and the webhook's (43) may not be there yet.
+ */
+export async function depositAccountsInUse(): Promise<{ banks: ReceivingAccount[]; wallets: ReceivingAccount[] }> {
   const rows = await q<Row>("SELECT * FROM bank_accounts WHERE kind = 'deposit' AND active = 1 AND archived_at IS NULL ORDER BY sort, id");
-  return rows.map((r) => ({
-    id: Number(r.id),
-    active: true,
-    rules: readAccountRules(r),
-    bankCode: r.bank_code,
-    accountNo: r.account_no,
-    accountName: r.account_name,
-    auto: creditsFromLine(r),
-  }));
+  const banks: ReceivingAccount[] = [];
+  const wallets: ReceivingAccount[] = [];
+  for (const r of rows) {
+    const wallet = isWalletAccount({ bankCode: r.bank_code });
+    if (wallet && !walletReady(r)) continue;
+    (wallet ? wallets : banks).push({
+      id: Number(r.id),
+      active: true,
+      rules: readAccountRules(r),
+      bankCode: r.bank_code,
+      accountNo: r.account_no,
+      accountName: r.account_name,
+      auto: wallet ? creditsFromWebhook(r) : creditsFromLine(r),
+    });
+  }
+  return { banks, wallets };
+}
+
+/** The bank accounts a bank-transfer deposit is given, in staff's order (never a TrueMoney Wallet). */
+export async function receivingAccounts(): Promise<ReceivingAccount[]> {
+  return (await depositAccountsInUse()).banks;
 }
 
 /** What these accounts have taken today (Bangkok), as their daily cap counts it (COUNTS_TODAY), in satang. */

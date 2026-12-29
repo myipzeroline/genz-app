@@ -393,7 +393,8 @@ function Entry({ tab, item, when, doneWhen }: { tab: HistoryTab; item: HistoryIt
       : t(kind?.label ?? item.kind);
   const lost = item.status === "failed" || item.status === "expired" || item.status === "returned";
   const facts: { label: string; value: string }[] = [];
-  if (item.method) facts.push({ label: t("ช่องทาง"), value: item.method === "gateway" ? t("สแกน QR") : t("โอนผ่านธนาคาร") });
+  if (item.method)
+    facts.push({ label: t("ช่องทาง"), value: t(item.method === "gateway" ? "สแกน QR" : item.method === "wallet" ? "ทรูมันนี่ วอลเล็ท" : "โอนผ่านธนาคาร") });
   if (item.bonus > 0) facts.push({ label: t("โบนัส"), value: `+${baht(item.bonus)}` });
   if (item.bank) facts.push({ label: t("เข้าบัญชี"), value: `${BANK_NAMES[item.bank.code] ? t(BANK_NAMES[item.bank.code]) : item.bank.code.toUpperCase()} ···${item.bank.last}` });
   if (item.kind === "game_in" || item.kind === "game_out") facts.push({ label: t("ทำรายการโดย"), value: item.byStaff ? t("เจ้าหน้าที่ทำให้") : t("คุณ") });
